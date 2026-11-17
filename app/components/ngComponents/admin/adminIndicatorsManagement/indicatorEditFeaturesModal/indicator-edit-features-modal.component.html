@@ -4,7 +4,7 @@
   </div>
 }
 
-<div class="modal-header">
+<div class="modal-header import-dialog-header">
   <h4 class="modal-title">
     {{ 'ADMIN_INDICATORS.EDIT_FEATURES.TITLE_PREFIX' | translate }}
     <i
@@ -20,13 +20,25 @@
   ></button>
 </div>
 
-<div class="modal-body">
+<div class="modal-body import-dialog-body">
   <!-- MultiStep Form -->
   <div class="row">
     <div class="col-md-12">
       <div class="form-group" id="indicatorEditFeaturesForm" style="margin-bottom: 0px">
         <!-- Progress bar -->
-        <app-stepper [steps]="stepper.steps" [(currentStep)]="stepper.currentStep"></app-stepper>
+        <button
+          type="button"
+          class="import-back"
+          [hidden]="!stepper.isActive('data')"
+          (click)="stepper.goToKey('overview')"
+        >
+          Zur Bestandsübersicht
+        </button>
+        <app-stepper
+          [hidden]="stepper.isActive('data') && !expertImport"
+          [steps]="stepper.steps"
+          [(currentStep)]="stepper.currentStep"
+        ></app-stepper>
 
         <!-- Step 1: Zeitreihen Übersicht -->
         @if (stepper.isActive('overview')) {
@@ -159,325 +171,354 @@
         }
 
         <!-- Step 2: Räumlicher Datensatz -->
-        @if (stepper.isActive('data')) {
-          <fieldset [formGroup]="editForm">
-            <!--
+        @if (true) {
+          <fieldset [formGroup]="editForm" [style.display]="stepper.isActive('data') ? 'block' : 'none'">
+            <app-import-workspace
+              [target]="assistantTarget"
+              [choices]="assistantChoices"
+              (expertChanged)="expertImport = $event"
+              (completed)="onAssistantCompleted($event)"
+            >
+              <div assistant-target-settings [formGroup]="editForm">
+                @if (envConfigService.enableKeycloakSecurity) {
+                  <label
+                    ><input type="checkbox" formControlName="isPublic" /> Öffentlich lesbare
+                    Werte</label
+                  >
+                }
+                <p>
+                  Eigentümerschaft und Rollen werden wie im bestehenden Aktualisierungsdialog vom
+                  Indikator und der gewählten Raumebene übernommen.
+                </p>
+              </div>
+            </app-import-workspace>
+            <div [hidden]="!expertImport">
+              <!--
               The mapping import/export pair used to be `position: absolute` in
               the top-left corner of the step, where it overlapped the stepper.
               It is the shared right-aligned toolbar now, above the form it acts
               on. The file input also carried two `class` attributes.
             -->
-            <div class="dialog-toolbar">
-              <button
-                type="button"
-                class="btn btn-outline-secondary btn-sm"
-                (click)="onImportIndicatorEditFeaturesMappingConfig()"
-                [title]="'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_IMPORT_TOOLTIP' | translate"
-              >
-                <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-                  'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_IMPORT' | translate
-                }}
-              </button>
-              <input
-                hidden
-                type="file"
-                id="indicatorMappingConfigEditFeaturesImportFile"
-                accept=".json,"
-              />
-              <button
-                type="button"
-                class="btn btn-outline-secondary btn-sm"
-                (click)="onExportIndicatorEditFeaturesMappingConfig()"
-                [title]="'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_EXPORT_TOOLTIP' | translate"
-              >
-                <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-                  'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_EXPORT' | translate
-                }}
-              </button>
-            </div>
-            <h2 class="fs-title text-center">
-              {{ 'ADMIN_INDICATORS.EDIT_FEATURES.IMPORT_TITLE' | translate }}
-            </h2>
-            <h3 class="fs-subtitle text-center">
-              {{ 'ADMIN_INDICATORS.EDIT_FEATURES.IMPORT_SUBTITLE' | translate }}
-            </h3>
-            <p class="text-center">
-              <b
-                ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-              >
-            </p>
-            <div class="row vertical-align">
-              <div class="col-md-3 col-sm-6 col-12">
-                <div class="form-group">
-                  <label>{{ 'ADMIN_INDICATORS.DATASET_SOURCE_FORMAT' | translate }}*</label>
-                  <select formControlName="converter" class="form-control">
-                    <option [ngValue]="null" disabled>
-                      {{ 'ADMIN_INDICATORS.SELECT_SOURCE_FORMAT_OPTION' | translate }}
-                    </option>
-                    @for (converter of filteredConverters; track converter) {
-                      <option [ngValue]="converter">
-                        {{ converter.name }}
-                      </option>
-                    }
-                  </select>
-                  <app-form-error [control]="editForm.controls.converter" />
-                </div>
-                @if (converter?.schemas) {
-                  <div>
-                    <div class="form-group">
-                      <label>Schema*</label>
-                      <select formControlName="schema" class="form-control">
-                        <option disabled selected value>
-                          {{ 'ADMIN_INDICATORS.SELECT_SCHEMA_OPTION' | translate }}
-                        </option>
-                        @for (schema of converter.schemas; track schema) {
-                          <option [value]="schema">
-                            {{ schema }}
-                          </option>
-                        }
-                      </select>
-                      <app-form-error [control]="editForm.controls.schema" />
-                    </div>
-                  </div>
-                }
-                @if (converter?.mimeTypes) {
-                  <div>
-                    <div class="form-group">
-                      <label>{{ 'ADMIN_INDICATORS.SOURCE_FORMAT' | translate }}*</label>
-                      <select formControlName="mimeType" class="form-control">
-                        <option disabled selected value>
-                          {{ 'ADMIN_INDICATORS.EDIT_FEATURES.SELECT_FORMAT_OPTION' | translate }}
-                        </option>
-                        @for (mimeType of converter.mimeTypes; track mimeType) {
-                          <option [value]="mimeType">
-                            {{ mimeType }}
-                          </option>
-                        }
-                      </select>
-                      <app-form-error [control]="editForm.controls.mimeType" />
-                    </div>
-                  </div>
-                }
-                @for (parameter of converter?.parameters; track parameter) {
-                  <div formGroupName="converterParameters">
-                    <div class="form-group">
-                      <label
-                        >{{ parameter.name }}
-                        @if (parameter.mandatory) {
-                          <i>*</i>
-                        }
-                      </label>
-                      @if (parameter.name === 'CRS') {
-                        <km-epsg-picker
-                          [formControlName]="parameter.name"
-                          valueFormat="crs"
-                          label=""
-                        />
-                      } @else {
-                        <input
-                          type="text"
-                          class="form-control"
-                          placeholder="{{ parameter.name }}"
-                          [formControlName]="parameter.name"
-                        />
-                        <div class="help-block">
-                          <p>{{ parameter.description }}</p>
-                        </div>
-                      }
-                      <app-form-error
-                        [control]="editForm.controls.converterParameters.get(parameter.name)"
-                      />
-                    </div>
-                  </div>
-                }
+              <div class="dialog-toolbar">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  (click)="onImportIndicatorEditFeaturesMappingConfig()"
+                  [title]="'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_IMPORT_TOOLTIP' | translate"
+                >
+                  <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+                    'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_IMPORT' | translate
+                  }}
+                </button>
+                <input
+                  hidden
+                  type="file"
+                  id="indicatorMappingConfigEditFeaturesImportFile"
+                  accept=".json,"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  (click)="onExportIndicatorEditFeaturesMappingConfig()"
+                  [title]="'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_EXPORT_TOOLTIP' | translate"
+                >
+                  <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+                    'ADMIN_INDICATORS.EDIT_FEATURES.MAPPING_EXPORT' | translate
+                  }}
+                </button>
               </div>
-              <div class="col-md-3 col-sm-6 col-12">
-                <div class="form-group">
-                  @if (!converter) {
-                    <div>
-                      <p>{{ 'ADMIN_INDICATORS.EDIT_FEATURES.SELECT_FORMAT_FIRST' | translate }}</p>
-                    </div>
-                  }
-                  @if (converter) {
+              <h2 class="fs-title text-center">
+                {{ 'ADMIN_INDICATORS.EDIT_FEATURES.IMPORT_TITLE' | translate }}
+              </h2>
+              <h3 class="fs-subtitle text-center">
+                {{ 'ADMIN_INDICATORS.EDIT_FEATURES.IMPORT_SUBTITLE' | translate }}
+              </h3>
+              <p class="text-center">
+                <b
+                  ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+                >
+              </p>
+              <div class="row vertical-align">
+                <div class="col-md-3 col-sm-6 col-12">
+                  <div class="form-group">
+                    <label>{{ 'ADMIN_INDICATORS.DATASET_SOURCE_FORMAT' | translate }}*</label>
+                    <select formControlName="converter" class="form-control">
+                      <option [ngValue]="null" disabled>
+                        {{ 'ADMIN_INDICATORS.SELECT_SOURCE_FORMAT_OPTION' | translate }}
+                      </option>
+                      @for (converter of filteredConverters; track converter) {
+                        <option [ngValue]="converter">
+                          {{ converter.name }}
+                        </option>
+                      }
+                    </select>
+                    <app-form-error [control]="editForm.controls.converter" />
+                  </div>
+                  @if (converter?.schemas) {
                     <div>
                       <div class="form-group">
-                        <label>{{ 'ADMIN_INDICATORS.DATASOURCE_TYPE' | translate }}*</label>
-                        <select formControlName="datasourceType" class="form-control">
-                          <option [ngValue]="null" disabled>
-                            {{ 'ADMIN_INDICATORS.SELECT_DATASOURCE_TYPE_OPTION' | translate }}
+                        <label>Schema*</label>
+                        <select formControlName="schema" class="form-control">
+                          <option disabled selected value>
+                            {{ 'ADMIN_INDICATORS.SELECT_SCHEMA_OPTION' | translate }}
                           </option>
-                          @for (
-                            datasourceType of importerHelperService.availableDatasourceTypes;
-                            track datasourceType
-                          ) {
-                            <option [ngValue]="datasourceType">
-                              {{ datasourceType.type }}
+                          @for (schema of converter.schemas; track schema) {
+                            <option [value]="schema">
+                              {{ schema }}
                             </option>
                           }
                         </select>
-                        <app-form-error [control]="editForm.controls.datasourceType" />
+                        <app-form-error [control]="editForm.controls.schema" />
                       </div>
-                      @if (datasourceType?.type === 'FILE') {
-                        <div>
-                          <label>{{ 'ADMIN_INDICATORS.FILE' | translate }}*</label>
-                          <input
-                            type="file"
-                            class="form-control"
-                            id="indicatorDataSourceInput_editFeatures"
-                            (change)="onDataSourceFileSelected($event)"
-                            required
-                          />
-                          <app-form-error
-                            [control]="editForm"
-                            [revealWith]="editForm.controls.selectedFile"
-                          />
-                        </div>
-                      }
-                      @if (!(datasourceType?.type === 'FILE')) {
-                        <div>
-                          @for (parameter of datasourceType?.parameters; track parameter) {
-                            <div formGroupName="datasourceTypeParameters">
-                              <div class="form-group">
-                                <label>{{ parameter.name }}*</label>
-                                <textarea
-                                  rows="1"
-                                  class="form-control"
-                                  placeholder="{{ parameter.name }}"
-                                  [formControlName]="parameter.name"
-                                ></textarea>
-                                <div class="help-block">
-                                  <p>{{ parameter.description }}</p>
-                                </div>
-                                <app-form-error
-                                  [control]="
-                                    editForm.controls.datasourceTypeParameters.get(parameter.name)
-                                  "
-                                />
-                              </div>
-                            </div>
+                    </div>
+                  }
+                  @if (converter?.mimeTypes) {
+                    <div>
+                      <div class="form-group">
+                        <label>{{ 'ADMIN_INDICATORS.SOURCE_FORMAT' | translate }}*</label>
+                        <select formControlName="mimeType" class="form-control">
+                          <option disabled selected value>
+                            {{ 'ADMIN_INDICATORS.EDIT_FEATURES.SELECT_FORMAT_OPTION' | translate }}
+                          </option>
+                          @for (mimeType of converter.mimeTypes; track mimeType) {
+                            <option [value]="mimeType">
+                              {{ mimeType }}
+                            </option>
                           }
-                        </div>
-                      }
+                        </select>
+                        <app-form-error [control]="editForm.controls.mimeType" />
+                      </div>
+                    </div>
+                  }
+                  @for (parameter of converter?.parameters; track parameter) {
+                    <div formGroupName="converterParameters">
+                      <div class="form-group">
+                        <label
+                          >{{ parameter.name }}
+                          @if (parameter.mandatory) {
+                            <i>*</i>
+                          }
+                        </label>
+                        @if (parameter.name === 'CRS') {
+                          <km-epsg-picker
+                            [formControlName]="parameter.name"
+                            valueFormat="crs"
+                            label=""
+                          />
+                        } @else {
+                          <input
+                            type="text"
+                            class="form-control"
+                            placeholder="{{ parameter.name }}"
+                            [formControlName]="parameter.name"
+                          />
+                          <div class="help-block">
+                            <p>{{ parameter.description }}</p>
+                          </div>
+                        }
+                        <app-form-error
+                          [control]="editForm.controls.converterParameters.get(parameter.name)"
+                        />
+                      </div>
                     </div>
                   }
                 </div>
-              </div>
-              <div class="col-md-3 col-sm-6 col-12">
-                <div class="form-group">
-                  <label>{{ 'ADMIN_INDICATORS.SPATIAL_REF_KEY' | translate }}*</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    formControlName="spatialUnitRefKeyProperty"
-                    appAria="ie-data-ref-key"
-                  />
-                  <div class="help-block">
-                    <p>{{ 'ADMIN_INDICATORS.EDIT_FEATURES.SPATIAL_REF_KEY_HINT' | translate }}</p>
-                  </div>
-                  <app-form-error
-                    [control]="editForm.controls.spatialUnitRefKeyProperty"
-                    for="ie-data-ref-key"
-                  />
-                </div>
-              </div>
-              <div class="col-md-3 col-sm-6 col-12">
-                <div class="form-group">
-                  <label>{{ 'ADMIN_INDICATORS.TARGET_SPATIAL_UNIT' | translate }}*</label>
-                  <select
-                    formControlName="targetSpatialUnitMetadata"
-                    (change)="onChangeSelectedSpatialUnit(targetSpatialUnitMetadata)"
-                    class="form-control"
-                  >
-                    <option [ngValue]="null" disabled>
-                      {{ 'ADMIN_INDICATORS.SELECT_TARGET_SPATIAL_UNIT_OPTION' | translate }}
-                    </option>
-                    @for (
-                      spatialUnit of spatialUnitStore.availableSpatialUnits;
-                      track spatialUnit
-                    ) {
-                      <option [ngValue]="spatialUnit">
-                        {{ spatialUnit.spatialUnitLevel }}
-                      </option>
+                <div class="col-md-3 col-sm-6 col-12">
+                  <div class="form-group">
+                    @if (!converter) {
+                      <div>
+                        <p>
+                          {{ 'ADMIN_INDICATORS.EDIT_FEATURES.SELECT_FORMAT_FIRST' | translate }}
+                        </p>
+                      </div>
                     }
-                  </select>
-                  <app-form-error [control]="editForm.controls.targetSpatialUnitMetadata" />
+                    @if (converter) {
+                      <div>
+                        <div class="form-group">
+                          <label>{{ 'ADMIN_INDICATORS.DATASOURCE_TYPE' | translate }}*</label>
+                          <select formControlName="datasourceType" class="form-control">
+                            <option [ngValue]="null" disabled>
+                              {{ 'ADMIN_INDICATORS.SELECT_DATASOURCE_TYPE_OPTION' | translate }}
+                            </option>
+                            @for (
+                              datasourceType of importerHelperService.availableDatasourceTypes;
+                              track datasourceType
+                            ) {
+                              <option [ngValue]="datasourceType">
+                                {{ datasourceType.type }}
+                              </option>
+                            }
+                          </select>
+                          <app-form-error [control]="editForm.controls.datasourceType" />
+                        </div>
+                        @if (datasourceType?.type === 'FILE') {
+                          <div>
+                            <label>{{ 'ADMIN_INDICATORS.FILE' | translate }}*</label>
+                            <input
+                              type="file"
+                              class="form-control"
+                              id="indicatorDataSourceInput_editFeatures"
+                              (change)="onDataSourceFileSelected($event)"
+                              required
+                            />
+                            <app-form-error
+                              [control]="editForm"
+                              [revealWith]="editForm.controls.selectedFile"
+                            />
+                          </div>
+                        }
+                        @if (!(datasourceType?.type === 'FILE')) {
+                          <div>
+                            @for (parameter of datasourceType?.parameters; track parameter) {
+                              <div formGroupName="datasourceTypeParameters">
+                                <div class="form-group">
+                                  <label>{{ parameter.name }}*</label>
+                                  <textarea
+                                    rows="1"
+                                    class="form-control"
+                                    placeholder="{{ parameter.name }}"
+                                    [formControlName]="parameter.name"
+                                  ></textarea>
+                                  <div class="help-block">
+                                    <p>{{ parameter.description }}</p>
+                                  </div>
+                                  <app-form-error
+                                    [control]="
+                                      editForm.controls.datasourceTypeParameters.get(parameter.name)
+                                    "
+                                  />
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="col-md-3 col-sm-6 col-12">
+                  <div class="form-group">
+                    <label>{{ 'ADMIN_INDICATORS.SPATIAL_REF_KEY' | translate }}*</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="spatialUnitRefKeyProperty"
+                      appAria="ie-data-ref-key"
+                    />
+                    <div class="help-block">
+                      <p>{{ 'ADMIN_INDICATORS.EDIT_FEATURES.SPATIAL_REF_KEY_HINT' | translate }}</p>
+                    </div>
+                    <app-form-error
+                      [control]="editForm.controls.spatialUnitRefKeyProperty"
+                      for="ie-data-ref-key"
+                    />
+                  </div>
+                </div>
+                <div class="col-md-3 col-sm-6 col-12">
+                  <div class="form-group">
+                    <label>{{ 'ADMIN_INDICATORS.TARGET_SPATIAL_UNIT' | translate }}*</label>
+                    <select
+                      formControlName="targetSpatialUnitMetadata"
+                      (change)="onChangeSelectedSpatialUnit(targetSpatialUnitMetadata)"
+                      class="form-control"
+                    >
+                      <option [ngValue]="null" disabled>
+                        {{ 'ADMIN_INDICATORS.SELECT_TARGET_SPATIAL_UNIT_OPTION' | translate }}
+                      </option>
+                      @for (
+                        spatialUnit of spatialUnitStore.availableSpatialUnits;
+                        track spatialUnit
+                      ) {
+                        <option [ngValue]="spatialUnit">
+                          {{ spatialUnit.spatialUnitLevel }}
+                        </option>
+                      }
+                    </select>
+                    <app-form-error [control]="editForm.controls.targetSpatialUnitMetadata" />
+                  </div>
                 </div>
               </div>
-            </div>
-            @if (envConfigService.enableKeycloakSecurity) {
-              <div>
-                <hr />
-                <h4>
-                  {{
-                    'ADMIN_INDICATORS.EDIT_FEATURES.ACCESS_RIGHTS_HEADING'
-                      | translate: { level: targetSpatialUnitMetadata?.spatialUnitLevel }
-                  }}
-                </h4>
-                <p>
-                  <strong>{{
-                    'ADMIN_INDICATORS.EDIT_FEATURES.READ_ACCESS_NOTE' | translate
-                  }}</strong>
-                </p>
-                <div class="row vertical-align">
-                  <div class="col-md-3">
-                    <label>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label>
+              @if (envConfigService.enableKeycloakSecurity) {
+                <div>
+                  <hr />
+                  <h4>
+                    {{
+                      'ADMIN_INDICATORS.EDIT_FEATURES.ACCESS_RIGHTS_HEADING'
+                        | translate: { level: targetSpatialUnitMetadata?.spatialUnitLevel }
+                    }}
+                  </h4>
+                  <p>
+                    <strong>{{
+                      'ADMIN_INDICATORS.EDIT_FEATURES.READ_ACCESS_NOTE' | translate
+                    }}</strong>
+                  </p>
+                  <div class="row vertical-align">
+                    <div class="col-md-3">
+                      <label>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label>
+                      <label class="switch">
+                        <input type="checkbox" formControlName="isPublic" />
+                        <span class="switchslider round"></span>
+                      </label>
+                      <div class="help-block">
+                        <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
+                      </div>
+                    </div>
+                    <div class="col-md-6 col-sm-6 col-12">
+                      <div
+                        id="indicatorEditFeaturesRoleManagementTable"
+                        style="height: 45vh"
+                        class="ag-theme-alpine"
+                      ></div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="alert alert-info">
+                        {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
+                      </div>
+                      <br />
+                      <div class="alert alert-warning">
+                        {{
+                          'ADMIN_INDICATORS.EDIT_FEATURES.PRESELECTED_RIGHTS_WARNING' | translate
+                        }}
+                      </div>
+                    </div>
+                  </div>
+                  <br />
+                </div>
+              }
+              <hr />
+              <h4>{{ 'ADMIN_INDICATORS.TIMESERIES_MAPPING' | translate }}*</h4>
+              <app-timeseries-mapping-form formControlName="timeseriesMappings" />
+              <app-form-error [control]="editForm.controls.timeseriesMappings" showWhen="always" />
+              <div class="row vertical-align">
+                <div class="col-md-6 col-sm-6 col-12">
+                  <div class="form-group">
+                    <label>{{ 'ADMIN_INDICATORS.KEEP_MISSING_VALUES' | translate }}*</label>
+                    <br />
                     <label class="switch">
-                      <input type="checkbox" formControlName="isPublic" />
+                      <input
+                        type="checkbox"
+                        value="keepMissingValues"
+                        formControlName="keepMissingValues"
+                      />
                       <span class="switchslider round"></span>
                     </label>
                     <div class="help-block">
-                      <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
-                    </div>
-                  </div>
-                  <div class="col-md-6 col-sm-6 col-12">
-                    <div
-                      id="indicatorEditFeaturesRoleManagementTable"
-                      style="height: 45vh"
-                      class="ag-theme-alpine"
-                    ></div>
-                  </div>
-                  <div class="col-md-3">
-                    <div class="alert alert-info">
-                      {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
-                    </div>
-                    <br />
-                    <div class="alert alert-warning">
-                      {{ 'ADMIN_INDICATORS.EDIT_FEATURES.PRESELECTED_RIGHTS_WARNING' | translate }}
+                      <p
+                        [innerHTML]="'ADMIN_INDICATORS.EDIT_FEATURES.KEEP_MISSING_HINT' | translate"
+                      ></p>
                     </div>
                   </div>
                 </div>
-                <br />
               </div>
-            }
-            <hr />
-            <h4>{{ 'ADMIN_INDICATORS.TIMESERIES_MAPPING' | translate }}*</h4>
-            <app-timeseries-mapping-form formControlName="timeseriesMappings" />
-            <app-form-error [control]="editForm.controls.timeseriesMappings" showWhen="always" />
-            <div class="row vertical-align">
-              <div class="col-md-6 col-sm-6 col-12">
-                <div class="form-group">
-                  <label>{{ 'ADMIN_INDICATORS.KEEP_MISSING_VALUES' | translate }}*</label>
-                  <br />
-                  <label class="switch">
-                    <input
-                      type="checkbox"
-                      value="keepMissingValues"
-                      formControlName="keepMissingValues"
-                    />
-                    <span class="switchslider round"></span>
-                  </label>
-                  <div class="help-block">
-                    <p
-                      [innerHTML]="'ADMIN_INDICATORS.EDIT_FEATURES.KEEP_MISSING_HINT' | translate"
-                    ></p>
-                  </div>
-                </div>
+              <div class="stepper-buttons">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="stepper.previous()"
+                >
+                  {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
+                </button>
               </div>
-            </div>
-            <div class="stepper-buttons">
-              <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
-                {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
-              </button>
             </div>
           </fieldset>
         }
@@ -497,7 +538,13 @@
   >
     <i class="fas fa-undo"></i>&nbsp;{{ 'ADMIN_SHARED_UI.RESET' | translate }}
   </button>
-  <button type="button" class="btn btn-success" [disabled]="loadingData()" (click)="onSubmit()">
+  <button
+    [hidden]="!expertImport"
+    type="button"
+    class="btn btn-success"
+    [disabled]="loadingData()"
+    (click)="onSubmit()"
+  >
     {{ 'ADMIN_INDICATORS.EDIT_FEATURES.CONTINUE_TIMESERIES' | translate }}
   </button>
 </div>

@@ -37,14 +37,21 @@ export interface BatchUpdateRow {
   datasource: DatasourceConfig;
   propertyMapping: unknown;
   putBody: unknown;
+  targetState?: unknown;
+  /** Already materialized and checked source. No second upload of an analysis snapshot. */
+  definitions?: {
+    converter: import('../resource-import-service/resource-import.model').ConverterDefinition;
+    dataSource: import('../resource-import-service/resource-import.model').DatasourceTypeDefinition;
+  };
 }
 
 export interface BatchUpdateOptions {
   /** Reported after every row so the modal can show progress. */
   onProgress?: (done: number, total: number) => void;
+  beforeRow?: (row: BatchUpdateRow, index: number) => void | Promise<void>;
 }
 
-export type BatchRowStatus = 'success' | 'error';
+export type BatchRowStatus = 'success' | 'error' | 'partial' | 'unknown';
 
 export interface BatchUpdateRowResult {
   label: string;
@@ -62,6 +69,9 @@ export interface BatchUpdateRowResult {
   messageKey?: string;
   /** Raw importer errors of a rejected dry run, for the collapsible detail block. */
   errors?: unknown[];
+  response?: import('../resource-import-service/resource-import.model').ImporterResponse;
+  dryRun?: import('../resource-import-service/resource-import.model').ImporterResponse;
+  transportError?: unknown;
 }
 
 /** i18n keys of the diagnoses the service produces itself. */

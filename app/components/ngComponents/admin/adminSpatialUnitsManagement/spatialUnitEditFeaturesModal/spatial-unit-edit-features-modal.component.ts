@@ -1,3 +1,7 @@
+import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
+import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
+import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
+import type { ImporterResponse } from 'services/resource-import-service/resource-import.model';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -85,6 +89,7 @@ import { TranslateService } from '@ngx-translate/core';
   templateUrl: './spatial-unit-edit-features-modal.component.html',
   styleUrls: ['./spatial-unit-edit-features-modal.component.scss'],
   imports: [
+    ImportWorkspaceComponent,
     FormsModule,
     ReactiveFormsModule,
     FormErrorComponent,
@@ -101,6 +106,52 @@ import { TranslateService } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpatialUnitEditFeaturesModalComponent implements OnInit {
+  expertImport = false;
+  get assistantTarget(): AssistantTarget {
+    return {
+      resourceType: 'spatialUnit',
+      operation: 'update',
+      analysisTarget: () => ({
+        resourceType: 'SPATIAL_UNIT',
+        resourceId: this.currentSpatialUnitDataset?.spatialUnitId ?? null,
+        spatialUnitId: null,
+      }),
+      label: `Raumebene ${this.currentSpatialUnitDataset?.spatialUnitLevel ?? '(kein Ziel gewählt)'} aktualisieren`,
+      snapshot: () => ({
+        id: this.currentSpatialUnitDataset?.spatialUnitId,
+        body: this.buildPutBody_spatialUnits(),
+      }),
+      readExpert: () => this.importerObjectsConfig(),
+      writeExpert: (draft) => {
+        applyAssistantDraft(this.importerForm, draft);
+        this.editForm.controls.selectedFile.setValue(draft.selectedFile);
+        this.attributeMappings_adminView = draft.attributeMappings;
+      },
+      validate: () => {
+        this.editForm.controls.periodOfValidity.markAllAsTouched();
+        return !this.currentSpatialUnitDataset || this.editForm.controls.periodOfValidity.invalid
+          ? [
+              'Bitte wählen Sie eine Zielraumebene und vervollständigen Sie deren Gültigkeitszeitraum.',
+            ]
+          : [];
+      },
+      execute: (definitions, dryRun) =>
+        this.kommonitorImporterHelperService.updateSpatialUnit(
+          definitions.converter,
+          definitions.dataSource,
+          definitions.propertyMapping as any,
+          this.currentSpatialUnitDataset!.spatialUnitId,
+          this.buildPutBody_spatialUnits(),
+          dryRun
+        ),
+    };
+  }
+  onAssistantCompleted(_response: ImporterResponse): void {
+    this.refreshRequested.emit({
+      crudType: 'edit',
+      targetSpatialUnitId: this.currentSpatialUnitDataset?.spatialUnitId,
+    });
+  }
   activeModal = inject(NgbActiveModal);
   private cacheHelperService = inject(CacheHelperServiceService);
   private indicatorValueService = inject(IndicatorValueService);
@@ -779,6 +830,10 @@ export class SpatialUnitEditFeaturesModalComponent implements OnInit {
    * of sitting disabled without saying why.
    */
   onSubmit(): void {
+    if (!this.expertImport) {
+      this.stepper.goToKey('data');
+      return;
+    }
     if (this.editForm.valid) {
       this.editSpatialUnitFeatures();
       return;

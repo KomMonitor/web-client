@@ -1,3 +1,4 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -156,7 +157,10 @@ describe('IndicatorEditFeaturesModalComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { enableKeycloakSecurity: true } },
+        {
+          provide: EnvConfigService,
+          useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true },
+        },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -199,6 +203,50 @@ describe('IndicatorEditFeaturesModalComponent', () => {
 
     fixture = TestBed.createComponent(IndicatorEditFeaturesModalComponent);
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
+  });
+
+  importDialogContract('indicator-update', () => component);
+
+  it('binds each planned target to its own spatial unit, permissions and indicator identity', async () => {
+    component.currentIndicatorDataset = {
+      indicatorId: 'indicator-a',
+      indicatorName: 'Einwohner',
+      ownerId: 'owner',
+      applicableSpatialUnits: [
+        { spatialUnitId: 'su-1', permissions: ['role-a'] },
+        { spatialUnitId: 'su-2', permissions: ['role-b'] },
+      ],
+    };
+    const [first, second] = component.assistantChoices;
+    const targetA = first.createTarget();
+    const targetB = second.createTarget();
+    second.activate?.();
+    const definitions: any = { converter: {}, dataSource: {}, propertyMapping: {} };
+    await targetA.execute(definitions, true);
+    expect(importerHelper.buildPutBody_indicators).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetSpatialUnitMetadata: SPATIAL_UNITS[0],
+        permissions: ['role-a'],
+      })
+    );
+    await targetB.execute(definitions, true);
+    expect(importerHelper.buildPutBody_indicators).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetSpatialUnitMetadata: SPATIAL_UNITS[1],
+        permissions: ['role-b'],
+      })
+    );
+    component.spatialUnitStore.availableSpatialUnits = [SPATIAL_UNITS[1]] as any;
+    expect(targetA.validate()).not.toEqual([]);
+    await expect(targetA.execute(definitions, false)).rejects.toThrow('verfügbare Zielraumebene');
+    component.currentIndicatorDataset = {
+      ...component.currentIndicatorDataset,
+      indicatorId: 'indicator-b',
+    };
+    expect(targetB.validate().join(' ')).toContain('Indikator wurde gewechselt');
+    await expect(targetB.execute(definitions, false)).rejects.toThrow('Indikator wurde gewechselt');
+    expect(importerHelper.updateIndicator).toHaveBeenCalledTimes(2);
   });
 
   it('should create', () => {

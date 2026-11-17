@@ -35,9 +35,17 @@
                   {{ 'ADMIN_SHARED_UI.BATCH_UPDATE.SUCCESS' | translate }}
                 </span>
               } @else {
-                <span class="badge bg-danger">
-                  {{ 'ADMIN_SHARED_UI.BATCH_UPDATE.ERROR' | translate }}
-                </span>
+                @if (row.status === 'partial') {
+                  <p class="badge bg-warning text-dark">Teilweise übernommen</p>
+                } @else if (row.status === 'unknown') {
+                  <p class="badge bg-warning text-dark">
+                    Ausgang unbekannt. Zielbestand vor Wiederholung prüfen.
+                  </p>
+                } @else {
+                  <span class="badge bg-danger">
+                    {{ 'ADMIN_SHARED_UI.BATCH_UPDATE.ERROR' | translate }}
+                  </span>
+                }
                 @if (row.messageKey) {
                   <p class="mb-0">{{ row.messageKey | translate }}</p>
                 }

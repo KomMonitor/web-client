@@ -1,5 +1,8 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -138,7 +141,12 @@ describe('SpatialUnitAddModalComponent', () => {
         NgbActiveModal,
         {
           provide: EnvConfigService,
-          useValue: { enableKeycloakSecurity: true, updateIntervalOptions: [], ...env },
+          useValue: {
+            targetUrlToImporterService: '/importer/',
+            enableKeycloakSecurity: true,
+            updateIntervalOptions: [],
+            ...env,
+          },
         },
         {
           provide: SpatialUnitMetadataStoreService,
@@ -179,6 +187,7 @@ describe('SpatialUnitAddModalComponent', () => {
         {
           provide: KommonitorImporterHelperService,
           useValue: {
+            filterConverters: () => () => true,
             mappingConfigStructure: {},
             getAttributeMappingTypes: () => [],
             getAvailableConverters: () => [CSV_CONVERTER, CSV_CONVERTER_COMPACT],
@@ -222,7 +231,10 @@ describe('SpatialUnitAddModalComponent', () => {
   beforeEach(() => {
     fixture = createFixture();
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
   });
+
+  importDialogContract('spatial-add', () => component);
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -651,7 +663,10 @@ describe('SpatialUnitAddModalComponent', () => {
       // Guards the historic bug: the `!ownerOrganization` clause of the submit
       // gate was unconditional although the field only exists with Keycloak on.
       TestBed.resetTestingModule();
-      const plainFixture = createFixture({ enableKeycloakSecurity: false });
+      const plainFixture = createFixture({
+        targetUrlToImporterService: '/importer/',
+        enableKeycloakSecurity: false,
+      });
       const plain = plainFixture.componentInstance;
 
       fillRequired(plain);
@@ -745,7 +760,10 @@ describe('SpatialUnitAddModalComponent', () => {
       // behind `@if (envConfigService.enableKeycloakSecurity)`, so this keeps
       // AG Grid out of the DOM without stubbing anything.
       TestBed.resetTestingModule();
-      renderedFixture = createFixture({ enableKeycloakSecurity: false });
+      renderedFixture = createFixture({
+        targetUrlToImporterService: '/importer/',
+        enableKeycloakSecurity: false,
+      });
       rendered = renderedFixture.componentInstance;
 
       // Steps without security: metadata, general, data. The first two are
@@ -811,6 +829,22 @@ describe('SpatialUnitAddModalComponent', () => {
     const chooseDatasourceType = (label: string): void =>
       chooseOption('select[formcontrolname="datasourceType"]', label);
 
+    it('reuses the real hierarchy and general metadata groups inside the assistant target step', () => {
+      const workspace = renderedFixture.debugElement.query(By.directive(ImportWorkspaceComponent))
+        .componentInstance as ImportWorkspaceComponent;
+      workspace.selectRoute('single');
+      renderedFixture.detectChanges();
+      expect(query('.target-settings app-spatial-unit-metadata-step')).not.toBeNull();
+      expect(query('.target-settings app-resource-metadata-form')).not.toBeNull();
+      typeInto(
+        query('.target-settings [formcontrolname="spatialUnitLevel"]'),
+        'Assistentengebiete'
+      );
+      expect(rendered.addForm.controls.metadata.controls.spatialUnitLevel.value).toBe(
+        'Assistentengebiete'
+      );
+      expect(rendered.buildPostBody_spatialUnits().spatialUnitLevel).toBe('Assistentengebiete');
+    });
     it('keeps the role grid out of the DOM', () => {
       // Guards the assumption this whole tier rests on.
       expect(query('ag-grid-angular')).toBeNull();

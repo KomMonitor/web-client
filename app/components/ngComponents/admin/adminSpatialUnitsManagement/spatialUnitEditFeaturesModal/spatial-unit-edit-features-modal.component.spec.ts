@@ -1,3 +1,4 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
@@ -102,7 +103,7 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { enableKeycloakSecurity: true } },
+        { provide: EnvConfigService, useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true } },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -128,6 +129,7 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
         {
           provide: KommonitorImporterHelperService,
           useValue: {
+            filterConverters: () => () => true,
             mappingConfigStructure: {},
             attributeMapping_attributeTypes: ATTRIBUTE_MAPPING_TYPES,
             getAttributeMappingTypes: () => ATTRIBUTE_MAPPING_TYPES,
@@ -151,7 +153,10 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
 
     fixture = TestBed.createComponent(SpatialUnitEditFeaturesModalComponent);
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
   });
+
+  importDialogContract('spatial-update', () => component);
 
   it('should create', () => {
     expect(component).toBeTruthy();

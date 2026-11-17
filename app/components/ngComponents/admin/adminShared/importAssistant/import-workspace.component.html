@@ -1,0 +1,695 @@
+<section class="workspace" aria-label="Daten importieren">
+  @if (!expert) {
+    <nav aria-label="Importschritte" class="steps">
+      @for (label of labels; track label; let i = $index) {
+        <button
+          type="button"
+          [disabled]="i === 0 ? locked : !route || !canGo(i - 1)"
+          [attr.aria-current]="(routeStep ? i === 0 : stage + 1 === i) ? 'step' : null"
+          (click)="navigateStep(i)"
+        >
+          <span>{{ i + 1 }}</span
+          >{{ label }}
+        </button>
+      }
+    </nav>
+  }
+  <div class="body" [class.expert]="expert">
+    <main>
+      @if (!expert && routeStep) {
+        <section class="route-selection" aria-label="Importweg wählen">
+          <div class="eyebrow">Schritt 1 / Importweg</div>
+          <h1>Welche Daten möchten Sie importieren?</h1>
+          <p class="intro">
+            Die Datenart ist durch den geöffneten Verwaltungsdialog festgelegt. Wählen Sie den
+            passenden Importweg für Ihre Daten.
+          </p>
+          <p class="data-kind">
+            <span>Datenart</span><strong>{{ dataKind }}</strong>
+          </p>
+          <h2 class="route-question">Welcher Importweg passt dazu?</h2>
+          <div class="sources">
+            @for (item of routes; track item.id) {
+              <button
+                type="button"
+                class="source-card"
+                [class.selected]="route === item.id"
+                [attr.aria-pressed]="route === item.id"
+                [disabled]="
+                  !!routeReason(item.id) ||
+                  expert ||
+                  (!!editor?.state?.attempted && !!editor?.state?.busy)
+                "
+                (click)="chooseRoute(item.id)"
+              >
+                <div class="source-art route-art">
+                  @if (item.id === 'single') {
+                    <svg viewBox="0 0 190 110" fill="none" aria-hidden="true">
+                      <circle cx="155" cy="25" r="16" fill="#e2eef3" />
+                      <path d="M20 91H171" stroke="#d4e4eb" />
+                      <rect
+                        x="25"
+                        y="27"
+                        width="35"
+                        height="47"
+                        rx="4"
+                        fill="#fff"
+                        stroke="#80a9ba"
+                        stroke-width="1.5"
+                      />
+                      <path d="M34 40H51M34 49H51M34 58H45" stroke="#b0cbd7" stroke-width="1.5" />
+                      <path
+                        d="M65 51H116M109 45L116 51 109 57"
+                        stroke="#4b8ca5"
+                        stroke-width="1.8"
+                      />
+                      <rect
+                        x="124"
+                        y="31"
+                        width="40"
+                        height="40"
+                        rx="5"
+                        fill="#d7e9f0"
+                        stroke="#6c9eb4"
+                        stroke-width="1.5"
+                      />
+                      <path d="M125 52H163M144 32V70" stroke="#fff" stroke-width="2" />
+                    </svg>
+                  } @else if (item.id === 'batch') {
+                    <svg viewBox="0 0 190 110" fill="none" aria-hidden="true">
+                      <circle cx="155" cy="25" r="16" fill="#e2eef3" />
+                      <path d="M20 91H171" stroke="#d4e4eb" />
+                      <rect
+                        x="25"
+                        y="27"
+                        width="35"
+                        height="47"
+                        rx="4"
+                        fill="#fff"
+                        stroke="#80a9ba"
+                        stroke-width="1.5"
+                      />
+                      <path d="M34 40H51M34 49H51M34 58H45" stroke="#b0cbd7" stroke-width="1.5" />
+                      <rect
+                        x="25"
+                        y="17"
+                        width="35"
+                        height="47"
+                        rx="4"
+                        fill="#f4f9fa"
+                        stroke="#a8c6d3"
+                      />
+                      <rect
+                        x="25"
+                        y="37"
+                        width="35"
+                        height="47"
+                        rx="4"
+                        fill="#fff"
+                        stroke="#80a9ba"
+                        stroke-width="1.5"
+                      />
+                      <path
+                        d="M34 50H51M34 59H51M34 68H45M65 33H115M65 53H115M65 74H115"
+                        stroke="#7faabf"
+                        stroke-width="1.5"
+                      />
+                      <rect
+                        x="124"
+                        y="20"
+                        width="39"
+                        height="23"
+                        rx="4"
+                        fill="#e3f0f5"
+                        stroke="#7ca7ba"
+                      />
+                      <rect
+                        x="124"
+                        y="48"
+                        width="39"
+                        height="23"
+                        rx="4"
+                        fill="#d4e8f0"
+                        stroke="#7ca7ba"
+                      />
+                      <rect x="124" y="76" width="39" height="13" rx="3" fill="#a1c4d4" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 190 110" fill="none" aria-hidden="true">
+                      <circle cx="155" cy="25" r="16" fill="#e2eef3" />
+                      <path d="M20 91H171" stroke="#d4e4eb" />
+                      <rect
+                        x="25"
+                        y="27"
+                        width="35"
+                        height="47"
+                        rx="4"
+                        fill="#fff"
+                        stroke="#80a9ba"
+                        stroke-width="1.5"
+                      />
+                      <path d="M34 40H51M34 49H51M34 58H45" stroke="#b0cbd7" stroke-width="1.5" />
+                      <path
+                        d="M66 51H89M89 51V28H125M89 51V77H125M118 22L125 28 118 34M118 71L125 77 118 83"
+                        stroke="#4c8ca5"
+                        stroke-width="1.7"
+                      />
+                      <circle cx="89" cy="51" r="10" fill="#176d8d" />
+                      <path d="M85 51H93M89 47V55" stroke="#fff" stroke-width="1.5" />
+                      <rect
+                        x="133"
+                        y="13"
+                        width="33"
+                        height="31"
+                        rx="4"
+                        fill="#d9eaf1"
+                        stroke="#7ba6ba"
+                      />
+                      <path d="M134 29H165M149 14V43" stroke="#fff" stroke-width="1.5" />
+                      <rect
+                        x="133"
+                        y="61"
+                        width="33"
+                        height="31"
+                        rx="4"
+                        fill="#a5c9da"
+                        stroke="#6b9db3"
+                      />
+                      <path d="M134 77H165" stroke="#fff" stroke-width="1.5" />
+                    </svg>
+                  }
+                </div>
+                <span class="source-copy">
+                  <span class="card-tag">{{ routeTag(item.id) }}</span>
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ routeDescription(item.id) }}</span>
+                  @if (routeReason(item.id)) {
+                    <span>{{ routeReason(item.id) }}</span>
+                  }
+                  <span class="card-foot">{{ routeSaved(item.id) }}</span>
+                </span>
+              </button>
+            }
+          </div>
+          <section class="next-guidance" aria-live="polite">
+            <span class="guidance-number">2</span>
+            <div>
+              <small>Als Nächstes</small>
+              <h2>{{ nextRouteTitle }}</h2>
+              <p>{{ nextRouteDescription }}</p>
+            </div>
+          </section>
+          <p class="helper route-switch-note">
+            Sie können später zum Importweg zurückkehren. Die Angaben jedes Wegs bleiben während der
+            geöffneten Bearbeitung erhalten.
+          </p>
+        </section>
+      }
+
+      @if (message) {
+        <p role="status" class="notice">{{ message }}</p>
+      }
+      @if (route && stage === 0 && !expert && !routeStep) {
+        <div class="eyebrow">Schritt 2 / Ziele wählen</div>
+        <h1>{{ targetHeading }}</h1>
+        <p class="intro">{{ targetIntro }}</p>
+        <div class="target-route">
+          <span>Importweg</span><strong>{{ routeTitle }}</strong
+          ><button type="button" class="link" (click)="navigateStep(0)" [disabled]="locked">
+            Importweg ändern
+          </button>
+        </div>
+        @if (choices) {
+          <div class="search">
+            <label
+              >Importziele durchsuchen<input
+                type="search"
+                [(ngModel)]="query"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Name oder Beschreibung" /></label
+            ><label
+              >Sortieren<select [(ngModel)]="sort" [ngModelOptions]="{ standalone: true }">
+                <option value="az">Name A bis Z</option>
+                <option value="za">Name Z bis A</option>
+              </select></label
+            >
+          </div>
+        }
+        @if (choices) {
+          <div class="selection">
+            <div class="target-list" aria-label="Importziele ansehen">
+              @for (choice of filteredChoices; track choice.id) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="detail?.id === choice.id"
+                  (click)="previewId = choice.id"
+                >
+                  <span
+                    ><strong>{{ choice.name }}</strong
+                    ><small>{{ choice.description }}</small>
+                    @if (has(choice.id)) {
+                      <small class="queued">{{
+                        route === 'aggregation' ? 'Ausgangsebene' : 'Übernommen'
+                      }}</small>
+                    }
+                  </span>
+                  @if (choice.count !== undefined) {
+                    <span>{{ choice.count }}<small>Gebiete</small></span>
+                  }
+                </button>
+              } @empty {
+                <p role="status">
+                  Keine Raumebene gefunden. Ändern Sie den Suchtext. Bereits geplante Importe
+                  bleiben erhalten.
+                </p>
+              }
+            </div>
+            @if (detail; as choice) {
+              <section class="detail" aria-label="Zieldetails">
+                <div class="eyebrow">Zur Ansicht</div>
+                <svg class="area-art" viewBox="0 0 170 122" aria-hidden="true">
+                  <defs>
+                    <clipPath id="map-1">
+                      <path
+                        d="M31 43L47 23 72 17 91 26 107 20 127 34 132 50 146 61 136 80 120 89 104 103 83 99 64 109 46 94 27 84 30 67 21 55Z"
+                      />
+                    </clipPath>
+                  </defs>
+                  <g fill="none" stroke="#d5e6ed" stroke-width=".7">
+                    <path d="M0 28H170M0 57H170M0 87H170M40 0V122M84 0V122M128 0V122" />
+                  </g>
+                  <path
+                    d="M31 43L47 23 72 17 91 26 107 20 127 34 132 50 146 61 136 80 120 89 104 103 83 99 64 109 46 94 27 84 30 67 21 55Z"
+                    fill="#d5e7ee"
+                    stroke="#80aabb"
+                    stroke-width="1.5"
+                  />
+                  <g clip-path="url(#map-1)">
+                    <path
+                      d="M72 17L85 66 143 63 136 80 120 89 104 103 83 99 64 109 62 107 85 66Z"
+                      fill="#71a5ba"
+                    />
+                    <g stroke="#fff" fill="none" stroke-width="2">
+                      <path
+                        d="M72 17L85 66 62 107M85 66L143 63M85 66L28 57M46 33L60 65 44 87M60 65L85 66M103 24L100 50 128 39M100 50L85 66M103 96L103 74 125 81"
+                      />
+                    </g>
+                  </g>
+                  <circle cx="85" cy="66" r="3" fill="#176d8d" />
+                </svg>
+                <h2>{{ choice.name }}</h2>
+                <p>{{ choice.description }}</p>
+                @if (choice.count !== undefined) {
+                  <p class="count">{{ choice.count }} <small>Gebiete</small></p>
+                }
+                <small>Schematische Gebietsillustration</small>
+                <button
+                  type="button"
+                  class="primary"
+                  (click)="add()"
+                  [disabled]="has(choice.id) || locked || (route !== 'batch' && jobs.length > 0)"
+                >
+                  {{
+                    has(choice.id)
+                      ? route === 'batch'
+                        ? 'Als Auftrag hinzugefügt'
+                        : route === 'aggregation'
+                          ? 'Als Ausgangsebene festgelegt'
+                          : 'Als Ziel übernommen'
+                      : route === 'batch'
+                        ? 'Als Auftrag hinzufügen'
+                        : route === 'aggregation'
+                          ? 'Als Ausgangsebene festlegen'
+                          : 'Als Ziel übernehmen'
+                  }}
+                </button>
+                <p class="detail-note">
+                  {{
+                    target.operation === 'create'
+                      ? 'Name und Pflichtmetadaten stehen im Zielbereich unten.'
+                      : route === 'batch'
+                        ? 'Eigene Quelle und Zuordnung je Auftrag.'
+                        : 'Ihre Auswahl steht in der Übersicht. Zeitraum und Umfang gehören zu diesem Ziel.'
+                  }}
+                </p>
+              </section>
+            }
+          </div>
+          <p class="helper selection-help">
+            <strong>Erst ansehen, dann übernehmen.</strong> Ein Klick in der Liste verändert Ihre
+            geplanten Ziele noch nicht.
+          </p>
+        } @else if (detail; as choice) {
+          <section class="fixed-target" aria-label="Festes Importziel">
+            <div>
+              <span class="eyebrow">{{
+                target.operation === 'create' ? 'Neues Ziel' : 'Bestehendes Ziel'
+              }}</span>
+              <h2>{{ choice.name }}</h2>
+              <p>
+                {{
+                  target.operation === 'create'
+                    ? 'Ergänzen Sie die Pflichtangaben für das neue Ziel. Mit Weiter übernehmen Sie die vollständigen Angaben.'
+                    : choice.description
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="primary"
+              (click)="add()"
+              [disabled]="has(choice.id) || locked"
+            >
+              {{ has(choice.id) ? 'Als Ziel übernommen' : 'Als Ziel übernehmen' }}
+            </button>
+          </section>
+        }
+        @if (route === 'aggregation') {
+          <div class="next-guidance">
+            <div>
+              <strong>Schlüssel und Berechnung folgen später.</strong>
+              <p>
+                Nach Quellenanalyse und Basiszuordnung wählen Sie je zusätzlichem Ziel die passende
+                Schlüsselspalte und das Berechnungsverfahren. Es ist kein Verfahren voreingestellt.
+              </p>
+            </div>
+          </div>
+        }
+        @if (route === 'batch') {
+          <p class="helper">
+            Jedes Ziel erhält eine eigene Quelle, Zuordnung und Prüfung. Eine Datei wird nicht
+            automatisch auf mehrere Ziele verteilt.
+          </p>
+        }
+      }
+      <div [hidden]="!route || stage !== 0 || expert || routeStep" class="target-settings">
+        @if (target.operation === 'create') {
+          <p class="required-note">Mit * gekennzeichnete Angaben sind Pflichtfelder.</p>
+        }
+        <ng-content select="[assistant-target-settings]"></ng-content>
+      </div>
+      @if (stage > 0 && active && !expert && !routeStep && route === 'batch') {
+        <div class="active-target">
+          <span>Auftrag</span><strong>{{ active.choice.name }}</strong>
+        </div>
+      }
+      @if (stage === 1 && !expert && !routeStep) {
+        <div class="eyebrow">Schritt 3 / Datenquelle</div>
+        <h1>Woher kommen Ihre Daten?</h1>
+        <p class="intro">
+          Wählen Sie eine Quelle für diesen Import. Die Angaben dazu folgen im nächsten Schritt.
+        </p>
+        <div class="source-section-label">
+          <strong>Quelle für {{ active?.choice?.name }}</strong
+          ><span>Genau eine Quelle je Import</span>
+        </div>
+        <div class="sources">
+          @for (source of sources; track source?.type ?? 'FILE') {
+            <button
+              type="button"
+              class="source-card"
+              [class.selected]="
+                active?.sourceChosen &&
+                (active?.source?.type ?? 'FILE') === (source?.type ?? 'FILE')
+              "
+              [attr.aria-pressed]="
+                active?.sourceChosen &&
+                (active?.source?.type ?? 'FILE') === (source?.type ?? 'FILE')
+              "
+              (click)="selectSource(source)"
+              [disabled]="locked || editor?.state?.attempted"
+            >
+              <div class="source-art">
+                @if (!source || source.type === 'FILE') {
+                  <svg viewBox="0 0 180 106" fill="none" aria-hidden="true">
+                    <path d="M18 86H162" stroke="#d2e2e9" />
+                    <circle cx="146" cy="24" r="15" fill="#e0edf2" />
+                    <rect
+                      x="45"
+                      y="15"
+                      width="66"
+                      height="76"
+                      rx="5"
+                      fill="#fff"
+                      stroke="#79a3b5"
+                      stroke-width="1.6"
+                    />
+                    <path d="M90 15V34H111" fill="#deedf3" />
+                    <path
+                      d="M90 15V34H111M57 45H97M57 57H97M57 69H97M70 45V79M84 45V79"
+                      stroke="#a2becc"
+                      stroke-width="1.4"
+                    />
+                    <rect x="93" y="63" width="44" height="24" rx="5" fill="#176d8d" />
+                    <path d="M108 75H122M115 68V82" stroke="#fff" stroke-width="1.7" />
+                  </svg>
+                } @else if (source.type === 'OGCAPI_FEATURES') {
+                  <svg viewBox="0 0 180 106" fill="none" aria-hidden="true">
+                    <path d="M18 86H162" stroke="#d2e2e9" />
+                    <circle cx="146" cy="24" r="15" fill="#e0edf2" />
+                    <path
+                      d="M34 28L72 17 110 29 145 18V80L110 91 72 79 34 90V28Z"
+                      fill="#fff"
+                      stroke="#83aaba"
+                      stroke-width="1.5"
+                    />
+                    <path d="M72 18V79M110 29V90" stroke="#c1d7e1" />
+                    <path
+                      d="M35 49L55 43 84 58 108 49 144 57M48 87L60 65 84 58 97 33"
+                      stroke="#bfd8e3"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M102 37C102 26 111 19 120 19 130 19 138 26 138 37 138 51 120 63 120 63S102 51 102 37Z"
+                      fill="#176d8d"
+                    />
+                    <circle cx="120" cy="36" r="6" fill="#fff" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 180 106" fill="none" aria-hidden="true">
+                    <path d="M18 86H162" stroke="#d2e2e9" />
+                    <circle cx="146" cy="24" r="15" fill="#e0edf2" />
+                    <rect
+                      x="31"
+                      y="26"
+                      width="72"
+                      height="54"
+                      rx="6"
+                      fill="#fff"
+                      stroke="#79a3b5"
+                      stroke-width="1.6"
+                    />
+                    <path d="M31 39H103" stroke="#c9dde6" />
+                    <circle cx="39" cy="33" r="2" fill="#78a4b7" />
+                    <circle cx="46" cy="33" r="2" fill="#b8cfd9" />
+                    <path
+                      d="M53 51L46 58 53 65M79 51L86 58 79 65M69 48L62 68"
+                      stroke="#4786a0"
+                      stroke-width="2"
+                    />
+                    <path d="M104 54H133V67" stroke="#79a3b5" stroke-width="1.7" />
+                    <rect x="119" y="67" width="29" height="19" rx="4" fill="#176d8d" />
+                    <path d="M126 75H141M126 80H136" stroke="#c9e5ef" stroke-width="1.4" />
+                  </svg>
+                }
+              </div>
+              <span class="source-copy"
+                ><span class="card-tag">{{ sourceTag(source) }}</span
+                ><strong>{{ sourceTitle(source) }}</strong
+                ><span>{{ sourceDescription(source) }}</span
+                ><span class="card-foot">{{ sourceFoot(source) }}</span></span
+              >
+            </button>
+          }
+        </div>
+        <div class="next-guidance" role="status">
+          <span class="guidance-number">4</span>
+          <div>
+            <small>Als Nächstes</small>
+            <h2>Quelle angeben und analysieren</h2>
+            <p>
+              {{
+                active?.sourceChosen
+                  ? 'Die gewählte Quelle gehört ausschließlich zum oben genannten Import.'
+                  : 'Wählen Sie einen Zugangsweg, um fortzufahren.'
+              }}
+            </p>
+          </div>
+        </div>
+        <p class="helper">
+          {{
+            route === 'batch'
+              ? 'Wechseln Sie in der Importübersicht zwischen den Aufträgen. Jeder behält eigene Angaben.'
+              : route === 'aggregation'
+                ? 'Eine Quelle enthält Ausgangswerte und die Gebietsschlüssel der zusätzlichen Ziele.'
+                : 'Eine Quelle für das gewählte Ziel.'
+          }}
+        </p>
+      }
+      @for (job of allJobs; track job.id) {
+        <div
+          [hidden]="
+            job.route !== route ||
+            job.choice.id !== activeId ||
+            ((stage < 2 || routeStep) && !expert)
+          "
+        >
+          <app-import-assistant
+            [target]="job.target"
+            [workspaceMode]="true"
+            [route]="job.route"
+            [targetAvailable]="available(job) && !routeReason(job.route)"
+            [aggregationChoices]="candidates"
+            (stepChanged)="editorStage(job, $event)"
+            (expertChanged)="onExpert($event)"
+            (completed)="onCompleted(job, $event)"
+          ></app-import-assistant>
+        </div>
+      }
+    </main>
+    @if (!expert) {
+      <aside aria-label="Importübersicht">
+        <div class="queue-heading">
+          <div class="eyebrow">
+            {{
+              routeStep && !route
+                ? 'Ihr Import'
+                : route === 'batch' && stage > 0
+                  ? 'Aufträge wechseln'
+                  : 'Importübersicht'
+            }}
+          </div>
+          <h2>
+            {{ routeTitle }}
+          </h2>
+          <p>{{ dataKind }}</p>
+        </div>
+        @for (job of jobs; track job.choice.id; let i = $index) {
+          <article [class.active]="activeId === job.choice.id">
+            <button
+              type="button"
+              class="job-name"
+              [disabled]="locked"
+              (click)="activate(job)"
+              [attr.aria-current]="activeId === job.choice.id ? 'true' : null"
+            >
+              <span>{{ i + 1 }}</span
+              >{{ job.choice.name }}</button
+            ><small>{{ status(job) }}</small>
+            <p>{{ sourceLabel(job) }}</p>
+            <button
+              type="button"
+              class="link"
+              (click)="remove(job)"
+              [disabled]="locked || editorFor(job)?.state?.attempted"
+            >
+              Entfernen
+            </button>
+          </article>
+        } @empty {
+          @if (routeStep && !route) {
+            <strong class="overview-question">Was unterscheidet die Wege?</strong>
+          }
+          <p class="empty">
+            {{
+              routeStep
+                ? target.resourceType === 'indicator'
+                  ? 'Einzel und Sammel ordnen vorhandene Werte zu. Aggregation berechnet zusätzliche Werte für weitere Raumebenen.'
+                  : target.resourceType === 'georesource'
+                    ? 'Einzelimport verwendet eine Georessource. Sammelimport aktualisiert mehrere vorhandene Georessourcen nacheinander.'
+                    : 'Gebietsgeometrien werden je Vorgang in genau eine Raumebene importiert.'
+                : !choices
+                  ? 'Ergänzen Sie die Zielangaben und übernehmen Sie das feste Ziel für diesen Import.'
+                  : 'Sehen Sie ein Ziel an und fügen Sie es über die Details hinzu.'
+            }}
+          </p>
+        }
+        <p class="queue-foot">
+          {{
+            editor?.state?.outcome
+              ? 'Prüfen Sie das Ergebnis. Prüfen Sie vor einer Wiederholung den Zielbestand. Ein automatischer Wiederholungsimport erfolgt nicht.'
+              : !route
+                ? 'Wählen Sie den passenden Importweg für Ihre Daten.'
+                : route === 'single'
+                  ? 'Danach folgen Quelle, Analyse und Zuordnung.'
+                  : route === 'batch'
+                    ? 'Gemeinsamer Start über den bestehenden Sammeldienst. Jeder Auftrag erhält einen eigenen Probelauf und Commit.'
+                    : 'Eine Quelle, eine Ausgangsebene und zusätzliche Aggregationsziele. Ein gemeinsamer Importaufruf, Teilübernahme ist möglich.'
+          }}
+        </p>
+        @if (route === 'batch' && !routeStep && stage === 4) {
+          <div class="batch-actions">
+            <button type="button" (click)="prepareBatch()" [disabled]="locked || batchAttempted">
+              Gemeinsame Liste prüfen
+            </button>
+            <label
+              ><input
+                type="checkbox"
+                [(ngModel)]="batchConfirmed"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="locked || batchAttempted"
+              />Ich bestätige die unveränderte gemeinsame Auftragsliste.</label
+            >
+            <button type="button" class="primary" (click)="runBatch()" [disabled]="!canRunBatch">
+              Sammelimport starten
+            </button>
+          </div>
+          @if (batchBusy) {
+            <p role="status">{{ batchProgress }} von {{ jobs.length }} Aufträgen bearbeitet.</p>
+          }
+          @for (result of batchResults; track $index) {
+            <article>
+              <strong>{{ result.label }}</strong>
+              <p>
+                {{
+                  result.status === 'success'
+                    ? 'Import abgeschlossen'
+                    : result.status === 'partial'
+                      ? 'Teilweise übernommen'
+                      : result.status === 'unknown'
+                        ? 'Ausgang unbekannt. Vor Wiederholung Zielbestand prüfen.'
+                        : 'Fehler'
+                }}
+              </p>
+              <pre>{{ result.message }}</pre>
+            </article>
+          }
+        }
+      </aside>
+    }
+  </div>
+  @if (!expert) {
+    <footer>
+      <span>Ihre Angaben bleiben beim Zurückgehen erhalten.</span>
+      <div>
+        @if (!routeStep) {
+          <button type="button" (click)="back()" [disabled]="locked">
+            {{ editor?.state?.attempted ? 'Geplante Importe ansehen' : 'Zurück' }}
+          </button>
+        }
+        @if (routeStep || stage < 3) {
+          <button type="button" class="primary" [disabled]="!canContinue" (click)="continue()">
+            {{
+              routeStep
+                ? 'Ziele wählen'
+                : stage === 0
+                  ? 'Weiter zur Quellenwahl'
+                  : stage === 1
+                    ? 'Quelle angeben'
+                    : 'Zur Zuordnung'
+            }}
+          </button>
+        }
+        @if (!routeStep && stage === 3) {
+          <button type="button" class="primary" (click)="finishMapping()" [disabled]="locked">
+            {{
+              route === 'aggregation' && editor?.aggregationView === 'base'
+                ? 'Weiter zu zusätzlichen Zielen'
+                : 'Weiter zur Prüfung'
+            }}
+          </button>
+        }
+      </div>
+    </footer>
+  }
+</section>

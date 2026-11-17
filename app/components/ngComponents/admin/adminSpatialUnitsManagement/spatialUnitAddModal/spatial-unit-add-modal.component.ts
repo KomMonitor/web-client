@@ -1,3 +1,7 @@
+import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
+import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
+import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
+import type { ImporterResponse } from 'services/resource-import-service/resource-import.model';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -40,7 +44,6 @@ import { LinePatternOption } from '../../../customElements/line-pattern-picker/k
 
 import { TranslateService } from '@ngx-translate/core';
 import { LoadingOverlayComponent } from 'components/ngComponents/common/loading-overlay/loading-overlay.component';
-import { StepperComponent } from 'components/ngComponents/common/stepper/stepper.component';
 import { WizardStepper } from 'components/ngComponents/common/stepper/wizard-stepper';
 import type {
   AttributeMappingRow,
@@ -102,12 +105,12 @@ const STEP_KEYS = ['metadata', 'general', 'security', 'data'] as const;
   templateUrl: './spatial-unit-add-modal.component.html',
   styleUrls: ['./spatial-unit-add-modal.component.scss'],
   imports: [
+    ImportWorkspaceComponent,
     FormsModule,
     ReactiveFormsModule,
     LoadingOverlayComponent,
     KmDatePickerComponent,
     KmEpsgPickerComponent,
-    StepperComponent,
     SpatialUnitMetadataStepComponent,
     ResourceMetadataFormComponent,
     FormErrorComponent,
@@ -120,6 +123,50 @@ const STEP_KEYS = ['metadata', 'general', 'security', 'data'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpatialUnitAddModalComponent implements OnInit {
+  expertImport = false;
+  get assistantTarget(): AssistantTarget {
+    return {
+      resourceType: 'spatialUnit',
+      operation: 'create',
+      analysisTarget: () => ({
+        resourceType: 'SPATIAL_UNIT',
+        resourceId: null,
+        spatialUnitId: null,
+      }),
+      label: `Raumebene ${this.addForm.controls.metadata.controls.spatialUnitLevel.value || '(noch ohne Namen)'} anlegen`,
+      snapshot: () => this.buildPostBody_spatialUnits(),
+      readExpert: () => this.importerObjectsConfig(),
+      writeExpert: (draft) => {
+        applyAssistantDraft(this.importerForm, draft);
+        this.addForm.controls.data.controls.selectedFile.setValue(draft.selectedFile);
+        this.attributeMappings_adminView = draft.attributeMappings;
+      },
+      validate: () => {
+        const missing = ['metadata', 'general', 'security'].filter(
+          (key) => this.addForm.get(key)?.invalid
+        );
+        if (this.addForm.controls.data.controls.periodOfValidity.invalid)
+          missing.push('Gültigkeitszeitraum');
+        this.addForm.markAllAsTouched();
+        return missing.length
+          ? [
+              'Bitte vervollständigen Sie Metadaten, Rechte und Gültigkeitszeitraum in den bestehenden Formularschritten.',
+            ]
+          : [];
+      },
+      execute: (definitions, dryRun) =>
+        this.kommonitorImporterHelperService.registerNewSpatialUnit(
+          definitions.converter,
+          definitions.dataSource,
+          definitions.propertyMapping as any,
+          this.buildPostBody_spatialUnits() as any,
+          dryRun
+        ),
+    };
+  }
+  onAssistantCompleted(response: ImporterResponse): void {
+    this.refreshRequested.emit({ crudType: 'add', targetSpatialUnitId: response.uri });
+  }
   activeModal = inject(NgbActiveModal);
   protected envConfigService = inject(EnvConfigService);
   private accessControlService = inject(AccessControlService);
@@ -724,6 +771,10 @@ export class SpatialUnitAddModalComponent implements OnInit {
    * instead of sitting disabled without saying why.
    */
   onSubmit() {
+    if (!this.expertImport) {
+      this.stepper.goToKey('data');
+      return;
+    }
     if (this.addForm.valid) {
       this.addSpatialUnit();
       return;

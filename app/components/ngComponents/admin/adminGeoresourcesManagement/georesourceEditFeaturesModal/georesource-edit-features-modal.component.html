@@ -1,4 +1,4 @@
-<div class="modal-header">
+<div class="modal-header import-dialog-header">
   <h4
     class="modal-title"
     [innerHTML]="
@@ -14,7 +14,7 @@
   ></button>
 </div>
 
-<div class="modal-body">
+<div class="modal-body import-dialog-body">
   <!--
     <app-loading-overlay> instead of the hand-rolled `.loading-overlay-admin-panel`
     that used to sit before the form: that one greyed out the whole viewport
@@ -78,7 +78,19 @@
       explicit `text-center` now, as they do there.
     -->
     <div class="form-group" id="georesourceEditFeaturesForm">
-      <app-stepper [steps]="stepper.steps" [(currentStep)]="stepper.currentStep"></app-stepper>
+      <button
+        type="button"
+        class="import-back"
+        [hidden]="!stepper.isActive('batch')"
+        (click)="stepper.goToKey('overview')"
+      >
+        Zur Bestandsübersicht
+      </button>
+      <app-stepper
+        [hidden]="stepper.isActive('batch') && !expertImport"
+        [steps]="stepper.steps"
+        [(currentStep)]="stepper.currentStep"
+      ></app-stepper>
       <fieldset [style.display]="stepper.isActive('overview') ? 'block' : 'none'">
         <h2 class="fs-title text-center">
           {{ 'ADMIN_GEORESOURCES.FEATURES_MODAL.OVERVIEW_TITLE' | translate }}
@@ -209,631 +221,674 @@
         [formGroup]="importerForm"
         [style.display]="stepper.isActive('batch') ? 'block' : 'none'"
       >
-        <!--
+        <app-import-workspace
+          [target]="assistantTarget"
+          [choices]="assistantChoices"
+          (expertChanged)="expertImport = $event"
+          (completed)="onAssistantCompleted($event)"
+        >
+          <div assistant-target-settings>
+            <div [formGroup]="editForm.controls.periodOfValidity" class="row">
+              <label class="col-md-6"
+                >Gültig ab<km-date-picker formControlName="startDate" placeholder="YYYY-MM-DD"
+              /></label>
+              <label class="col-md-6"
+                >Gültig bis<km-date-picker formControlName="endDate" placeholder="YYYY-MM-DD"
+              /></label>
+              <app-form-error [control]="editForm.controls.periodOfValidity" />
+            </div>
+            <label [formGroup]="editForm"
+              ><input type="checkbox" formControlName="isPartialUpdate" /> Teilaktualisierung</label
+            >
+            <p>
+              Ohne Teilaktualisierung können ausgelassene Bestandsobjekte gemäß bestehender
+              Importsemantik abgeschlossen werden.
+            </p>
+          </div>
+        </app-import-workspace>
+        <div [hidden]="!expertImport">
+          <!--
             The mapping import/export pair was `position: absolute` in the
             top-left corner of this step, where it covered the stepper's first
             label. It is a right-aligned toolbar above the form it acts on now.
           -->
-        <div class="dialog-toolbar">
-          <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            (click)="onImportGeoresourceEditFeaturesMappingConfig()"
-            [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_MAPPING_TITLE' | translate"
-          >
-            <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-              'ADMIN_GEORESOURCES.COMMON.MAPPING_IMPORT' | translate
-            }}
-          </button>
-          <input
-            #mappingConfigImportFile
-            hidden
-            type="file"
-            accept=".json"
-            (change)="onMappingConfigFileSelected($event)"
-          />
-          <button
-            type="button"
-            class="btn btn-outline-secondary btn-sm"
-            (click)="onExportGeoresourceEditFeaturesMappingConfig()"
-            [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_MAPPING_TITLE' | translate"
-          >
-            <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-              'ADMIN_GEORESOURCES.COMMON.MAPPING_EXPORT' | translate
-            }}
-          </button>
-        </div>
-
-        <h2 class="fs-title text-center">{{ 'ADMIN_SHARED.SPATIAL_DATASET' | translate }}</h2>
-        <h3 class="fs-subtitle text-center">
-          {{ 'ADMIN_GEORESOURCES.COMMON.SPATIAL_DATASET_SUBTITLE' | translate }}
-        </h3>
-        <p class="text-center">
-          <b
-            ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-          >
-        </p>
-
-        <div class="row form-section-row">
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.GEODATA_SOURCE_FORMAT' | translate }}*</label>
-              <select formControlName="converter" class="form-control" appAria="gre-data-converter">
-                <option disabled selected value>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_FORMAT' | translate }}
-                </option>
-                @for (conv of getFilteredConverters(); track conv) {
-                  <option [ngValue]="conv">{{ conv.name }}</option>
-                }
-              </select>
-              <app-form-error
-                [control]="importerForm.controls.converter"
-                for="gre-data-converter"
-              />
-            </div>
-
-            @if (converter?.schemas) {
-              <div>
-                <div class="form-group">
-                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.SCHEMA' | translate }}*</label>
-                  <select formControlName="schema" class="form-control" appAria="gre-data-schema">
-                    <option disabled selected value>
-                      {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SCHEMA' | translate }}
-                    </option>
-                    @for (sch of converter.schemas; track sch) {
-                      <option [value]="sch">{{ sch }}</option>
-                    }
-                  </select>
-                  <app-form-error [control]="importerForm.controls.schema" for="gre-data-schema" />
-                </div>
-              </div>
-            }
-
-            @if (converter?.mimeTypes) {
-              <div>
-                <div class="form-group">
-                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_FORMAT' | translate }}*</label>
-                  <select
-                    formControlName="mimeType"
-                    class="form-control"
-                    appAria="gre-data-mime-type"
-                  >
-                    <option disabled selected value>
-                      {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_FORMAT' | translate }}
-                    </option>
-                    @for (mime of converter.mimeTypes; track mime) {
-                      <option [value]="mime">{{ mime }}</option>
-                    }
-                  </select>
-                  <app-form-error
-                    [control]="importerForm.controls.mimeType"
-                    for="gre-data-mime-type"
-                  />
-                </div>
-              </div>
-            }
-
-            @for (parameter of converter?.parameters; track parameter) {
-              <div formGroupName="converterParameters">
-                <div class="form-group">
-                  <label
-                    >{{ parameter.name }}
-                    @if (parameter.mandatory) {
-                      <i>*</i>
-                    }
-                  </label>
-                  @if (parameter.name === 'CRS') {
-                    <km-epsg-picker [formControlName]="parameter.name" valueFormat="crs" label="" />
-                  } @else {
-                    <input
-                      type="text"
-                      class="form-control"
-                      [formControlName]="parameter.name"
-                      [placeholder]="parameter.name"
-                    />
-                    <div class="help-block">
-                      <p>{{ parameter.description }}</p>
-                    </div>
-                  }
-                  <app-form-error
-                    [control]="importerForm.controls.converterParameters.controls[parameter.name]"
-                  />
-                </div>
-              </div>
-            }
+          <div class="dialog-toolbar">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              (click)="onImportGeoresourceEditFeaturesMappingConfig()"
+              [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_MAPPING_TITLE' | translate"
+            >
+              <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+                'ADMIN_GEORESOURCES.COMMON.MAPPING_IMPORT' | translate
+              }}
+            </button>
+            <input
+              #mappingConfigImportFile
+              hidden
+              type="file"
+              accept=".json"
+              (change)="onMappingConfigFileSelected($event)"
+            />
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              (click)="onExportGeoresourceEditFeaturesMappingConfig()"
+              [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_MAPPING_TITLE' | translate"
+            >
+              <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+                'ADMIN_GEORESOURCES.COMMON.MAPPING_EXPORT' | translate
+              }}
+            </button>
           </div>
 
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="form-group">
-              @if (!converter) {
-                <div>
-                  <p>{{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_FORMAT_FIRST' | translate }}</p>
-                </div>
-              }
-              @if (converter) {
+          <h2 class="fs-title text-center">{{ 'ADMIN_SHARED.SPATIAL_DATASET' | translate }}</h2>
+          <h3 class="fs-subtitle text-center">
+            {{ 'ADMIN_GEORESOURCES.COMMON.SPATIAL_DATASET_SUBTITLE' | translate }}
+          </h3>
+          <p class="text-center">
+            <b
+              ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+            >
+          </p>
+
+          <div class="row form-section-row">
+            <div class="col-md-3 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.GEODATA_SOURCE_FORMAT' | translate }}*</label>
+                <select
+                  formControlName="converter"
+                  class="form-control"
+                  appAria="gre-data-converter"
+                >
+                  <option disabled selected value>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_FORMAT' | translate }}
+                  </option>
+                  @for (conv of getFilteredConverters(); track conv) {
+                    <option [ngValue]="conv">{{ conv.name }}</option>
+                  }
+                </select>
+                <app-form-error
+                  [control]="importerForm.controls.converter"
+                  for="gre-data-converter"
+                />
+              </div>
+
+              @if (converter?.schemas) {
                 <div>
                   <div class="form-group">
-                    <label>{{ 'ADMIN_GEORESOURCES.COMMON.DATASOURCE_TYPE' | translate }}*</label>
-                    <select
-                      formControlName="datasourceType"
-                      class="form-control"
-                      appAria="gre-data-datasource-type"
-                    >
+                    <label>{{ 'ADMIN_GEORESOURCES.COMMON.SCHEMA' | translate }}*</label>
+                    <select formControlName="schema" class="form-control" appAria="gre-data-schema">
                       <option disabled selected value>
-                        {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_TYPE' | translate }}
+                        {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SCHEMA' | translate }}
                       </option>
-                      @for (dsType of availableDatasourceTypes; track dsType) {
-                        <option [ngValue]="dsType">{{ dsType.type }}</option>
+                      @for (sch of converter.schemas; track sch) {
+                        <option [value]="sch">{{ sch }}</option>
                       }
                     </select>
                     <app-form-error
-                      [control]="importerForm.controls.datasourceType"
-                      for="gre-data-datasource-type"
+                      [control]="importerForm.controls.schema"
+                      for="gre-data-schema"
                     />
                   </div>
-                  @if (datasourceType?.type === 'FILE') {
-                    <div>
-                      <label>{{ 'ADMIN_GEORESOURCES.COMMON.FILE' | translate }}*</label>
+                </div>
+              }
+
+              @if (converter?.mimeTypes) {
+                <div>
+                  <div class="form-group">
+                    <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_FORMAT' | translate }}*</label>
+                    <select
+                      formControlName="mimeType"
+                      class="form-control"
+                      appAria="gre-data-mime-type"
+                    >
+                      <option disabled selected value>
+                        {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_FORMAT' | translate }}
+                      </option>
+                      @for (mime of converter.mimeTypes; track mime) {
+                        <option [value]="mime">{{ mime }}</option>
+                      }
+                    </select>
+                    <app-form-error
+                      [control]="importerForm.controls.mimeType"
+                      for="gre-data-mime-type"
+                    />
+                  </div>
+                </div>
+              }
+
+              @for (parameter of converter?.parameters; track parameter) {
+                <div formGroupName="converterParameters">
+                  <div class="form-group">
+                    <label
+                      >{{ parameter.name }}
+                      @if (parameter.mandatory) {
+                        <i>*</i>
+                      }
+                    </label>
+                    @if (parameter.name === 'CRS') {
+                      <km-epsg-picker
+                        [formControlName]="parameter.name"
+                        valueFormat="crs"
+                        label=""
+                      />
+                    } @else {
                       <input
-                        type="file"
+                        type="text"
                         class="form-control"
-                        #dataSourceInput
-                        id="georesourceDataSourceInput_editFeatures"
-                        (change)="onDataSourceFileSelected($event)"
-                        required
+                        [formControlName]="parameter.name"
+                        [placeholder]="parameter.name"
                       />
-                      <app-form-error
-                        [control]="editForm"
-                        [revealWith]="editForm.controls.selectedFile"
-                      />
-                    </div>
-                  }
-                  @if (datasourceType?.type === 'OGCAPI_FEATURES') {
-                    <div>
-                      <label>{{ 'ADMIN_GEORESOURCES.COMMON.SPATIAL_FILTER' | translate }}*</label>
+                      <div class="help-block">
+                        <p>{{ parameter.description }}</p>
+                      </div>
+                    }
+                    <app-form-error
+                      [control]="importerForm.controls.converterParameters.controls[parameter.name]"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="col-md-3 col-sm-6 col-12">
+              <div class="form-group">
+                @if (!converter) {
+                  <div>
+                    <p>{{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_FORMAT_FIRST' | translate }}</p>
+                  </div>
+                }
+                @if (converter) {
+                  <div>
+                    <div class="form-group">
+                      <label>{{ 'ADMIN_GEORESOURCES.COMMON.DATASOURCE_TYPE' | translate }}*</label>
                       <select
-                        id="datasourceTypeParameter_georesourceEditFeatures_bboxType"
-                        formControlName="bboxType"
+                        formControlName="datasourceType"
                         class="form-control"
+                        appAria="gre-data-datasource-type"
                       >
                         <option disabled selected value>
-                          {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_FILTER' | translate }}
+                          {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SOURCE_TYPE' | translate }}
                         </option>
-                        <option value="ref">
-                          {{
-                            'ADMIN_GEORESOURCES.COMMON.FILTER_REFERENCE_SPATIAL_UNIT' | translate
-                          }}
-                        </option>
-                        <option value="literal">
-                          {{ 'ADMIN_GEORESOURCES.COMMON.FILTER_MANUAL_BBOX' | translate }}
-                        </option>
+                        @for (dsType of availableDatasourceTypes; track dsType) {
+                          <option [ngValue]="dsType">{{ dsType.type }}</option>
+                        }
                       </select>
-                      <app-form-error [control]="importerForm.controls.bboxType" />
-                      @if (bboxType === 'ref') {
-                        <div>
-                          <!-- select available spatialUnits -->
-                          <select
-                            id="datasourceTypeParameter_georesourceEditFeatures_bboxRef"
-                            formControlName="bboxRefSpatialUnitId"
-                            class="form-control"
-                          >
-                            <option disabled value="">
-                              {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SPATIAL_UNIT' | translate }}
-                            </option>
-                            @for (
-                              spatialUnit of availableSpatialUnits;
-                              track spatialUnit.spatialUnitId
-                            ) {
-                              <option [value]="spatialUnit.spatialUnitId">
-                                {{ spatialUnit.spatialUnitLevel }}
-                              </option>
-                            }
-                          </select>
-                          <app-form-error [control]="importerForm.controls.bboxRefSpatialUnitId" />
-                          <div class="help-block">
-                            <p>
-                              {{
-                                'ADMIN_GEORESOURCES.COMMON.BBOX_FROM_SPATIAL_UNIT_HINT' | translate
-                              }}
-                            </p>
-                          </div>
-                        </div>
-                      }
-                      @if (bboxType === 'literal') {
-                        <div formGroupName="bbox">
-                          <label>{{ 'ADMIN_GEORESOURCES.COMMON.BBOX' | translate }}*</label>
-                          <input
-                            class="form-control"
-                            type="number"
-                            lang="us"
-                            formControlName="minx"
-                            placeholder="-180"
-                          />
-                          <div class="help-block">
-                            <p>{{ 'ADMIN_GEORESOURCES.COMMON.MIN_X' | translate }}</p>
-                          </div>
-                          <input
-                            class="form-control"
-                            type="number"
-                            lang="us"
-                            formControlName="miny"
-                            placeholder="-90"
-                          />
-                          <div class="help-block">
-                            <p>{{ 'ADMIN_GEORESOURCES.COMMON.MIN_Y' | translate }}</p>
-                          </div>
-                          <input
-                            class="form-control"
-                            type="number"
-                            lang="us"
-                            formControlName="maxx"
-                            placeholder="180"
-                          />
-                          <div class="help-block">
-                            <p>{{ 'ADMIN_GEORESOURCES.COMMON.MAX_X' | translate }}</p>
-                          </div>
-                          <input
-                            class="form-control"
-                            type="number"
-                            lang="us"
-                            formControlName="maxy"
-                            placeholder="90"
-                          />
-                          <div class="help-block">
-                            <p>{{ 'ADMIN_GEORESOURCES.COMMON.MAX_Y' | translate }}</p>
-                          </div>
-                          <app-form-error [control]="importerForm.controls.bbox" />
-                        </div>
-                      }
+                      <app-form-error
+                        [control]="importerForm.controls.datasourceType"
+                        for="gre-data-datasource-type"
+                      />
                     </div>
-                  }
-                  @if (datasourceType?.type !== 'FILE') {
-                    <div>
-                      @for (parameter of getFilteredDatasourceParameters(); track parameter) {
-                        <div formGroupName="datasourceTypeParameters">
-                          <div class="form-group">
-                            @if (parameter.mandatory) {
-                              <label>{{ parameter.name }}*</label>
-                            }
-                            @if (!parameter.mandatory) {
-                              <label>{{ parameter.name }}</label>
-                            }
-                            <textarea
-                              rows="1"
+                    @if (datasourceType?.type === 'FILE') {
+                      <div>
+                        <label>{{ 'ADMIN_GEORESOURCES.COMMON.FILE' | translate }}*</label>
+                        <input
+                          type="file"
+                          class="form-control"
+                          #dataSourceInput
+                          id="georesourceDataSourceInput_editFeatures"
+                          (change)="onDataSourceFileSelected($event)"
+                          required
+                        />
+                        <app-form-error
+                          [control]="editForm"
+                          [revealWith]="editForm.controls.selectedFile"
+                        />
+                      </div>
+                    }
+                    @if (datasourceType?.type === 'OGCAPI_FEATURES') {
+                      <div>
+                        <label>{{ 'ADMIN_GEORESOURCES.COMMON.SPATIAL_FILTER' | translate }}*</label>
+                        <select
+                          id="datasourceTypeParameter_georesourceEditFeatures_bboxType"
+                          formControlName="bboxType"
+                          class="form-control"
+                        >
+                          <option disabled selected value>
+                            {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_FILTER' | translate }}
+                          </option>
+                          <option value="ref">
+                            {{
+                              'ADMIN_GEORESOURCES.COMMON.FILTER_REFERENCE_SPATIAL_UNIT' | translate
+                            }}
+                          </option>
+                          <option value="literal">
+                            {{ 'ADMIN_GEORESOURCES.COMMON.FILTER_MANUAL_BBOX' | translate }}
+                          </option>
+                        </select>
+                        <app-form-error [control]="importerForm.controls.bboxType" />
+                        @if (bboxType === 'ref') {
+                          <div>
+                            <!-- select available spatialUnits -->
+                            <select
+                              id="datasourceTypeParameter_georesourceEditFeatures_bboxRef"
+                              formControlName="bboxRefSpatialUnitId"
                               class="form-control"
-                              [formControlName]="parameter.name"
-                              [placeholder]="parameter.name"
-                              [required]="parameter.mandatory"
-                            ></textarea>
-                            <div class="help-block">
-                              <p>{{ parameter.description }}</p>
-                            </div>
+                            >
+                              <option disabled value="">
+                                {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SPATIAL_UNIT' | translate }}
+                              </option>
+                              @for (
+                                spatialUnit of availableSpatialUnits;
+                                track spatialUnit.spatialUnitId
+                              ) {
+                                <option [value]="spatialUnit.spatialUnitId">
+                                  {{ spatialUnit.spatialUnitLevel }}
+                                </option>
+                              }
+                            </select>
                             <app-form-error
-                              [control]="
-                                importerForm.controls.datasourceTypeParameters.controls[
-                                  parameter.name
-                                ]
-                              "
+                              [control]="importerForm.controls.bboxRefSpatialUnitId"
                             />
+                            <div class="help-block">
+                              <p>
+                                {{
+                                  'ADMIN_GEORESOURCES.COMMON.BBOX_FROM_SPATIAL_UNIT_HINT'
+                                    | translate
+                                }}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
+                        }
+                        @if (bboxType === 'literal') {
+                          <div formGroupName="bbox">
+                            <label>{{ 'ADMIN_GEORESOURCES.COMMON.BBOX' | translate }}*</label>
+                            <input
+                              class="form-control"
+                              type="number"
+                              lang="us"
+                              formControlName="minx"
+                              placeholder="-180"
+                            />
+                            <div class="help-block">
+                              <p>{{ 'ADMIN_GEORESOURCES.COMMON.MIN_X' | translate }}</p>
+                            </div>
+                            <input
+                              class="form-control"
+                              type="number"
+                              lang="us"
+                              formControlName="miny"
+                              placeholder="-90"
+                            />
+                            <div class="help-block">
+                              <p>{{ 'ADMIN_GEORESOURCES.COMMON.MIN_Y' | translate }}</p>
+                            </div>
+                            <input
+                              class="form-control"
+                              type="number"
+                              lang="us"
+                              formControlName="maxx"
+                              placeholder="180"
+                            />
+                            <div class="help-block">
+                              <p>{{ 'ADMIN_GEORESOURCES.COMMON.MAX_X' | translate }}</p>
+                            </div>
+                            <input
+                              class="form-control"
+                              type="number"
+                              lang="us"
+                              formControlName="maxy"
+                              placeholder="90"
+                            />
+                            <div class="help-block">
+                              <p>{{ 'ADMIN_GEORESOURCES.COMMON.MAX_Y' | translate }}</p>
+                            </div>
+                            <app-form-error [control]="importerForm.controls.bbox" />
+                          </div>
+                        }
+                      </div>
+                    }
+                    @if (datasourceType?.type !== 'FILE') {
+                      <div>
+                        @for (parameter of getFilteredDatasourceParameters(); track parameter) {
+                          <div formGroupName="datasourceTypeParameters">
+                            <div class="form-group">
+                              @if (parameter.mandatory) {
+                                <label>{{ parameter.name }}*</label>
+                              }
+                              @if (!parameter.mandatory) {
+                                <label>{{ parameter.name }}</label>
+                              }
+                              <textarea
+                                rows="1"
+                                class="form-control"
+                                [formControlName]="parameter.name"
+                                [placeholder]="parameter.name"
+                                [required]="parameter.mandatory"
+                              ></textarea>
+                              <div class="help-block">
+                                <p>{{ parameter.description }}</p>
+                              </div>
+                              <app-form-error
+                                [control]="
+                                  importerForm.controls.datasourceTypeParameters.controls[
+                                    parameter.name
+                                  ]
+                                "
+                              />
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
 
-              @if (georesourceDataSourceInputInvalid) {
-                <div style="color: red">
-                  <p>
-                    {{
-                      'ADMIN_GEORESOURCES.COMMON.INPUT_INVALID_REASON'
-                        | translate: { reason: georesourceDataSourceInputInvalidReason }
-                    }}
-                  </p>
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.ID_ATTRIBUTE' | translate }}*</label>
-              <input
-                type="text"
-                class="form-control"
-                formControlName="idProperty"
-                appAria="gre-data-id-property"
-              />
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.ID_ATTRIBUTE_HINT' | translate }}
-                </p>
+                @if (georesourceDataSourceInputInvalid) {
+                  <div style="color: red">
+                    <p>
+                      {{
+                        'ADMIN_GEORESOURCES.COMMON.INPUT_INVALID_REASON'
+                          | translate: { reason: georesourceDataSourceInputInvalidReason }
+                      }}
+                    </p>
+                  </div>
+                }
               </div>
-              <app-form-error
-                [control]="importerForm.controls.idProperty"
-                for="gre-data-id-property"
-              />
-              @if (idPropertyNotFound) {
-                <div style="color: red">
-                  <p>
-                    {{ 'ADMIN_GEORESOURCES.COMMON.ATTRIBUTE_NOT_FOUND' | translate }}
-                  </p>
-                </div>
-              }
             </div>
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.NAME_ATTRIBUTE' | translate }}*</label>
-              <input
-                type="text"
-                class="form-control"
-                formControlName="nameProperty"
-                appAria="gre-data-name-property"
-              />
-              <div class="help-block">
-                <p>{{ 'ADMIN_GEORESOURCES.COMMON.NAME_ATTRIBUTE_HINT' | translate }}</p>
-              </div>
-              <app-form-error
-                [control]="importerForm.controls.nameProperty"
-                for="gre-data-name-property"
-              />
-              @if (namePropertyNotFound) {
-                <div style="color: red">
-                  <p>
-                    {{ 'ADMIN_GEORESOURCES.COMMON.ATTRIBUTE_NOT_FOUND' | translate }}
-                  </p>
-                </div>
-              }
-            </div>
-          </div>
 
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_ATTRIBUTE' | translate }}</label>
-              <input type="text" formControlName="validStartDateProperty" class="form-control" />
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_HINT' | translate }}
-                </p>
-              </div>
-            </div>
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_ATTRIBUTE' | translate }}</label>
-              <input type="text" formControlName="validEndDateProperty" class="form-control" />
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_HINT' | translate }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="row form-section-row" [formGroup]="editForm.controls.periodOfValidity">
-          <div class="col-md-6 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.VALID_FROM' | translate }}*</label>
-              <km-date-picker
-                placeholder="YYYY-MM-DD"
-                formControlName="startDate"
-                [invalid]="periodOfValidityInvalid"
-                [showErrors]="false"
-              ></km-date-picker>
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.VALID_FROM_HINT' | translate }}
-                </p>
-              </div>
-              <app-form-error [control]="editForm.controls.periodOfValidity.controls.startDate" />
-              <app-form-error
-                [control]="editForm.controls.periodOfValidity"
-                keyOverride="ADMIN_GEORESOURCES.COMMON.PERIOD_INVALID"
-                showWhen="always"
-              />
-            </div>
-          </div>
-          <div class="col-md-6 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.VALID_TO' | translate }}</label>
-              <km-date-picker
-                placeholder="YYYY-MM-DD"
-                formControlName="endDate"
-                [coerceEmptyToToday]="false"
-                [invalid]="periodOfValidityInvalid"
-                [showErrors]="false"
-              ></km-date-picker>
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.VALID_TO_HINT' | translate }}
-                </p>
-              </div>
-              <app-form-error
-                [control]="editForm.controls.periodOfValidity"
-                keyOverride="ADMIN_GEORESOURCES.COMMON.PERIOD_INVALID"
-                showWhen="always"
-              />
-            </div>
-          </div>
-        </div>
-
-        <hr />
-
-        <div class="row form-section-row">
-          <div class="col-md-6 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.FEATURES_MODAL.PARTIAL_UPDATE' | translate }}*</label>
-
-              <br />
-              <label class="switch">
+            <div class="col-md-3 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.ID_ATTRIBUTE' | translate }}*</label>
                 <input
-                  type="checkbox"
-                  value="isPartialUpdate"
-                  [formControl]="editForm.controls.isPartialUpdate"
+                  type="text"
+                  class="form-control"
+                  formControlName="idProperty"
+                  appAria="gre-data-id-property"
                 />
-                <span class="switchslider round"></span>
-              </label>
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.ID_ATTRIBUTE_HINT' | translate }}
+                  </p>
+                </div>
+                <app-form-error
+                  [control]="importerForm.controls.idProperty"
+                  for="gre-data-id-property"
+                />
+                @if (idPropertyNotFound) {
+                  <div style="color: red">
+                    <p>
+                      {{ 'ADMIN_GEORESOURCES.COMMON.ATTRIBUTE_NOT_FOUND' | translate }}
+                    </p>
+                  </div>
+                }
+              </div>
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.NAME_ATTRIBUTE' | translate }}*</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="nameProperty"
+                  appAria="gre-data-name-property"
+                />
+                <div class="help-block">
+                  <p>{{ 'ADMIN_GEORESOURCES.COMMON.NAME_ATTRIBUTE_HINT' | translate }}</p>
+                </div>
+                <app-form-error
+                  [control]="importerForm.controls.nameProperty"
+                  for="gre-data-name-property"
+                />
+                @if (namePropertyNotFound) {
+                  <div style="color: red">
+                    <p>
+                      {{ 'ADMIN_GEORESOURCES.COMMON.ATTRIBUTE_NOT_FOUND' | translate }}
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
 
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.FEATURES_MODAL.PARTIAL_UPDATE_HINT' | translate }}
-                </p>
+            <div class="col-md-3 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{
+                  'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_ATTRIBUTE' | translate
+                }}</label>
+                <input type="text" formControlName="validStartDateProperty" class="form-control" />
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_HINT' | translate }}
+                  </p>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_ATTRIBUTE' | translate }}</label>
+                <input type="text" formControlName="validEndDateProperty" class="form-control" />
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_HINT' | translate }}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <hr />
-
-        <div class="row form-section-row">
-          <div class="col-md-6 col-sm-6 col-12">
-            <div class="form-group">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.KEEP_ATTRIBUTES' | translate }}*</label>
-
-              <br />
-              <label class="switch">
-                <input type="checkbox" value="keepAttributes" formControlName="keepAttributes" />
-                <span class="switchslider round"></span>
-              </label>
-
-              <div class="help-block">
-                <p>
-                  {{ 'ADMIN_GEORESOURCES.COMMON.KEEP_ATTRIBUTES_HINT' | translate }}
-                </p>
-              </div>
-            </div>
-          </div>
-          @if (!keepAttributes) {
+          <div class="row form-section-row" [formGroup]="editForm.controls.periodOfValidity">
             <div class="col-md-6 col-sm-6 col-12">
               <div class="form-group">
-                <label>{{ 'ADMIN_GEORESOURCES.COMMON.KEEP_MISSING_VALUES' | translate }}*</label>
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.VALID_FROM' | translate }}*</label>
+                <km-date-picker
+                  placeholder="YYYY-MM-DD"
+                  formControlName="startDate"
+                  [invalid]="periodOfValidityInvalid"
+                  [showErrors]="false"
+                ></km-date-picker>
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.VALID_FROM_HINT' | translate }}
+                  </p>
+                </div>
+                <app-form-error [control]="editForm.controls.periodOfValidity.controls.startDate" />
+                <app-form-error
+                  [control]="editForm.controls.periodOfValidity"
+                  keyOverride="ADMIN_GEORESOURCES.COMMON.PERIOD_INVALID"
+                  showWhen="always"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.VALID_TO' | translate }}</label>
+                <km-date-picker
+                  placeholder="YYYY-MM-DD"
+                  formControlName="endDate"
+                  [coerceEmptyToToday]="false"
+                  [invalid]="periodOfValidityInvalid"
+                  [showErrors]="false"
+                ></km-date-picker>
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.VALID_TO_HINT' | translate }}
+                  </p>
+                </div>
+                <app-form-error
+                  [control]="editForm.controls.periodOfValidity"
+                  keyOverride="ADMIN_GEORESOURCES.COMMON.PERIOD_INVALID"
+                  showWhen="always"
+                />
+              </div>
+            </div>
+          </div>
+
+          <hr />
+
+          <div class="row form-section-row">
+            <div class="col-md-6 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.FEATURES_MODAL.PARTIAL_UPDATE' | translate }}*</label>
+
                 <br />
                 <label class="switch">
                   <input
                     type="checkbox"
-                    value="keepMissingValues"
-                    formControlName="keepMissingValues"
+                    value="isPartialUpdate"
+                    [formControl]="editForm.controls.isPartialUpdate"
                   />
                   <span class="switchslider round"></span>
                 </label>
+
                 <div class="help-block">
-                  <p
-                    [innerHTML]="'ADMIN_GEORESOURCES.COMMON.KEEP_MISSING_VALUES_HINT' | translate"
-                  ></p>
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.FEATURES_MODAL.PARTIAL_UPDATE_HINT' | translate }}
+                  </p>
                 </div>
               </div>
             </div>
-          }
-        </div>
-
-        @if (!keepAttributes) {
-          <div class="row form-section-row">
-            <div class="col-md-6 col-sm-6 col-12" [formGroup]="attributeMappingDraft">
-              <div class="form-group">
-                <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE' | translate }}*</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  [placeholder]="
-                    'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE_PLACEHOLDER' | translate
-                  "
-                  formControlName="sourceName"
-                />
-                <div class="help-block with-errors"></div>
-              </div>
-              <div class="form-group">
-                <label>{{ 'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE' | translate }}*</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  [placeholder]="
-                    'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE_PLACEHOLDER' | translate
-                  "
-                  formControlName="destinationName"
-                />
-                <div class="help-block with-errors"></div>
-              </div>
-              <div class="form-group">
-                <label>{{ 'ADMIN_GEORESOURCES.COMMON.DATA_TYPE' | translate }}*</label>
-                <select formControlName="dataType" class="form-control">
-                  <option disabled selected value>
-                    {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_DATA_TYPE' | translate }}
-                  </option>
-                  @for (
-                    type of kommonitorImporterHelperService.attributeMapping_attributeTypes;
-                    track type
-                  ) {
-                    <option [ngValue]="type">{{ type.displayName }}</option>
-                  }
-                </select>
-                <div class="help-block with-errors"></div>
-              </div>
-              <div class="form-group">
-                <button
-                  class="btn btn-success btn-sm"
-                  [disabled]="
-                    !attributeMapping_sourceAttributeName ||
-                    !attributeMapping_destinationAttributeName ||
-                    !attributeMapping_attributeType
-                  "
-                  (click)="onAddOrUpdateAttributeMapping()"
-                >
-                  {{ 'ADMIN_GEORESOURCES.COMMON.ADD_OR_EDIT' | translate }}
-                </button>
-                <div class="help-block with-errors"></div>
-              </div>
-            </div>
-            <div class="col-md-6 col-sm-6 col-12">
-              <label>{{ 'ADMIN_GEORESOURCES.COMMON.MAPPINGS_OVERVIEW' | translate }}</label>
-              <table class="table table-sm">
-                <thead>
-                  <tr>
-                    <th>{{ 'ADMIN_SHARED.EDIT_FUNCTIONS' | translate }}</th>
-                    <th>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE_COLUMN' | translate }}</th>
-                    <th>{{ 'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE_COLUMN' | translate }}</th>
-                    <th>{{ 'ADMIN_GEORESOURCES.COMMON.DATA_TYPE' | translate }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (
-                    attributeMappingEntry of attributeMappings_adminView;
-                    track attributeMappingEntry
-                  ) {
-                    <tr>
-                      <td>
-                        <div class="btn-group btn-group-sm">
-                          <button
-                            class="btn btn-warning btn-sm"
-                            type="button"
-                            (click)="onClickEditAttributeMapping(attributeMappingEntry)"
-                            [title]="'ADMIN_GEORESOURCES.COMMON.EDIT_REFERENCE' | translate"
-                          >
-                            <i class="fas fa-pencil-alt"></i>
-                          </button>
-                          <button
-                            class="btn btn-danger btn-sm"
-                            type="button"
-                            (click)="onClickDeleteAttributeMapping(attributeMappingEntry)"
-                            [title]="'ADMIN_GEORESOURCES.COMMON.DELETE_REFERENCE' | translate"
-                          >
-                            <i class="fas fa-trash"></i>
-                          </button>
-                        </div>
-                      </td>
-                      <td>{{ attributeMappingEntry.sourceName }}</td>
-                      <td>{{ attributeMappingEntry.destinationName }}</td>
-                      <td>{{ attributeMappingEntry.dataType.displayName }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
           </div>
-        }
 
-        <div class="stepper-buttons">
-          <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
-            {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
-          </button>
+          <hr />
+
+          <div class="row form-section-row">
+            <div class="col-md-6 col-sm-6 col-12">
+              <div class="form-group">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.KEEP_ATTRIBUTES' | translate }}*</label>
+
+                <br />
+                <label class="switch">
+                  <input type="checkbox" value="keepAttributes" formControlName="keepAttributes" />
+                  <span class="switchslider round"></span>
+                </label>
+
+                <div class="help-block">
+                  <p>
+                    {{ 'ADMIN_GEORESOURCES.COMMON.KEEP_ATTRIBUTES_HINT' | translate }}
+                  </p>
+                </div>
+              </div>
+            </div>
+            @if (!keepAttributes) {
+              <div class="col-md-6 col-sm-6 col-12">
+                <div class="form-group">
+                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.KEEP_MISSING_VALUES' | translate }}*</label>
+                  <br />
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      value="keepMissingValues"
+                      formControlName="keepMissingValues"
+                    />
+                    <span class="switchslider round"></span>
+                  </label>
+                  <div class="help-block">
+                    <p
+                      [innerHTML]="'ADMIN_GEORESOURCES.COMMON.KEEP_MISSING_VALUES_HINT' | translate"
+                    ></p>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (!keepAttributes) {
+            <div class="row form-section-row">
+              <div class="col-md-6 col-sm-6 col-12" [formGroup]="attributeMappingDraft">
+                <div class="form-group">
+                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE' | translate }}*</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [placeholder]="
+                      'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE_PLACEHOLDER' | translate
+                    "
+                    formControlName="sourceName"
+                  />
+                  <div class="help-block with-errors"></div>
+                </div>
+                <div class="form-group">
+                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE' | translate }}*</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [placeholder]="
+                      'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE_PLACEHOLDER' | translate
+                    "
+                    formControlName="destinationName"
+                  />
+                  <div class="help-block with-errors"></div>
+                </div>
+                <div class="form-group">
+                  <label>{{ 'ADMIN_GEORESOURCES.COMMON.DATA_TYPE' | translate }}*</label>
+                  <select formControlName="dataType" class="form-control">
+                    <option disabled selected value>
+                      {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_DATA_TYPE' | translate }}
+                    </option>
+                    @for (
+                      type of kommonitorImporterHelperService.attributeMapping_attributeTypes;
+                      track type
+                    ) {
+                      <option [ngValue]="type">{{ type.displayName }}</option>
+                    }
+                  </select>
+                  <div class="help-block with-errors"></div>
+                </div>
+                <div class="form-group">
+                  <button
+                    class="btn btn-success btn-sm"
+                    [disabled]="
+                      !attributeMapping_sourceAttributeName ||
+                      !attributeMapping_destinationAttributeName ||
+                      !attributeMapping_attributeType
+                    "
+                    (click)="onAddOrUpdateAttributeMapping()"
+                  >
+                    {{ 'ADMIN_GEORESOURCES.COMMON.ADD_OR_EDIT' | translate }}
+                  </button>
+                  <div class="help-block with-errors"></div>
+                </div>
+              </div>
+              <div class="col-md-6 col-sm-6 col-12">
+                <label>{{ 'ADMIN_GEORESOURCES.COMMON.MAPPINGS_OVERVIEW' | translate }}</label>
+                <table class="table table-sm">
+                  <thead>
+                    <tr>
+                      <th>{{ 'ADMIN_SHARED.EDIT_FUNCTIONS' | translate }}</th>
+                      <th>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_ATTRIBUTE_COLUMN' | translate }}</th>
+                      <th>{{ 'ADMIN_GEORESOURCES.COMMON.TARGET_ATTRIBUTE_COLUMN' | translate }}</th>
+                      <th>{{ 'ADMIN_GEORESOURCES.COMMON.DATA_TYPE' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      attributeMappingEntry of attributeMappings_adminView;
+                      track attributeMappingEntry
+                    ) {
+                      <tr>
+                        <td>
+                          <div class="btn-group btn-group-sm">
+                            <button
+                              class="btn btn-warning btn-sm"
+                              type="button"
+                              (click)="onClickEditAttributeMapping(attributeMappingEntry)"
+                              [title]="'ADMIN_GEORESOURCES.COMMON.EDIT_REFERENCE' | translate"
+                            >
+                              <i class="fas fa-pencil-alt"></i>
+                            </button>
+                            <button
+                              class="btn btn-danger btn-sm"
+                              type="button"
+                              (click)="onClickDeleteAttributeMapping(attributeMappingEntry)"
+                              [title]="'ADMIN_GEORESOURCES.COMMON.DELETE_REFERENCE' | translate"
+                            >
+                              <i class="fas fa-trash"></i>
+                            </button>
+                          </div>
+                        </td>
+                        <td>{{ attributeMappingEntry.sourceName }}</td>
+                        <td>{{ attributeMappingEntry.destinationName }}</td>
+                        <td>{{ attributeMappingEntry.dataType.displayName }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          <div class="stepper-buttons">
+            <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
+              {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
+            </button>
+          </div>
         </div>
       </fieldset>
     </div>
@@ -858,7 +913,13 @@
   >
     {{ 'ADMIN_SHARED_UI.RESET' | translate }}
   </button>
-  <button type="button" class="btn btn-success" [disabled]="!canSubmitForm()" (click)="onSubmit()">
+  <button
+    [hidden]="!expertImport"
+    type="button"
+    class="btn btn-success"
+    [disabled]="!canSubmitForm()"
+    (click)="onSubmit()"
+  >
     {{ 'ADMIN_SHARED.EDIT_FEATURES' | translate }}
   </button>
 </div>

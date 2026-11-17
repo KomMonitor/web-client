@@ -1,0 +1,603 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
+import { TranslateModule } from '@ngx-translate/core';
+import { ImportAnalysisService } from 'services/import-analysis/import-analysis.service';
+import { KommonitorImporterHelperService } from 'services/adminSpatialUnit/kommonitor-importer-helper.service';
+import { ResourceImportService } from 'services/resource-import-service/resource-import.service';
+import type {
+  AnalysisResponse,
+  AssistantDraft,
+  AssistantTarget,
+  PreviewResponse,
+} from 'services/import-analysis/import-analysis.model';
+import { ImportWorkspaceComponent, type ImportTargetChoice } from './import-workspace.component';
+
+const analysis: AnalysisResponse = {
+  analysisId: 'analysis-a',
+  expiresAt: '2099-01-01T00:00:00Z',
+  source: { filename: 'a.csv', dataSource: { type: 'FILE', parameters: [] } },
+  mimeType: 'text/csv',
+  encoding: 'UTF-8',
+  separator: ';',
+  selectedStructure: 'Daten',
+  structures: [
+    {
+      name: 'Daten',
+      rowCount: 1,
+      columns: [
+        { name: 'id', type: 'string', nullable: false, examples: ['1'] },
+        { name: 'value', type: 'number', nullable: false, examples: [2] },
+      ],
+    },
+  ],
+  sampleRows: [],
+  suggestions: [],
+  findings: [],
+  crsReason: '',
+  geometryTypes: [],
+  truncated: false,
+};
+const preview: PreviewResponse = {
+  source: { dataSource: { type: 'FILE', parameters: [{ name: 'NAME', value: 'staging' }] } },
+  analysisId: 'analysis-a',
+  configurationFingerprint: 'server',
+  rows: [],
+  featureCollection: { type: 'FeatureCollection', features: [] },
+  outputCrs: 'EPSG:4326',
+  findings: [],
+  checkedRows: 1,
+  truncated: false,
+};
+
+describe('Import workspace with real separate editor sessions', () => {
+  let fixture: ComponentFixture<ImportWorkspaceComponent>;
+  let workspace: ImportWorkspaceComponent;
+  let choices: ImportTargetChoice[];
+  let executeA: jest.Mock;
+  let executeB: jest.Mock;
+  let api: { analyse: jest.Mock; remove: jest.Mock };
+  let metadataRevision: number;
+  beforeEach(async () => {
+    metadataRevision = 0;
+    executeA = jest.fn().mockResolvedValue({ errors: [], importedFeatures: ['a'] });
+    executeB = jest.fn().mockResolvedValue({ errors: [], importedFeatures: ['b'] });
+    const target = (id: string, execute: jest.Mock): AssistantTarget => ({
+      resourceType: 'indicator',
+      operation: 'update',
+      analysisTarget: () => ({ resourceType: 'INDICATOR', resourceId: id, spatialUnitId: id }),
+      prepareBatchTarget: () => ({ resourceId: id, putBody: { metadataRevision } }),
+      refreshBatchTarget: async () => ({ resourceId: id, putBody: { metadataRevision } }),
+      label: id,
+      snapshot: () => ({ id, metadataRevision }),
+      validate: () => [],
+      execute,
+    });
+    choices = [
+      { id: 'a', name: 'Stadtteile', createTarget: () => target('a', executeA) },
+      { id: 'b', name: 'Stadtbezirke', createTarget: () => target('b', executeB) },
+    ];
+    api = {
+      analyse: jest.fn().mockImplementation((_request, file: File) =>
+        of({
+          ...analysis,
+          analysisId: file.name,
+          source: { ...analysis.source, filename: file.name },
+        })
+      ),
+      remove: jest.fn().mockReturnValue(of(null)),
+    };
+    await TestBed.configureTestingModule({
+      imports: [ImportWorkspaceComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: ImportAnalysisService, useValue: api },
+        {
+          provide: KommonitorImporterHelperService,
+          useValue: {
+            availableConverters: [{ name: 'CSV', mimeTypes: ['text/csv'], parameters: [] }],
+            availableDatasourceTypes: [
+              { type: 'HTTP', parameters: [{ name: 'URL', mandatory: true }] },
+            ],
+            filterConverters: () => () => true,
+            updateIndicator: jest.fn().mockResolvedValue({ errors: [], importedFeatures: ['001'] }),
+            importerResponseContainsErrors: (response: any) => !!response.errors?.length,
+            getErrorsFromImporterResponse: (response: any) => response.errors,
+          },
+        },
+        { provide: ResourceImportService, useValue: { downloadJson: jest.fn() } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ImportWorkspaceComponent);
+    fixture.componentRef.setInput('target', target('parent', executeA));
+    fixture.componentRef.setInput('choices', choices);
+    workspace = fixture.componentInstance;
+    workspace.selectRoute('batch');
+    fixture.detectChanges();
+  });
+  afterEach(() => fixture.destroy());
+  it.each(['georesource', 'spatialUnit'] as const)(
+    'keeps the adopted default %s target name current without replacing its identity',
+    (resourceType) => {
+      const current = {
+        ...workspace.target,
+        resourceType,
+        operation: 'create' as const,
+        label: 'Initial name',
+      };
+      fixture.componentRef.setInput('target', current);
+      fixture.componentRef.setInput('choices', undefined);
+      workspace.selectRoute('single');
+      workspace.add();
+      fixture.detectChanges();
+      const job = workspace.jobs[0];
+      const target = job.target;
+      const editor = workspace.editor!;
+      editor.state.preview = preview;
+      fixture.componentRef.setInput('target', { ...current, label: 'Current name' });
+      fixture.detectChanges();
+      expect(job.choice.name).toBe('Current name');
+      expect(job.target.label).toBe('Current name');
+      expect(job.target).toBe(target);
+      expect(editor.state.preview).toBe(preview);
+      editor.report();
+      expect(TestBed.inject(ResourceImportService).downloadJson).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.objectContaining({ target: 'Current name' })
+      );
+      metadataRevision++;
+      fixture.componentRef.setInput('target', { ...current, label: 'Current name' });
+      fixture.detectChanges();
+      expect(editor.state.preview).toBeUndefined();
+    }
+  );
+  it.each([
+    ['spatialUnit', 'Welche Raumebene möchten Sie aktualisieren?'],
+    ['georesource', 'Welche Georessource möchten Sie aktualisieren?'],
+    ['indicator', 'Für welche Gebiete sind Ihre Daten?'],
+  ] as const)('names the %s update target in its heading', (resourceType, heading) => {
+    fixture.componentRef.setInput('target', { ...workspace.target, resourceType });
+    workspace.selectRoute('single');
+    expect(workspace.targetHeading).toBe(heading);
+  });
+  it.each(['batch', 'aggregation'] as const)(
+    'blocks %s for indicator creation before source or execution',
+    (route) => {
+      fixture.componentRef.setInput('target', {
+        ...workspace.target,
+        resourceType: 'indicator',
+        operation: 'create',
+      });
+      workspace.selectRoute('single');
+      expect(workspace.routeReason(route)).not.toBe('');
+      workspace.selectRoute(route);
+      expect(workspace.route).toBe('single');
+    }
+  );
+  it('renders six main steps and keeps route cards out of target preparation', () => {
+    expect(fixture.debugElement.queryAll(By.css('.steps button'))).toHaveLength(6);
+    expect(fixture.debugElement.query(By.css('.route-selection'))).toBeNull();
+  });
+  it('runs one confirmed job through the existing batch service and never through Assistant.execute', async () => {
+    add('a');
+    const editor = await analyse('a', 'batch.csv');
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.state.preview = preview;
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    expect(workspace.canRunBatch).toBe(true);
+    await workspace.runBatch();
+    expect(TestBed.inject(KommonitorImporterHelperService).updateIndicator).toHaveBeenCalledTimes(
+      2
+    );
+    expect(executeA).not.toHaveBeenCalled();
+    expect(workspace.batchResults[0].status).toBe('success');
+    expect(editor.state.outcome).toBe('success');
+    expect(editor.state.dryRun).toEqual({ errors: [], importedFeatures: ['001'] });
+    await workspace.runBatch();
+    expect(TestBed.inject(KommonitorImporterHelperService).updateIndicator).toHaveBeenCalledTimes(
+      2
+    );
+  });
+  it('blocks a changed confirmation and newly fetched target rights before any batch write', async () => {
+    add('a');
+    const editor = await analyse('a', 'batch.csv');
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.state.preview = preview;
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    metadataRevision++;
+    expect(workspace.canRunBatch).toBe(false);
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    workspace.jobs[0].target.refreshBatchTarget = async () => ({
+      resourceId: 'a',
+      putBody: { metadataRevision: 999 },
+    });
+    await workspace.runBatch();
+    expect(TestBed.inject(KommonitorImporterHelperService).updateIndicator).not.toHaveBeenCalled();
+    expect(workspace.batchResults[0].status).toBe('error');
+    expect(workspace.batchResults[0].message).toContain('frisch');
+  });
+  function add(id: string) {
+    const choice = choices.find((item) => item.id === id)!;
+    fixture.debugElement
+      .queryAll(By.css('.target-list button'))
+      .find((button) => button.nativeElement.textContent.includes(choice.name))!
+      .triggerEventHandler('click');
+    fixture.detectChanges();
+    fixture.debugElement.query(By.css('.detail .primary')).triggerEventHandler('click');
+    fixture.detectChanges();
+  }
+  async function analyse(id: string, name: string) {
+    workspace.activate(workspace.jobs.find((job) => job.choice.id === id)!);
+    workspace.selectSource();
+    workspace.continue();
+    const editor = workspace.editor!;
+    editor.selectFile({
+      target: { files: [new File(['id;value\n1;2'], name)] },
+    } as unknown as Event);
+    await editor.analyse();
+    fixture.detectChanges();
+    return editor;
+  }
+  async function complete(id: string) {
+    const editor = await analyse(id, `${id}.csv`);
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.state.preview = preview;
+    await editor.dryRun();
+    editor.state.confirmed = true;
+    await editor.import();
+    fixture.detectChanges();
+  }
+  async function attemptFirst(outcome: 'success' | 'partial' | 'unknown') {
+    const editor = await analyse('a', 'a.csv');
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.state.preview = preview;
+    executeA.mockResolvedValueOnce({ errors: [] });
+    if (outcome === 'unknown') executeA.mockRejectedValueOnce(new Error('connection lost'));
+    else
+      executeA.mockResolvedValueOnce({
+        errors: outcome === 'partial' ? ['Teilfehler'] : [],
+        importedFeatures: ['a'],
+        warnings: ['Hinweis A'],
+      });
+    await editor.dryRun();
+    editor.state.confirmed = true;
+    editor.go(3);
+    await editor.import();
+    fixture.detectChanges();
+    return editor;
+  }
+  it('separates preview from explicit addition and preserves selection identity across search and sort', () => {
+    workspace.previewId = 'b';
+    workspace.query = 'Stadtteile';
+    workspace.sort = 'za';
+    expect(workspace.jobs).toHaveLength(0);
+    expect(workspace.detail?.id).toBe('b');
+    workspace.add();
+    fixture.detectChanges();
+    workspace.add();
+    expect(workspace.jobs.map((job) => job.choice.id)).toEqual(['b']);
+    expect(workspace.activeId).toBe('b');
+  });
+  it('retains independent filenames and source analysis across target switches', async () => {
+    add('a');
+    add('b');
+    const first = await analyse('a', 'teile.csv');
+    const second = await analyse('b', 'bezirke.csv');
+    expect(first).not.toBe(second);
+    expect(first.file?.name).toBe('teile.csv');
+    expect(second.file?.name).toBe('bezirke.csv');
+    workspace.activate(workspace.jobs[0]);
+    expect(workspace.editor).toBe(first);
+    workspace.selectSource(workspace.sources[1]);
+    expect(first.state.analysis).toBeUndefined();
+    expect(second.state.analysis).toBeDefined();
+    expect(workspace.sources.map((source) => source?.type ?? 'FILE')).toEqual(['FILE', 'HTTP']);
+  });
+  it('opens an editable source panel after switching a released FILE import to HTTP and back', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    const editor = await analyse('a', 'released.csv');
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.state.preview = preview;
+    await editor.dryRun();
+    editor.state.confirmed = true;
+    editor.go(3);
+    fixture.detectChanges();
+    expect(editor.canImport).toBe(true);
+    expect(editor.message).toContain('Der Probelauf ist abgeschlossen.');
+    const click = (selector: string, text?: string) => {
+      const buttons = fixture.debugElement.queryAll(By.css(selector));
+      (text
+        ? buttons.find((button) => button.nativeElement.textContent.includes(text))!
+        : buttons[0]
+      ).triggerEventHandler('click');
+      fixture.detectChanges();
+    };
+    const sourceStep = () => click('.steps button', 'Datenquelle');
+    const enterSource = () => click('footer button.primary');
+    sourceStep();
+    click('main .source-card', 'API verbinden');
+    enterSource();
+    expect(workspace.stage).toBe(2);
+    expect(editor.step).toBe(1);
+    const urlInput = fixture.nativeElement.querySelector(
+      '.source-analysis-panel input.form-control'
+    ) as HTMLInputElement;
+    expect(urlInput).not.toBeNull();
+    expect(urlInput.closest('[hidden]')).toBeNull();
+    expect(urlInput.disabled).toBe(false);
+    expect(editor.state.analysis).toBeUndefined();
+    expect(editor.state.preview).toBeUndefined();
+    expect(editor.state.dryRun).toBeUndefined();
+    expect(editor.state.confirmed).toBe(false);
+    expect(editor.message).toBe('');
+    expect(editor.canImport).toBe(false);
+    expect(workspace.canGo(4)).toBe(false);
+    expect(api.analyse).toHaveBeenCalledTimes(1);
+    sourceStep();
+    click('main .source-card', 'Datei hochladen');
+    enterSource();
+    expect(editor.step).toBe(1);
+    expect(editor.sourceType).toBeUndefined();
+    expect(editor.state.analysis).toBeUndefined();
+    expect(editor.canImport).toBe(false);
+    sourceStep();
+    click('main .source-card', 'Datei hochladen');
+    enterSource();
+    expect(editor.step).toBe(1);
+    expect(editor.state.confirmed).toBe(false);
+    expect(api.analyse).toHaveBeenCalledTimes(1);
+    expect(executeA).toHaveBeenCalledTimes(1);
+  });
+  it('invalidates each existing session after parent metadata changes', async () => {
+    add('a');
+    add('b');
+    const a = await analyse('a', 'a.csv');
+    const b = await analyse('b', 'b.csv');
+    a.state.preview = preview;
+    b.state.preview = preview;
+    metadataRevision++;
+    fixture.detectChanges();
+    expect(a.state.preview).toBeUndefined();
+    expect(b.state.preview).toBeUndefined();
+    fixture.componentRef.setInput('choices', [choices[1]]);
+    fixture.detectChanges();
+    expect(workspace.jobs).toHaveLength(2);
+    expect(workspace.status(workspace.jobs[0])).toBe('Ziel nicht mehr verfügbar');
+  });
+  it('retains exactly one geometry target and forwards its single completion', async () => {
+    workspace.selectRoute('single');
+    fixture.componentRef.setInput('target', {
+      resourceType: 'spatialUnit',
+      label: 'Geometrien',
+      snapshot: () => ({}),
+      validate: () => [],
+      execute: executeA,
+    });
+    fixture.detectChanges();
+    add('a');
+    add('b');
+    expect(workspace.jobs).toHaveLength(1);
+    expect(workspace.editors.length).toBe(1);
+    expect(workspace.activeId).toBe('a');
+    expect(workspace.jobs[0].choice.id).toBe('a');
+    expect(workspace.message).toContain('genau ein Ziel');
+    const completed = jest.fn();
+    workspace.completed.subscribe(completed);
+    await complete('a');
+    expect(completed).toHaveBeenCalledTimes(1);
+  });
+  it('shows four real sample rows aligned with recognized columns and removes them after a source change', async () => {
+    const sampleRows = Array.from({ length: 5 }, (_, i) => ({
+      sourcePosition: { structure: 'Daten', row: i + 2 },
+      values: { value: 100 + i, id: `Gebiet-${i}` },
+    }));
+    api.analyse.mockReturnValue(of({ ...analysis, sampleRows }));
+    add('a');
+    const editor = await analyse('a', 'samples.csv');
+    const columns = [
+      ...fixture.nativeElement.querySelectorAll('.analysis-columns article'),
+    ] as HTMLElement[];
+    expect(columns.map((column) => column.querySelector('strong')?.textContent?.trim())).toEqual([
+      'id',
+      'value',
+    ]);
+    expect([...columns[0].querySelectorAll('li')].map((cell) => cell.textContent?.trim())).toEqual([
+      'Gebiet-0',
+      'Gebiet-1',
+      'Gebiet-2',
+      'Gebiet-3',
+    ]);
+    expect([...columns[1].querySelectorAll('li')].map((cell) => cell.textContent?.trim())).toEqual([
+      '100',
+      '101',
+      '102',
+      '103',
+    ]);
+    editor.optionChanged();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analysis-columns')).toBeNull();
+    editor.sourceChanged();
+    fixture.detectChanges();
+    expect(editor.sourceSamples).toEqual([]);
+  });
+  it('synchronizes file and HTTP source cards with expert edits without changing another job', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    const first = await analyse('a', 'teile.csv');
+    workspace.selectRoute('batch');
+    fixture.detectChanges();
+    add('b');
+    const second = await analyse('b', 'bezirke.csv');
+    second.keyColumn = 'id';
+    workspace.selectRoute('single');
+    fixture.detectChanges();
+    workspace.activate(workspace.jobs[0]);
+    let draft!: AssistantDraft;
+    workspace.jobs[0].target.writeExpert = (value) => {
+      draft = value;
+    };
+    workspace.jobs[0].target.readExpert = () => draft;
+    first.toggleExpert();
+    const httpSource = first.sourceTypes.find((source) => source.type === 'HTTP')!;
+    draft = {
+      ...draft,
+      datasourceType: httpSource,
+      datasourceTypeFormValues: { URL: 'https://example.invalid/teile' },
+      selectedFile: null,
+    };
+    first.toggleExpert();
+    fixture.detectChanges();
+    expect(workspace.active?.source?.type).toBe('HTTP');
+    expect(first.sourceType?.type).toBe('HTTP');
+    expect(workspace.sourceLabel(workspace.jobs[0])).toBe('API verbinden');
+    fixture.debugElement.queryAll(By.css('.steps button'))[2].triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('main .source-card.selected')?.textContent
+    ).toContain('API verbinden');
+    workspace.selectSource();
+    expect(first.sourceType).toBeUndefined();
+    expect(workspace.active?.source).toBeUndefined();
+    workspace.selectSource(httpSource);
+    first.toggleExpert();
+    draft = {
+      ...draft,
+      datasourceType: null,
+      datasourceTypeFormValues: {},
+      selectedFile: new File(['id;value'], 'neu.csv'),
+    };
+    first.toggleExpert();
+    fixture.detectChanges();
+    fixture.debugElement.queryAll(By.css('.steps button'))[2].triggerEventHandler('click');
+    fixture.detectChanges();
+    expect(first.sourceType).toBeUndefined();
+    expect(workspace.active?.source).toBeUndefined();
+    expect(workspace.sourceLabel(workspace.jobs[0])).toBe('neu.csv');
+    expect(
+      fixture.nativeElement.querySelector('main .source-card.selected')?.textContent
+    ).toContain('Datei hochladen');
+    expect(second.file?.name).toBe('bezirke.csv');
+    expect(second.state.analysis).toBeDefined();
+    expect(second.sourceType).toBeUndefined();
+    expect(second.keyColumn).toBe('id');
+  });
+  it('requires a conscious initial route and restricts single imports to one target', () => {
+    const parentTarget = workspace.target;
+    fixture.destroy();
+    fixture = TestBed.createComponent(ImportWorkspaceComponent);
+    fixture.componentRef.setInput('target', parentTarget);
+    fixture.componentRef.setInput('choices', choices);
+    const fresh = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(fresh.route).toBeUndefined();
+    expect(fresh.canContinue).toBe(false);
+    expect(fixture.nativeElement.querySelector('.target-list')).toBeNull();
+    fresh.selectRoute('single');
+    fresh.add();
+    fresh.previewId = 'b';
+    fresh.add();
+    expect(fresh.jobs).toHaveLength(1);
+  });
+  it.each([
+    ['indicator', undefined, true, true],
+    ['georesource', 'update', true, false],
+    ['georesource', 'create', false, false],
+    ['spatialUnit', 'update', false, false],
+  ] as const)(
+    'respects the route matrix for %s %s',
+    (resourceType, operation, batch, aggregation) => {
+      fixture.componentRef.setInput('target', { ...workspace.target, resourceType, operation });
+      fixture.detectChanges();
+      expect(!workspace.routeReason('single')).toBe(true);
+      expect(!workspace.routeReason('batch')).toBe(batch);
+      expect(!workspace.routeReason('aggregation')).toBe(aggregation);
+    }
+  );
+  it('preserves separate route sessions and revokes checks on every route switch', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    const single = await analyse('a', 'einzel.csv');
+    single.keyColumn = 'id';
+    single.state.preview = preview;
+    single.state.confirmed = true;
+    workspace.selectRoute('batch');
+    fixture.detectChanges();
+    add('a');
+    const batch = await analyse('a', 'sammel.csv');
+    workspace.selectRoute('aggregation');
+    fixture.detectChanges();
+    add('a');
+    const aggregation = await analyse('a', 'aggregation.csv');
+    workspace.selectRoute('single');
+    fixture.detectChanges();
+    expect(workspace.editor).toBe(single);
+    expect(single.file?.name).toBe('einzel.csv');
+    expect(single.keyColumn).toBe('id');
+    expect(single.state.preview).toBeUndefined();
+    expect(single.state.confirmed).toBe(false);
+    expect(batch.file?.name).toBe('sammel.csv');
+    expect(aggregation.file?.name).toBe('aggregation.csv');
+    expect(new Set(workspace.allJobs.map((job) => job.id)).size).toBe(3);
+  });
+  it.each(['batch', 'aggregation'] as const)(
+    'blocks execution and expert bypass in unfinished %s',
+    async (route) => {
+      workspace.selectRoute(route);
+      add('a');
+      const editor = await analyse('a', 'a.csv');
+      editor.keyColumn = 'id';
+      editor.valueColumn = 'value';
+      editor.timestamp = '2026-01-01';
+      editor.state.preview = preview;
+      if (route === 'batch') editor.state.recordDryRun(editor.configuration(), { errors: [] });
+      else expect(() => editor.configuration()).toThrow('zusätzliche Zielraumebene');
+      editor.state.confirmed = true;
+      await editor.dryRun();
+      await editor.import();
+      editor.toggleExpert();
+      expect(executeA).not.toHaveBeenCalled();
+      expect(editor.canImport).toBe(false);
+      expect(editor.expert).toBe(false);
+    }
+  );
+  it.each(['success', 'partial', 'unknown'] as const)(
+    'retains the single %s report across route switches',
+    async (outcome) => {
+      workspace.selectRoute('single');
+      add('a');
+      const editor = await attemptFirst(outcome);
+      workspace.go(0);
+      expect(workspace.canGo(4)).toBe(true);
+      workspace.go(4);
+      workspace.selectRoute('batch');
+      fixture.detectChanges();
+      workspace.selectRoute('single');
+      fixture.detectChanges();
+      workspace.activate(workspace.jobs[0]);
+      fixture.detectChanges();
+      expect(workspace.stage).toBe(4);
+      expect(editor.step).toBe(3);
+      expect(editor.state.outcome).toBe(outcome);
+      const result = fixture.nativeElement.querySelector('.assistant-result') as HTMLElement;
+      expect(result.parentElement?.hidden).toBe(false);
+      expect(result.textContent).toContain('Ergebnisbericht herunterladen');
+      await editor.import();
+      expect(executeA).toHaveBeenCalledTimes(2);
+      workspace.remove(workspace.jobs[0]);
+      expect(workspace.jobs).toHaveLength(1);
+    }
+  );
+});
