@@ -1,3 +1,4 @@
+import { BoundedPickerPanelDirective } from 'components/ngComponents/customElements/bounded-picker-panel.directive';
 import { HttpClient } from '@angular/common/http';
 import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
 import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
@@ -113,6 +114,7 @@ const STEP_KEYS = ['metadata', 'general', 'topics', 'security', 'data'] as const
   templateUrl: './georesource-add-modal.component.html',
   styleUrls: ['./georesource-add-modal.component.scss'],
   imports: [
+    BoundedPickerPanelDirective,
     ImportWorkspaceComponent,
     FormsModule,
     LoadingOverlayComponent,
