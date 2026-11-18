@@ -1,4 +1,6 @@
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
+import { AccessControlService } from 'services/access-control-service/access-control.service';
 import {
   ImportWorkspaceComponent,
   type ImportTargetChoice,
@@ -175,6 +177,7 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
         return { resourceId: id, putBody: this.buildPutBody(form), targetState: state(metadata) };
       },
       label: `Georessource ${dataset?.datasetName ?? '(kein Ziel gewählt)'} aktualisieren`,
+      reviewDetails: () => targetReviewDetails(current() ?? {}, this.accessControlService.accessControl ?? [], form.controls.periodOfValidity.getRawValue()),
       snapshot: () => ({
         id: current()?.georesourceId,
         body: this.buildPutBody(form),
@@ -227,6 +230,7 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
   private envConfigService = inject(EnvConfigService);
   private broadcastService = inject(BroadcastService);
   private http = inject(HttpClient);
+  private accessControlService = inject(AccessControlService);
   private cdr = inject(ChangeDetectorRef);
 
   /**

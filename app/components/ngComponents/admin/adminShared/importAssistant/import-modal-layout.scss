@@ -56,6 +56,7 @@
   padding: 0;
   color: #183b4e;
   background: white;
+  scroll-padding-bottom: 100px;
 }
 :host .import-dialog-body > .dialog-toolbar,
 :host .import-dialog-body ::ng-deep app-loading-overlay > .dialog-toolbar {
@@ -322,6 +323,29 @@
 :host .import-dialog-body + .modal-footer [hidden] {
   display: none !important;
 }
+:host .modal-footer[hidden] {
+  display: none !important;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .optional-metadata {
+  margin: 4px 0 20px;
+  border-top: 1px solid #d5e3e9;
+  border-bottom: 1px solid #d5e3e9;
+  padding: 12px 0;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .optional-metadata summary {
+  cursor: pointer;
+  color: #176d8d;
+  font-weight: 600;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .optional-metadata[open] summary {
+  margin-bottom: 16px;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .presentation-heading {
+  font-size: 18px;
+  margin: 10px 0 16px;
+  border-top: 1px solid #d5e3e9;
+  padding-top: 18px;
+}
 :host
   ::ng-deep
   app-import-workspace
@@ -355,4 +379,37 @@
   .row
   > .col-md-3:empty {
   display: none;
+}
+
+/* Keep existing complete controls in the accepted two-column metadata rhythm. */
+:host ::ng-deep app-import-workspace [assistant-target-settings] .row { justify-content: flex-start; align-items: start; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .general-metadata > h2 { display: none; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata > .row { display: contents; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata > .row > [class*='col-'] { width: auto; max-width: none; padding: 0; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata .form-group { margin: 0; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata .optional-metadata { grid-column: 1 / -1; margin: 0; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata textarea { height: 68px; min-height: 40px; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata textarea[name='contact'] { height: 40px; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] fieldset { margin-bottom: 20px; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .fs-title { font-size: 19px; margin-bottom: 16px; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .metadata-tools .dialog-toolbar { padding: 12px 0 0; justify-content: flex-start; }
+@media (max-width: 600px) {
+  :host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The existing overview action belongs to the dialog heading on update dialogs. */
+:host .import-dialog-header { flex-wrap: nowrap; padding-block: 12px; gap: 16px; }
+:host .import-dialog-header .import-back {
+  display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; min-width: 44px; min-height: 44px; padding: 3px 6px; border-radius: 4px;
+  text-decoration: none; font-size: 10px; line-height: 1.3;
+}
+:host .import-dialog-header .import-back[hidden] { display: none; }
+:host .import-dialog-header .import-back:focus-visible { outline: 3px solid #176d8d; outline-offset: 2px; }
+:host .import-dialog-body { overflow-anchor: none; }
+@media (max-width: 600px) {
+  :host .import-dialog-header { gap: 8px; padding: 8px 12px; align-items: flex-start; }
+  :host .import-dialog-header .import-back span { display: none; }
+  :host .import-dialog-header .modal-title { align-self: center; }
 }

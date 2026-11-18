@@ -182,23 +182,19 @@
                 <span class="source-copy">
                   <span class="card-tag">{{ routeTag(item.id) }}</span>
                   <strong>{{ item.title }}</strong>
-                  <span>{{ routeDescription(item.id) }}</span>
+                  @if (!routeReason(item.id)) {
+                    <span>{{ routeDescription(item.id) }}</span>
+                  }
                   @if (routeReason(item.id)) {
                     <span>{{ routeReason(item.id) }}</span>
                   }
-                  <span class="card-foot">{{ routeSaved(item.id) }}</span>
+                  @if (!routeReason(item.id)) {
+                    <span class="card-foot">{{ routeSaved(item.id) }}</span>
+                  }
                 </span>
               </button>
             }
           </div>
-          <section class="next-guidance" aria-live="polite">
-            <span class="guidance-number">2</span>
-            <div>
-              <small>Als Nächstes</small>
-              <h2>{{ nextRouteTitle }}</h2>
-              <p>{{ nextRouteDescription }}</p>
-            </div>
-          </section>
           <p class="helper route-switch-note">
             Sie können später zum Importweg zurückkehren. Die Angaben jedes Wegs bleiben während der
             geöffneten Bearbeitung erhalten.
@@ -307,7 +303,7 @@
                   type="button"
                   class="primary"
                   (click)="add()"
-                  [disabled]="has(choice.id) || locked || (route !== 'batch' && jobs.length > 0)"
+                  [disabled]="has(choice.id) || locked || (route !== 'batch' && targetChangeLocked)"
                 >
                   {{
                     has(choice.id)
@@ -318,11 +314,22 @@
                           : 'Als Ziel übernommen'
                       : route === 'batch'
                         ? 'Als Auftrag hinzufügen'
-                        : route === 'aggregation'
-                          ? 'Als Ausgangsebene festlegen'
-                          : 'Als Ziel übernehmen'
+                        : jobs.length
+                          ? route === 'aggregation'
+                            ? 'Ausgangsebene wechseln'
+                            : 'Als Ziel wechseln'
+                          : route === 'aggregation'
+                            ? 'Als Ausgangsebene festlegen'
+                            : 'Als Ziel übernehmen'
                   }}
                 </button>
+                @if (route !== 'batch' && jobs.length && !has(choice.id)) {
+                  <p class="detail-note">
+                    Der Wechsel ersetzt den bisherigen Entwurf. Quelle, Zuordnung und Prüfung
+                    müssen für das neue Ziel erneut angegeben werden. Nach begonnenem verbindlichen
+                    Import bleibt das Ziel gesperrt.
+                  </p>
+                }
                 <p class="detail-note">
                   {{
                     target.operation === 'create'
@@ -340,19 +347,12 @@
             geplanten Ziele noch nicht.
           </p>
         } @else if (detail; as choice) {
-          <section class="fixed-target" aria-label="Festes Importziel">
+          <section class="fixed-target" aria-label="Festes Importziel" [hidden]="has(choice.id)">
             <div>
               <span class="eyebrow">{{
                 target.operation === 'create' ? 'Neues Ziel' : 'Bestehendes Ziel'
               }}</span>
               <h2>{{ choice.name }}</h2>
-              <p>
-                {{
-                  target.operation === 'create'
-                    ? 'Ergänzen Sie die Pflichtangaben für das neue Ziel. Mit Weiter übernehmen Sie die vollständigen Angaben.'
-                    : choice.description
-                }}
-              </p>
             </div>
             <button
               type="button"
@@ -541,6 +541,8 @@
             [targetAvailable]="available(job) && !routeReason(job.route)"
             [aggregationChoices]="candidates"
             (stepChanged)="editorStage(job, $event)"
+            (reviewRequested)="navigateStep($event + 1)"
+            (reviewStateChanged)="refreshReviewActions()"
             (expertChanged)="onExpert($event)"
             (completed)="onCompleted(job, $event)"
           ></app-import-assistant>
@@ -575,8 +577,61 @@
             >
               <span>{{ i + 1 }}</span
               >{{ job.choice.name }}</button
-            ><small>{{ status(job) }}</small>
-            <p>{{ sourceLabel(job) }}</p>
+            ><small role="status">{{ status(job) }}</small>
+            @if (sourceLabel(job) !== status(job)) {
+              <p>{{ sourceLabel(job) }}</p>
+            }
+            @if (editorFor(job); as sourceEditor) {
+              @if (sourceEditor.state.analysis; as analysis) {
+                <div class="source-overview">
+                  <dl>
+                    <dt>Struktur</dt>
+                    <dd>{{ sourceEditor.selectedStructure?.name || 'Keine gewählt' }}</dd>
+                    <dt>Umfang</dt>
+                    <dd>
+                      {{ sourceEditor.selectedStructure?.rowCount }} Zeilen,
+                      {{ sourceEditor.selectedStructure?.columns?.length || 0 }} Spalten
+                    </dd>
+                    @if (!sourceEditor.isIndicator) {
+                      <dt>Geometrietypen</dt>
+                      <dd>{{ analysis.geometryTypes.join(', ') || 'Keine ermittelt' }}</dd>
+                    }
+                  </dl>
+                  @if (analysis.truncated) {
+                    <p>
+                      Begrenzter Ausschnitt. Vollständige Datenqualität und Schreibrechte sind dadurch nicht nachgewiesen.
+                    </p>
+                  }
+                  @if (!sourceEditor.analysisStale && !sourceEditor.state.expired) {
+                    <details class="source-columns">
+                      <summary>Erkannte Spalten und Beispiele</summary>
+                      @for (
+                        column of sourceEditor.selectedStructure?.columns || [];
+                        track column.name
+                      ) {
+                        <div class="source-column">
+                          <strong>{{ column.name }}</strong
+                          ><small
+                            >{{ column.type
+                            }}{{ column.nullable ? ' / fehlende Werte' : '' }}</small
+                          >
+                          <ul>
+                            @for (row of sourceEditor.sourceSamples; track $index) {
+                              <li>{{ sourceEditor.display(row.values[column.name]) }}</li>
+                            }
+                            @if (!sourceEditor.sourceSamples.length) {
+                              @for (value of column.examples.slice(0, 4); track $index) {
+                                <li>{{ sourceEditor.display(value) }}</li>
+                              }
+                            }
+                          </ul>
+                        </div>
+                      }
+                    </details>
+                  }
+                </div>
+              }
+            }
             <button
               type="button"
               class="link"
@@ -611,7 +666,7 @@
               : !route
                 ? 'Wählen Sie den passenden Importweg für Ihre Daten.'
                 : route === 'single'
-                  ? 'Danach folgen Quelle, Analyse und Zuordnung.'
+                  ? stage < 2 ? 'Danach folgen Quelle, Analyse und Zuordnung.' : editor?.state?.analysis?.truncated ? 'Prüfen Sie die ausgewiesenen Befunde vor dem Import.' : 'Die Analyse bestätigt keine vollständigen Schreibrechte.'
                   : route === 'batch'
                     ? 'Gemeinsamer Start über den bestehenden Sammeldienst. Jeder Auftrag erhält einen eigenen Probelauf und Commit.'
                     : 'Eine Quelle, eine Ausgangsebene und zusätzliche Aggregationsziele. Ein gemeinsamer Importaufruf, Teilübernahme ist möglich.'
@@ -660,7 +715,9 @@
   </div>
   @if (!expert) {
     <footer>
-      <span>Ihre Angaben bleiben beim Zurückgehen erhalten.</span>
+      <div class="parent-actions">
+        <ng-content select="[assistant-parent-actions]"></ng-content>
+      </div>
       <div>
         @if (!routeStep) {
           <button type="button" (click)="back()" [disabled]="locked">
@@ -688,6 +745,9 @@
                 : 'Weiter zur Prüfung'
             }}
           </button>
+        }
+        @if (!routeStep && stage === 4 && route !== 'batch' && editor?.state?.preview && !editor?.state?.attempted) {
+          <button type="button" class="primary" (click)="editor?.import()" [disabled]="!editor?.canImport">Jetzt verbindlich importieren</button>
         }
       </div>
     </footer>

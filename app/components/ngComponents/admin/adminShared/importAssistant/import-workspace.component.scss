@@ -927,3 +927,184 @@ footer {
   color: var(--muted);
   margin: 0 0 16px;
 }
+
+/* Keep the only action bar and source context in reach inside the parent modal. */
+.body {
+  grid-template-columns: minmax(0, 1fr) 280px;
+  padding: 24px 28px;
+  gap: 24px;
+}
+aside {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: 0 -4px 14px #183b4e0a;
+}
+:host ::ng-deep [assistant-parent-actions] {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+:host ::ng-deep [assistant-parent-actions] button {
+  font:
+    400 13px 'Segoe UI',
+    Arial,
+    sans-serif;
+  min-height: 40px;
+  padding: 9px 14px;
+  color: #214b60;
+  background: white;
+  border: 1px solid #b6ccd7;
+  border-radius: 4px;
+}
+.fixed-target {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.fixed-target h2 {
+  font-size: 17px;
+  margin: 2px 0;
+}
+.target-settings {
+  padding: 18px;
+  margin-top: 14px;
+}
+.data-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+.data-kind span {
+  margin: 0;
+}
+.data-kind strong {
+  padding: 4px 9px;
+  background: #e9f3f7;
+  color: #176d8d;
+}
+.route-selection .source-copy {
+  min-height: 0;
+}
+.source-overview {
+  margin-top: 12px;
+  font-size: 12px;
+}
+.source-overview dl {
+  margin: 0;
+}
+.source-overview dt {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.source-overview dd {
+  margin: 0 0 8px;
+}
+.source-overview p {
+  margin: 8px 0;
+}
+.source-columns {
+  border-top: 1px solid #cfdee6;
+  padding-top: 10px;
+}
+.source-columns summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.source-columns[open] {
+  max-height: 180px;
+  overflow-y: auto;
+}
+.source-column {
+  padding: 9px 0;
+  border-bottom: 1px solid #cfdee6;
+}
+.source-column small {
+  margin: 0;
+}
+.source-column ul {
+  padding-left: 16px;
+  margin: 4px 0 0;
+}
+
+/* Shared final design, retaining the full single/batch/aggregation workspace. */
+.body { grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; padding: 29px 28px 32px; }
+h1 { font-size: 28px; margin: 8px 0 10px; }
+.intro { font-size: 13px; margin-bottom: 24px; line-height: 1.5; }
+.target-settings { border: 0; padding: 0; background: transparent; }
+.target-route { border: 0; background: transparent; padding: 0 0 16px; margin: 0; }
+aside { background: #e8f3f7; border-color: #d3e4eb; top: 0; }
+.queue-heading { padding: 21px 20px 16px; }
+aside h2 { font-size: 21px; margin: 0 0 4px; }
+.queue-heading p { margin: 0; font-size: 11px; }
+article { padding: 16px 20px; }
+article.active { background: transparent; }
+.source-overview dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; }
+.source-overview dt { font-size: 10px; grid-column: 1; }
+.source-overview dd { margin-bottom: 7px; font-size: 12px; overflow-wrap: anywhere; }
+.source-overview p { margin-left: 0; font-size: 11px; }
+.source-column small { display: inline; margin: 0; font-size: 10px; }
+.source-columns[open] { max-height: 260px; }
+.queue-foot { font-size: 11px; padding: 14px 20px; }
+.target-settings:empty { display: none; }
+@container (max-width:850px) {
+  .body { grid-template-columns: minmax(0, 1fr); gap: 25px; padding: 22px 17px; }
+  aside { order: 2; }
+}
+@container (max-width:850px) {
+  aside {
+    position: static;
+    order: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .body {
+    padding: 20px 16px;
+  }
+}
+@container (max-width:540px) {
+  footer {
+    gap: 8px;
+    padding: 10px;
+  }
+  footer > div {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  footer > div:last-child {
+    margin-left: auto;
+  }
+  .target-settings {
+    padding: 12px;
+  }
+}
+
+.target-route { margin-bottom: 14px; padding: 0; }
+.target-settings { margin-top: 0; }
+
+.source-column small { margin-left: 6px; }
+.source-overview dl { grid-template-columns: 1fr 1fr; }
+.source-overview dt { grid-column: auto; }
+.source-overview dd { grid-column: auto; }
+
+/* Keep the steps compact and the complete context above the action bar. */
+.steps { padding: 12px 28px 11px; }
+.steps:before { top: 27px; }
+.steps button { gap: 4px; }
+.steps button > span { width: 30px; height: 30px; }
+aside { max-height: calc(100dvh - 320px); isolation: isolate; }
+.queue-heading { padding: 14px 16px 10px; }
+article { padding: 12px 16px; }
+.queue-foot { padding: 10px 16px; }
+.batch-actions { padding: 12px 16px; gap: 8px; }
+@container (max-width:850px) {
+  aside { max-height: 260px; overflow-y: auto; }
+}

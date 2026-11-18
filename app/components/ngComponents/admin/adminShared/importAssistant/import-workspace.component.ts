@@ -9,6 +9,8 @@ import {
   ViewChildren,
   inject,
   ChangeDetectorRef,
+  ElementRef,
+  afterEveryRender,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
@@ -58,6 +60,22 @@ interface RouteDraft {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportWorkspaceComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private scrollEntry = '';
+  // Run after the new step has rendered. Changes within that step keep the reader's scroll.
+  private readonly scrollOnEntry = afterEveryRender(() => {
+    const entry = this.expert ? 'expert' : this.routeStep ? 'route' : [this.route, this.stage, this.activeId].join('/');
+    if (entry === this.scrollEntry) return;
+    const changed = !!this.scrollEntry;
+    this.scrollEntry = entry;
+    const host = this.host.nativeElement;
+    const document = host.ownerDocument;
+    if (changed && (this.routeStep || this.stage < 2) && (host.contains(document.activeElement) || document.activeElement === document.body)) {
+      host.querySelector<HTMLElement>('nav.steps [aria-current="step"]')?.focus({ preventScroll: true });
+    }
+    const body = host.closest<HTMLElement>('.modal-body');
+    if (body) body.scrollTop = 0;
+  });
   private readonly batch = inject(BatchUpdateService);
   private readonly cdr = inject(ChangeDetectorRef);
   batchConfirmed = false;
@@ -435,9 +453,11 @@ export class ImportWorkspaceComponent {
     const choice = this.detail;
     if (!this.route || !choice || this.has(choice.id) || this.locked) return;
     if (this.route !== 'batch' && this.jobs.length) {
-      this.message =
-        'Dieser Importweg verwendet genau ein Ziel. Der vorhandene Entwurf bleibt erhalten.';
-      return;
+      if (this.targetChangeLocked) return;
+      // An explicit change replaces the draft and its editor session together.
+      // Angular destroys the removed editor and releases its staged analysis.
+      this.jobs = [];
+      this.activeId = undefined;
     }
     this.jobs = [
       ...this.jobs,
@@ -456,6 +476,9 @@ export class ImportWorkspaceComponent {
       choice.activate?.();
     }
     this.message = '';
+  }
+  get targetChangeLocked(): boolean {
+    return this.jobs.some((job) => !!this.editorFor(job)?.state.attempted);
   }
   activate(job: PlannedImport): void {
     if (this.locked) return;
@@ -582,6 +605,9 @@ export class ImportWorkspaceComponent {
     if (job.route === this.route && job.choice.id === this.activeId && this.stage >= 2)
       this.stage = job.stage;
   }
+  refreshReviewActions(): void {
+    this.cdr.markForCheck();
+  }
   onExpert(value: boolean): void {
     this.expert = value;
     if (!value && this.active && this.editor) {
@@ -627,8 +653,15 @@ export class ImportWorkspaceComponent {
           : editor.state.outcome === 'unknown'
             ? 'Ausgang unbekannt'
             : 'Import mit Fehlern';
+    if (editor?.state.busy) return 'Quelle wird verarbeitet';
+    if (editor?.state.analysis && editor.state.expired)
+      return 'Analyse abgelaufen, erneut analysieren';
+    if (editor?.state.analysis && editor.analysisStale) return 'Analyse nicht mehr aktuell';
+    if (editor?.message) return editor.message;
     return editor?.state.analysis && !editor.analysisStale && !editor.state.expired
-      ? 'Quelle analysiert'
+      ? editor.state.analysis.truncated
+        ? 'Quelle begrenzt analysiert'
+        : 'Quelle analysiert'
       : job.sourceChosen
         ? 'Quelle in Bearbeitung'
         : 'Quelle noch offen';

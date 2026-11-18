@@ -326,6 +326,126 @@ export function importDialogContract(dialog: Dialog, getHost: () => any): void {
       http.expectNone('/importer/' + route);
     });
 
+    it('transfers changed source, schema, parameters and mapping repeatedly through the actual expert adapter', () => {
+      const helper = TestBed.inject(KommonitorImporterHelperService);
+      const converter = { ...helper.availableConverters[0], schemas: ['first', 'second'], parameters: [{ name: 'CRS', mandatory: false }, { name: 'option', mandatory: false }] };
+      helper.availableConverters = [converter];
+      assistant.converter = converter;
+      assistant.format = converter.mimeTypes[0];
+      assistant.schema = 'first';
+      assistant.crs = 'EPSG:4326';
+      assistant.converterParameters = { option: 'guided' };
+      assistant.encoding = 'UTF-8';
+      assistant.file = new File(['fixture'], 'first.csv');
+      assistant.keyColumn = 'guided-id';
+      assistant.nameColumn = 'guided-name';
+      assistant.valueColumn = 'guided-value';
+      assistant.timestamp = '2026-01-01';
+      const snapshot = host.assistantTarget.snapshot();
+      for (let round = 0; round < 2; round++) {
+        assistant.toggleExpert();
+        const form = host.importerForm ?? host.editForm;
+        expect(form.controls.converter.value.name).toBe(converter.name);
+        expect(form.controls.schema.value).toBe(round ? 'second' : 'first');
+        expect(form.controls.converterParameters.controls.option.value).toBe(round ? 'guided-again' : 'guided');
+        expect(form.controls.converterParameters.controls.CRS.value).toBe(round ? '' : 'EPSG:4326');
+        form.controls.schema.setValue('second');
+        form.controls.converterParameters.patchValue({ CRS: 'EPSG:25832', option: 'expert' });
+        const id = form.controls.idProperty ?? form.controls.spatialUnitRefKeyProperty;
+        id.setValue('expert-id');
+        if (dialog === 'indicator-update') {
+          form.controls.timeseriesMappings.setValue([{ indicatorValueProperty: 'expert-value', timestampProperty: 'expert-time' }]);
+          form.controls.keepMissingValues.setValue(false);
+        } else {
+          form.controls.nameProperty.setValue('expert-name');
+          form.controls.validStartDateProperty.setValue('start');
+          form.controls.validEndDateProperty.setValue('end');
+          form.controls.keepAttributes.setValue(false);
+          host.attributeMappings_adminView = [{ sourceName: 'source', destinationName: 'destination', dataType: 'STRING' }];
+        }
+        const file = new File(['changed'], 'second.csv');
+        (host.addForm?.controls.data.controls.selectedFile ?? host.editForm.controls.selectedFile).setValue(file);
+        assistant.toggleExpert();
+        expect(assistant.file).toBe(file);
+        expect(assistant.keyColumn).toBe('expert-id');
+        expect(assistant.schema).toBe('second');
+        expect(assistant.crs).toBe('EPSG:25832');
+        expect(assistant.converterParameters.option).toBe('expert');
+        expect(assistant.encoding).toBe('UTF-8');
+        if (dialog === 'indicator-update') {
+          expect(assistant.valueColumn).toBe('expert-value');
+          expect(assistant.timeColumn).toBe('expert-time');
+          expect(assistant.keepMissing).toBe(false);
+        } else {
+          expect(assistant.nameColumn).toBe('expert-name');
+          expect(assistant.validStartColumn).toBe('start');
+          expect(assistant.validEndColumn).toBe('end');
+          expect(assistant.keepAttributes).toBe(false);
+          expect(assistant.attributeMappings).toEqual([{ sourceName: 'source', destinationName: 'destination', dataType: 'STRING' }]);
+        }
+        expect(host.assistantTarget.snapshot()).toEqual(snapshot);
+        assistant.converterParameters.option = 'guided-again';
+        assistant.crs = '';
+      }
+    });
+
+    it.each(['literal', 'ref'])('retains and edits the OGC %s filter in both directions', (bboxType) => {
+      const source = { type: 'OGCAPI_FEATURES', parameters: ['url', 'bboxType', 'bbox'].map(name => ({ name, mandatory: true })) };
+      assistant.sourceType = source;
+      assistant.sourceParameters = { url: 'https://example.invalid/collections/test', bboxType, bbox: bboxType === 'ref' ? 'unit-a' : '6,50,8,52' };
+      assistant.toggleExpert();
+      const form = host.importerForm ?? host.editForm;
+      if (host.importerForm) {
+        expect(form.controls.bboxType.value).toBe(bboxType);
+        if (bboxType === 'ref') form.controls.bboxRefSpatialUnitId.setValue('unit-b');
+        else form.controls.bbox.patchValue({ minx: '7', miny: '49', maxx: '9', maxy: '51' });
+      } else form.controls.datasourceTypeParameters.controls.bbox.setValue(bboxType === 'ref' ? 'unit-b' : '7,49,9,51');
+      assistant.toggleExpert();
+      expect(assistant.sourceParameters).toMatchObject({ bboxType, bbox: bboxType === 'ref' ? 'unit-b' : '7,49,9,51' });
+      assistant.toggleExpert();
+      assistant.toggleExpert();
+      expect(assistant.sourceParameters.bbox).toBe(bboxType === 'ref' ? 'unit-b' : '7,49,9,51');
+    });
+
+    it('preserves an explicitly cleared expert MIME through repeated switches and blocks analysis until a format is selected', async () => {
+      const helper = TestBed.inject(KommonitorImporterHelperService);
+      assistant.converter = helper.availableConverters[0];
+      assistant.format = assistant.converter.mimeTypes[0];
+      assistant.file = new File(['fixture'], 'source.csv');
+      assistant.toggleExpert();
+      const form = host.importerForm ?? host.editForm;
+      form.controls.mimeType.setValue('');
+      assistant.toggleExpert();
+      expect(assistant.format).toBe('');
+      await assistant.analyse();
+      http.expectNone('/importer/analysis');
+      expect(assistant.state.analysis).toBeUndefined();
+      expect(assistant.error).not.toBe('');
+      assistant.toggleExpert();
+      expect(form.controls.mimeType.value).toBe('');
+      assistant.toggleExpert();
+      expect(assistant.format).toBe('');
+    });
+
+    it('transfers an HTTP address and the return to a file through the actual expert fields', () => {
+      const source = { type: 'HTTP', parameters: [{ name: 'url', mandatory: true }] };
+      assistant.sourceType = source;
+      assistant.sourceParameters = { url: 'https://example.invalid/first' };
+      assistant.toggleExpert();
+      const form = host.importerForm ?? host.editForm;
+      expect(form.controls.datasourceTypeParameters.controls.url.value).toBe('https://example.invalid/first');
+      form.controls.datasourceTypeParameters.controls.url.setValue('https://example.invalid/second');
+      assistant.toggleExpert();
+      expect(assistant.sourceParameters).toEqual({ url: 'https://example.invalid/second' });
+      assistant.toggleExpert();
+      form.controls.datasourceType.setValue({ type: 'FILE', parameters: [] });
+      const file = new File(['fixture'], 'replacement.csv');
+      (host.addForm?.controls.data.controls.selectedFile ?? host.editForm.controls.selectedFile).setValue(file);
+      assistant.toggleExpert();
+      expect(assistant.sourceType?.type).toBe('FILE');
+      expect(assistant.file).toBe(file);
+    });
+
     it('blocks the existing writer when target metadata or target selection is missing', async () => {
       await analyse();
       preview();

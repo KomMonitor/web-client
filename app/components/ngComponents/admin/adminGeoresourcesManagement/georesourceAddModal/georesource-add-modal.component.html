@@ -95,35 +95,7 @@
       The pair belongs to the form it acts on, not to the dialog's own
       confirm/cancel controls.
     -->
-    <div class="dialog-toolbar">
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onImportGeoresourceAddMetadata()"
-        [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-          'ADMIN_GEORESOURCES.COMMON.METADATA_IMPORT' | translate
-        }}
-      </button>
-      <input
-        #metadataImportFile
-        hidden
-        type="file"
-        accept=".json"
-        (change)="onMetadataFileSelected($event)"
-      />
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onExportGeoresourceAddMetadata()"
-        [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-          'ADMIN_GEORESOURCES.COMMON.METADATA_EXPORT' | translate
-        }}
-      </button>
-    </div>
+
 
     <!--
       No `.multiStepForm` wrapper any more. Through app.scss it centred every
@@ -134,7 +106,7 @@
     -->
     <div class="form-group">
       @if (true) {
-        <fieldset [formGroup]="addForm.controls.data.controls.importer">
+        <div [formGroup]="addForm.controls.data.controls.importer">
           <app-import-workspace
             [target]="assistantTarget"
             (expertChanged)="expertImport = $event"
@@ -143,12 +115,6 @@
             <div assistant-target-settings>
               @if (true) {
                 <fieldset [formGroup]="addForm.controls.metadata">
-                  <!-- Reads of the metadata step used by the conditionals below; the
-                 component no longer mirrors these controls in plain accessors. -->
-                  @let resourceType = metadataStepGroup.controls.georesourceType.value;
-                  @let selectedMarkerColor = styleGroup.controls.poiMarkerColor.value;
-                  @let markerStyle = styleGroup.controls.poiMarkerStyle.value;
-                  @let selectedSymbolColor = styleGroup.controls.poiSymbolColor.value;
                   <h2 class="fs-title text-center">
                     {{ 'ADMIN_GEORESOURCES.COMMON.METADATA_TITLE' | translate }}
                   </h2>
@@ -196,7 +162,7 @@
                     <div class="col-md-4 col-sm-6 col-12">
                       <div class="form-group">
                         <label>{{ 'ADMIN_GEORESOURCES.COMMON.TYPE' | translate }}*</label>
-                        <select formControlName="georesourceType" class="form-control">
+                        <select formControlName="georesourceType" class="form-select">
                           <option value="poi" selected>Points of Interest</option>
                           <option value="loi">Lines of Interest</option>
                           <option value="aoi">Areas of Interest</option>
@@ -205,6 +171,152 @@
                       </div>
                     </div>
                   </div>
+                </fieldset>
+              }
+
+              @if (true) {
+                <fieldset class="general-metadata">
+                  <h2 class="fs-title text-center">
+                    {{ 'ADMIN_SHARED.GENERAL_METADATA' | translate }}
+                  </h2>
+                  <h3 class="fs-subtitle text-center">
+                    {{ 'ADMIN_GEORESOURCES.COMMON.GENERAL_METADATA_SUBTITLE' | translate }}
+                  </h3>
+                  <p class="text-center">
+                    <b
+                      ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+                    >
+                  </p>
+                  <app-resource-metadata-form
+                    [compactOptionalFields]="true"
+                    [form]="metadataForm"
+                    [updateIntervalOptions]="updateIntervalOptions"
+                  ></app-resource-metadata-form>
+                </fieldset>
+              }
+
+              @if (true) {
+                <fieldset>
+                  <h2 class="fs-title text-center">
+                    {{ 'ADMIN_SHARED_UI.TOPICS.TITLE' | translate }}
+                  </h2>
+                  <h3 class="fs-subtitle text-center">
+                    {{ 'ADMIN_GEORESOURCES.COMMON.TOPICS_SUBTITLE' | translate }}
+                  </h3>
+                  <p class="text-center">
+                    <b
+                      ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+                    >
+                  </p>
+                  <p>
+                    {{ 'ADMIN_SHARED_UI.TOPICS.SELECTION_HINT' | translate }}
+                  </p>
+                  <p>{{ 'ADMIN_SHARED_UI.TOPICS.CATALOG_HINT' | translate }}</p>
+                  <app-topic-hierarchy-form
+                    [form]="addForm.controls.topics"
+                    [availableTopics]="availableTopics"
+                    idPrefix="gr-topics"
+                  />
+                  <hr />
+                  @if (accessControlService.checkAdminPermission()) {
+                    <div class="row form-section-row">
+                      <div class="col-md-10 col-sm-12 col-12">
+                        <!--
+                  <expandable-box> instead of the AdminLTE `box box-primary collapsed-box`
+                  markup this used to be. That box collapsed through `data-widget="collapse"`,
+                  an AdminLTE JS hook that left the tree with the framework, so the `+`
+                  button did nothing and the catalog was permanently open. Its `.box-*`
+                  classes were unstyled here too, so the title rendered at Bootstrap's 28px
+                  <h3> — larger than the 20px dialog title above it.
+
+                  `variant="nested"` is the shared component's subordinate look (15px/600
+                  title, no shadow): this panel manages the global topic catalog and is not
+                  part of the form around it. It starts collapsed, as `collapsed-box` meant.
+
+                  The box body also carried an inline <style> hiding
+                  `#indicatorTopicsManagement`. No element in the tree has that id, so it
+                  never hid anything — dropped rather than carried over.
+                -->
+                        <expandable-box
+                          [title]="'ADMIN_SHARED_UI.TOPICS.TOPIC_CATALOG' | translate"
+                          variant="nested"
+                        >
+                          <app-admin-topics-management></app-admin-topics-management>
+                        </expandable-box>
+                      </div>
+                    </div>
+                  }
+                </fieldset>
+              }
+
+              <!-- Step 4: Zugriffsschutz und Eigentümerschaft (Security).
+             Switched via display (not @if) so the role grid's checked state
+             survives navigating between steps. -->
+              @if (envConfigService.enableKeycloakSecurity) {
+                <fieldset [formGroup]="addForm.controls.security">
+                  <h2 class="fs-title text-center">
+                    {{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}
+                  </h2>
+                  <h3 class="fs-subtitle text-center">
+                    {{ 'ADMIN_SHARED_UI.SECURITY.ASSIGN_RIGHTS_SUBTITLE' | translate }}
+                  </h3>
+                  <app-owner-organization-select mode="assign" formControlName="ownerOrganization">
+                    <app-form-error
+                      [control]="addForm.controls.security.controls.ownerOrganization"
+                    />
+                  </app-owner-organization-select>
+                  <hr />
+                  <div id="georesourceRoleForm">
+                    <label>{{ 'ADMIN_SHARED_UI.SECURITY.DATASET_PERMISSIONS' | translate }}</label>
+                    <div class="row form-section-row">
+                      <div class="col-md-3">
+                        <label>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label>
+                        <label class="switch">
+                          <input type="checkbox" formControlName="isPublic" />
+                          <span class="switchslider round"></span>
+                        </label>
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
+                        </div>
+                      </div>
+                      <div class="col-md-6 col-sm-6 col-12">
+                        <app-role-management-grid
+                          gridId="georesourceAddRoleManagementTable"
+                          [reducedColumns]="false"
+                        ></app-role-management-grid>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="alert alert-info">
+                          {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
+                        </div>
+                        <br />
+                        <div class="alert alert-warning">
+                          {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_ROLES_MARKED' | translate }}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </fieldset>
+              }
+
+              <div [formGroup]="addForm.controls.data.controls.periodOfValidity" class="row">
+                <label class="col-md-6"
+                  >Gültig ab<km-date-picker formControlName="startDate" placeholder="YYYY-MM-DD"
+                /></label>
+                <label class="col-md-6"
+                  >Gültig bis<km-date-picker formControlName="endDate" placeholder="YYYY-MM-DD"
+                /></label>
+                <app-form-error [control]="addForm.controls.data.controls.periodOfValidity" />
+              </div>
+              @if (true) {
+                <fieldset [formGroup]="addForm.controls.metadata">
+                  <!-- Reads of the metadata step used by the conditionals below; the
+                 component no longer mirrors these controls in plain accessors. -->
+                  @let resourceType = metadataStepGroup.controls.georesourceType.value;
+                  @let selectedMarkerColor = styleGroup.controls.poiMarkerColor.value;
+                  @let markerStyle = styleGroup.controls.poiMarkerStyle.value;
+                  @let selectedSymbolColor = styleGroup.controls.poiSymbolColor.value;
+                  <h3 class="presentation-heading">Darstellung</h3>
                   @if (resourceType === 'poi') {
                     <div class="row form-section-row">
                       <div class="col-md-3 col-sm-6 col-12">
@@ -214,7 +326,8 @@
                             <button
                               type="button"
                               class="btn btn-info dropdown-toggle"
-                              data-bs-toggle="dropdown" data-bs-display="static"
+                              data-bs-toggle="dropdown"
+                              data-bs-display="static"
                               aria-haspopup="true"
                               aria-expanded="false"
                             >
@@ -246,7 +359,8 @@
                             <button
                               type="button"
                               class="btn btn-info dropdown-toggle"
-                              data-bs-toggle="dropdown" data-bs-display="static"
+                              data-bs-toggle="dropdown"
+                              data-bs-display="static"
                               aria-haspopup="true"
                               aria-expanded="false"
                             >
@@ -340,7 +454,8 @@
                             <button
                               type="button"
                               class="btn btn-info dropdown-toggle"
-                              data-bs-toggle="dropdown" data-bs-display="static"
+                              data-bs-toggle="dropdown"
+                              data-bs-display="static"
                               aria-haspopup="true"
                               aria-expanded="false"
                             >
@@ -433,139 +548,47 @@
                 </fieldset>
               }
 
-              @if (true) {
-                <fieldset>
-                  <h2 class="fs-title text-center">
-                    {{ 'ADMIN_SHARED.GENERAL_METADATA' | translate }}
-                  </h2>
-                  <h3 class="fs-subtitle text-center">
-                    {{ 'ADMIN_GEORESOURCES.COMMON.GENERAL_METADATA_SUBTITLE' | translate }}
-                  </h3>
-                  <p class="text-center">
-                    <b
-                      ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-                    >
-                  </p>
-                  <app-resource-metadata-form
-                    [form]="metadataForm"
-                    [updateIntervalOptions]="updateIntervalOptions"
-                  ></app-resource-metadata-form>
-                </fieldset>
-              }
 
-              @if (true) {
-                <fieldset>
-                  <h2 class="fs-title text-center">
-                    {{ 'ADMIN_SHARED_UI.TOPICS.TITLE' | translate }}
-                  </h2>
-                  <h3 class="fs-subtitle text-center">
-                    {{ 'ADMIN_GEORESOURCES.COMMON.TOPICS_SUBTITLE' | translate }}
-                  </h3>
-                  <p class="text-center">
-                    <b
-                      ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-                    >
-                  </p>
-                  <p>
-                    {{ 'ADMIN_SHARED_UI.TOPICS.SELECTION_HINT' | translate }}
-                  </p>
-                  <p>{{ 'ADMIN_SHARED_UI.TOPICS.CATALOG_HINT' | translate }}</p>
-                  <app-topic-hierarchy-form
-                    [form]="addForm.controls.topics"
-                    [availableTopics]="availableTopics"
-                    idPrefix="gr-topics"
-                  />
-                  <hr />
-                  @if (accessControlService.checkAdminPermission()) {
-                    <div class="row form-section-row">
-                      <div class="col-md-10 col-sm-12 col-12">
-                        <!--
-                  <expandable-box> instead of the AdminLTE `box box-primary collapsed-box`
-                  markup this used to be. That box collapsed through `data-widget="collapse"`,
-                  an AdminLTE JS hook that left the tree with the framework, so the `+`
-                  button did nothing and the catalog was permanently open. Its `.box-*`
-                  classes were unstyled here too, so the title rendered at Bootstrap's 28px
-                  <h3> — larger than the 20px dialog title above it.
-                
-                  `variant="nested"` is the shared component's subordinate look (15px/600
-                  title, no shadow): this panel manages the global topic catalog and is not
-                  part of the form around it. It starts collapsed, as `collapsed-box` meant.
-                
-                  The box body also carried an inline <style> hiding
-                  `#indicatorTopicsManagement`. No element in the tree has that id, so it
-                  never hid anything — dropped rather than carried over.
-                -->
-                        <expandable-box
-                          [title]="'ADMIN_SHARED_UI.TOPICS.TOPIC_CATALOG' | translate"
-                          variant="nested"
-                        >
-                          <app-admin-topics-management></app-admin-topics-management>
-                        </expandable-box>
-                      </div>
-                    </div>
-                  }
-                </fieldset>
-              }
 
-              <!-- Step 4: Zugriffsschutz und Eigentümerschaft (Security).
-             Switched via display (not @if) so the role grid's checked state
-             survives navigating between steps. -->
-              @if (envConfigService.enableKeycloakSecurity) {
-                <fieldset [formGroup]="addForm.controls.security">
-                  <h2 class="fs-title text-center">
-                    {{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}
-                  </h2>
-                  <h3 class="fs-subtitle text-center">
-                    {{ 'ADMIN_SHARED_UI.SECURITY.ASSIGN_RIGHTS_SUBTITLE' | translate }}
-                  </h3>
-                  <app-owner-organization-select mode="assign" formControlName="ownerOrganization">
-                    <app-form-error
-                      [control]="addForm.controls.security.controls.ownerOrganization"
-                    />
-                  </app-owner-organization-select>
-                  <hr />
-                  <div id="georesourceRoleForm">
-                    <label>{{ 'ADMIN_SHARED_UI.SECURITY.DATASET_PERMISSIONS' | translate }}</label>
-                    <div class="row form-section-row">
-                      <div class="col-md-3">
-                        <label>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label>
-                        <label class="switch">
-                          <input type="checkbox" formControlName="isPublic" />
-                          <span class="switchslider round"></span>
-                        </label>
-                        <div class="help-block">
-                          <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
-                        </div>
-                      </div>
-                      <div class="col-md-6 col-sm-6 col-12">
-                        <app-role-management-grid
-                          gridId="georesourceAddRoleManagementTable"
-                          [reducedColumns]="false"
-                        ></app-role-management-grid>
-                      </div>
-                      <div class="col-md-3">
-                        <div class="alert alert-info">
-                          {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
-                        </div>
-                        <br />
-                        <div class="alert alert-warning">
-                          {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_ROLES_MARKED' | translate }}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </fieldset>
-              }
-
-              <div [formGroup]="addForm.controls.data.controls.periodOfValidity" class="row">
-                <label class="col-md-6"
-                  >Gültig ab<km-date-picker formControlName="startDate" placeholder="YYYY-MM-DD"
-                /></label>
-                <label class="col-md-6"
-                  >Gültig bis<km-date-picker formControlName="endDate" placeholder="YYYY-MM-DD"
-                /></label>
-                <app-form-error [control]="addForm.controls.data.controls.periodOfValidity" />
-              </div>
+              <details class="optional-metadata metadata-tools"><summary>Metadaten importieren oder exportieren</summary>
+    <div class="dialog-toolbar">
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        (click)="onImportGeoresourceAddMetadata()"
+        [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_METADATA_TITLE' | translate"
+      >
+        <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+          'ADMIN_GEORESOURCES.COMMON.METADATA_IMPORT' | translate
+        }}
+      </button>
+      <input
+        #metadataImportFile
+        hidden
+        type="file"
+        accept=".json"
+        (change)="onMetadataFileSelected($event)"
+      />
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        (click)="onExportGeoresourceAddMetadata()"
+        [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_METADATA_TITLE' | translate"
+      >
+        <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+          'ADMIN_GEORESOURCES.COMMON.METADATA_EXPORT' | translate
+        }}
+      </button>
+    </div>
+              </details>
+            </div>
+            <div assistant-parent-actions>
+              <button type="button" (click)="cancel()">
+                {{ 'ADMIN_SHARED.CLOSE' | translate }}
+              </button>
+              <button type="button" (click)="onResetGeoresourceAddForm()">
+                {{ 'ADMIN_SHARED_UI.RESET' | translate }}
+              </button>
             </div>
           </app-import-workspace>
           <div [hidden]="!expertImport">
@@ -1213,7 +1236,7 @@
               </button>
             </div>
           </div>
-        </fieldset>
+        </div>
       }
     </div>
   </app-loading-overlay>
@@ -1226,7 +1249,7 @@
   a neutral outline rather than `btn-danger` — it discards input, it does not
   delete data — and the submit on the right.
 -->
-<div class="modal-footer">
+<div class="modal-footer" [hidden]="!expertImport">
   <button type="button" class="btn btn-outline-secondary me-auto" (click)="cancel()">
     {{ 'ADMIN_SHARED.CLOSE' | translate }}
   </button>

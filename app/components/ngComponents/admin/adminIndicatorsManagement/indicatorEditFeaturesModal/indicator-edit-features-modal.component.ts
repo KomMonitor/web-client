@@ -1,3 +1,4 @@
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
 import {
   ImportWorkspaceComponent,
@@ -169,6 +170,7 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
         };
       },
       label: `Indikatorwerte ${this.currentIndicatorDataset?.indicatorName ?? '(kein Ziel gewählt)'} / ${unit?.spatialUnitLevel ?? '(keine Raumebene)'} aktualisieren`,
+      reviewDetails: () => targetReviewDetails(this.assistantIndicatorBody(currentUnit()) ?? {}, this.accessControlService.accessControl ?? []),
       snapshot: () => ({
         id: this.currentIndicatorDataset?.indicatorId,
         body: this.assistantIndicatorBody(currentUnit()),

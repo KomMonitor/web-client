@@ -32,6 +32,7 @@ import {
   type PortableMappingCore,
 } from 'services/resource-import-service/portable-mapping.model';
 import { ImportAnalysisService } from 'services/import-analysis/import-analysis.service';
+import { assistantSourceParameters } from './import-assistant-draft';
 import { ImportAssistantSession } from 'services/import-analysis/import-assistant-session';
 import type {
   AnalysisFinding,
@@ -61,6 +62,11 @@ import { ogcSourceError } from 'services/import-analysis/source-profile.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportAssistantComponent implements DoCheck, OnDestroy {
+  @Output() reviewRequested = new EventEmitter<number>();
+  @Output() reviewStateChanged = new EventEmitter<void>();
+  get targetReview(): { label: string; value: string }[] {
+    return this.target.reviewDetails?.() ?? [{ label: 'Zugriff', value: 'Keine zusätzlichen Zielinformationen für diese Ansicht verfügbar' }];
+  }
   @Input({ required: true }) target!: AssistantTarget;
   @Input() workspaceMode = false;
   @Input() route: 'single' | 'batch' | 'aggregation' = 'single';
@@ -761,8 +767,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
           }
           this.applySuggestions(false);
           this.message = result.truncated
-            ? 'Analyse mit begrenztem Umfang. Bitte beachten Sie die Befunde.'
-            : 'Die Quelle wurde analysiert. Prüfen Sie Struktur und Zuordnung.';
+            ? 'Analyse begrenzt'
+            : 'Analyse abgeschlossen';
           this.cdr.markForCheck();
         },
         error: (error) => {
@@ -807,11 +813,14 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.stepChanged.emit(step);
     this.error = '';
     this.removeMap();
-    setTimeout(() => this.heading?.nativeElement.focus());
+    setTimeout(() => this.heading?.nativeElement.focus({ preventScroll: this.workspaceMode }));
+  }
+  get expertAvailable(): boolean {
+    return this.route === 'single' && !!this.target.readExpert && !!this.target.writeExpert;
   }
   toggleExpert(): void {
     if (
-      this.route !== 'single' ||
+      !this.expertAvailable ||
       !this.executionAllowed ||
       this.state.busy ||
       this.state.attempted ||
@@ -853,13 +862,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     return {
       converter: this.converter ?? null,
       schema: this.schema,
-      mimeType: this.state.analysis?.mimeType ?? this.format,
+      mimeType: !this.analysisStale && this.state.analysis ? this.state.analysis.mimeType : this.format,
       encoding: this.encoding,
       converterParameterValues: {
         ...this.converterParameters,
-        ...(this.crs ? { CRS: this.crs } : {}),
-        ...(this.sheet ? { Arbeitsblatt: this.sheet } : {}),
-        ...(this.separator ? { Trennzeichen: this.separator } : {}),
+        CRS: this.crs,
+        Arbeitsblatt: this.sheet,
+        Trennzeichen: this.separator,
       },
       datasourceType:
         this.sourceType ?? this.sourceTypes.find((item) => item.type === 'FILE') ?? null,
@@ -876,31 +885,34 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     };
   }
   private importDraft(draft: AssistantDraft): void {
+    const sourceParameters = assistantSourceParameters(draft.datasourceType?.type, draft.datasourceTypeFormValues);
+    const encoding = draft.encoding ?? this.encoding;
+    const sheet = draft.converterParameterValues['Arbeitsblatt'] ?? '';
+    const separator = draft.converterParameterValues['Trennzeichen'] ?? '';
     const sourceChanged =
       this.file !== (draft.selectedFile ?? undefined) ||
       this.format !== draft.mimeType ||
       (this.sourceType?.type ?? 'FILE') !== (draft.datasourceType?.type ?? 'FILE') ||
-      (draft.encoding || this.encoding) !== this.encoding ||
+      encoding !== this.encoding ||
       ((draft.datasourceType?.type ?? 'FILE') !== 'FILE' &&
-        JSON.stringify(this.sourceParameters) !== JSON.stringify(draft.datasourceTypeFormValues)) ||
-      (draft.converterParameterValues['Arbeitsblatt'] ?? this.sheet) !== this.sheet ||
-      (draft.converterParameterValues['Trennzeichen'] ?? this.separator) !== this.separator;
+        JSON.stringify(this.sourceParameters) !== JSON.stringify(sourceParameters)) ||
+      sheet !== this.sheet || separator !== this.separator;
     if (sourceChanged) {
       this.sourceChanged();
       this.step = 1;
       this.stepChanged.emit(1);
     }
     this.file = draft.selectedFile ?? undefined;
-    this.format = draft.mimeType || this.format;
+    this.format = draft.mimeType;
     this.sourceType = draft.datasourceType ?? undefined;
-    this.sourceParameters = { ...draft.datasourceTypeFormValues };
+    this.sourceParameters = sourceParameters;
     this.converter = draft.converter ?? undefined;
     this.schema = draft.schema;
-    this.encoding = draft.encoding || this.encoding;
+    this.encoding = encoding;
     this.converterParameters = { ...draft.converterParameterValues };
-    this.crs = draft.converterParameterValues['CRS'] ?? this.crs;
-    this.sheet = draft.converterParameterValues['Arbeitsblatt'] ?? this.sheet;
-    this.separator = draft.converterParameterValues['Trennzeichen'] ?? this.separator;
+    this.crs = draft.converterParameterValues['CRS'] ?? '';
+    this.sheet = sheet;
+    this.separator = separator;
     this.keyColumn = draft.idProperty;
     this.nameColumn = draft.nameProperty;
     this.validStartColumn = draft.validStartDate;
@@ -943,9 +955,9 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     if (!this.converter.mimeTypes.includes(mimeType))
       throw new Error('Der gewählte Konverter unterstützt das analysierte Dateiformat nicht.');
     const parameters = { ...this.converterParameters };
-    if (this.sheet) parameters['Arbeitsblatt'] = this.sheet;
-    if (this.separator) parameters['Trennzeichen'] = this.separator;
-    if (this.crs) parameters['CRS'] = this.crs;
+    parameters['Arbeitsblatt'] = this.sheet;
+    parameters['Trennzeichen'] = this.separator;
+    parameters['CRS'] = this.crs;
     for (const item of this.converter.parameters ?? []) {
       if (
         item.mandatory &&
@@ -1104,7 +1116,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
           this.step = 3;
           this.stepChanged.emit(3);
           this.cdr.markForCheck();
-          setTimeout(() => this.heading?.nativeElement.focus());
+          setTimeout(() => this.heading?.nativeElement.focus({ preventScroll: this.workspaceMode }));
         },
         error: (error) => {
           if (this.state.isCurrent(revision) && !this.destroyed) this.handleError(error);

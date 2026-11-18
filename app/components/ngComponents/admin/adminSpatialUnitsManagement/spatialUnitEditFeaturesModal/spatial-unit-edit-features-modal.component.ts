@@ -1,3 +1,5 @@
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
+import { AccessControlService } from 'services/access-control-service/access-control.service';
 import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
 import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
 import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
@@ -117,6 +119,10 @@ export class SpatialUnitEditFeaturesModalComponent implements OnInit {
         spatialUnitId: null,
       }),
       label: `Raumebene ${this.currentSpatialUnitDataset?.spatialUnitLevel ?? '(kein Ziel gewählt)'} aktualisieren`,
+      reviewDetails: () => [
+        ...targetReviewDetails(this.currentSpatialUnitDataset ?? {}, this.accessControlService.accessControl ?? [], this.buildPutBody_spatialUnits().periodOfValidity),
+        { label: 'Teilaktualisierung', value: this.buildPutBody_spatialUnits().isPartialUpdate ? 'Ja' : 'Nein' },
+      ],
       snapshot: () => ({
         id: this.currentSpatialUnitDataset?.spatialUnitId,
         body: this.buildPutBody_spatialUnits(),
@@ -153,6 +159,7 @@ export class SpatialUnitEditFeaturesModalComponent implements OnInit {
     });
   }
   activeModal = inject(NgbActiveModal);
+  private readonly accessControlService = inject(AccessControlService);
   private cacheHelperService = inject(CacheHelperServiceService);
   private indicatorValueService = inject(IndicatorValueService);
   private spatialUnitStore = inject(SpatialUnitMetadataStoreService);

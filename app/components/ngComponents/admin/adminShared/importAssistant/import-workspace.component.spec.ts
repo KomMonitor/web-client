@@ -58,6 +58,55 @@ describe('Import workspace with real separate editor sessions', () => {
   let executeB: jest.Mock;
   let api: { analyse: jest.Mock; remove: jest.Mock };
   let metadataRevision: number;
+  it('does not label a new empty source as expired', () => {
+    workspace.selectRoute('single');
+    add('a');
+    expect(workspace.status(workspace.jobs[0])).toBe('Quelle noch offen');
+  });
+  it.each(['single', 'aggregation'] as const)('explicitly replaces the %s draft target and its source session', async route => {
+    workspace.selectRoute(route);
+    add('a');
+    const previous = await analyse('a', 'old-target.csv');
+    previous.state.preview = preview;
+    workspace.go(0);
+    fixture.detectChanges();
+    const oldTarget = workspace.jobs[0].target;
+    add('b');
+    expect(workspace.jobs.map(job => job.choice.id)).toEqual(['b']);
+    expect(workspace.jobs[0].target).not.toBe(oldTarget);
+    expect(workspace.editor).not.toBe(previous);
+    expect(workspace.editor!.state.analysis).toBeUndefined();
+    expect(workspace.editor!.state.preview).toBeUndefined();
+    expect(workspace.editor!.file).toBeUndefined();
+    expect(workspace.activeId).toBe('b');
+  });
+  it('keeps an attempted single import and its result when replacement is requested', () => {
+    workspace.selectRoute('single');add('a');
+    workspace.editor!.state.attempted = true;
+    workspace.editor!.state.outcome = 'unknown';
+    workspace.previewId = 'b';
+    workspace.add();
+    expect(workspace.jobs.map(job => job.choice.id)).toEqual(['a']);
+    expect(workspace.editor!.state.outcome).toBe('unknown');
+    expect(workspace.targetChangeLocked).toBe(true);
+  });
+  it('keeps analysed columns and source notices in the overview only', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    const editor = await analyse('a', 'overview.csv');
+    workspace.go(2);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('main .column-reference')).toBeNull();
+    expect(element.querySelector('aside .source-columns')?.textContent).toContain('id');
+    expect(element.querySelector('aside')?.textContent).toContain('overview.csv');
+    expect(element.querySelector('main .assistant-message')).toBeNull();
+    expect(workspace.status(workspace.jobs[0])).toBe(editor.message);
+    editor.optionChanged();
+    fixture.detectChanges();
+    expect(workspace.status(workspace.jobs[0])).toBe('Analyse nicht mehr aktuell');
+    expect(element.querySelector('aside .source-columns')).toBeNull();
+  });
   beforeEach(async () => {
     metadataRevision = 0;
     executeA = jest.fn().mockResolvedValue({ errors: [], importedFeatures: ['a'] });
@@ -377,7 +426,7 @@ describe('Import workspace with real separate editor sessions', () => {
     expect(workspace.jobs).toHaveLength(2);
     expect(workspace.status(workspace.jobs[0])).toBe('Ziel nicht mehr verfügbar');
   });
-  it('retains exactly one geometry target and forwards its single completion', async () => {
+  it('replaces the single geometry draft target and forwards exactly one completion', async () => {
     workspace.selectRoute('single');
     fixture.componentRef.setInput('target', {
       resourceType: 'spatialUnit',
@@ -391,12 +440,11 @@ describe('Import workspace with real separate editor sessions', () => {
     add('b');
     expect(workspace.jobs).toHaveLength(1);
     expect(workspace.editors.length).toBe(1);
-    expect(workspace.activeId).toBe('a');
-    expect(workspace.jobs[0].choice.id).toBe('a');
-    expect(workspace.message).toContain('genau ein Ziel');
+    expect(workspace.activeId).toBe('b');
+    expect(workspace.jobs[0].choice.id).toBe('b');
     const completed = jest.fn();
     workspace.completed.subscribe(completed);
-    await complete('a');
+    await complete('b');
     expect(completed).toHaveBeenCalledTimes(1);
   });
   it('shows four real sample rows aligned with recognized columns and removes them after a source change', async () => {
@@ -408,7 +456,7 @@ describe('Import workspace with real separate editor sessions', () => {
     add('a');
     const editor = await analyse('a', 'samples.csv');
     const columns = [
-      ...fixture.nativeElement.querySelectorAll('.analysis-columns article'),
+      ...fixture.nativeElement.querySelectorAll('aside .source-column'),
     ] as HTMLElement[];
     expect(columns.map((column) => column.querySelector('strong')?.textContent?.trim())).toEqual([
       'id',
@@ -428,7 +476,7 @@ describe('Import workspace with real separate editor sessions', () => {
     ]);
     editor.optionChanged();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.analysis-columns')).toBeNull();
+    expect(fixture.nativeElement.querySelector('aside .source-columns')).toBeNull();
     editor.sourceChanged();
     fixture.detectChanges();
     expect(editor.sourceSamples).toEqual([]);

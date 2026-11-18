@@ -132,6 +132,48 @@ describe('IndicatorEditFeaturesModalComponent', () => {
     getImportedFeaturesFromImporterResponse: jest.Mock;
   };
 
+  it('reviews exactly the effective per-unit import rights and current public setting', () => {
+    const access = TestBed.inject(AccessControlService);
+    access.accessControl = [
+      { organizationalUnitId: 'owner', name: 'Owner organisation', permissions: [
+        { permissionId: 'owner-view', permissionLevel: 'viewer' },
+        { permissionId: 'owner-edit', permissionLevel: 'editor' },
+      ] },
+      { organizationalUnitId: 'unit-org', name: 'Raumebenenorganisation', permissions: [
+        { permissionId: 'unit-one', permissionLevel: 'viewer' },
+        { permissionId: 'unit-two', permissionLevel: 'editor' },
+      ] },
+      { organizationalUnitId: 'indicator-org', name: 'Indikatororganisation', permissions: [
+        { permissionId: 'indicator-only', permissionLevel: 'viewer' },
+      ] },
+    ] as any;
+    component.currentIndicatorDataset = { indicatorId: 'indicator', ownerId: 'owner',
+      permissions: ['indicator-only'], applicableSpatialUnits: [
+        { spatialUnitId: 'su-1', permissions: ['unit-one'] },
+        { spatialUnitId: 'su-2', permissions: ['unit-two', 'owner-edit'] },
+      ] } as any;
+    importerHelper.buildPutBody_indicators.mockImplementation(
+      KommonitorImporterHelperService.prototype.buildPutBody_indicators
+    );
+    component.isPublic = true;
+    for (const [index, expectedUnit, expectedName] of [
+      [0, 'unit-one', 'Raumebenenorganisation / Lesen'],
+      [1, 'unit-two', 'Raumebenenorganisation / Editieren'],
+    ] as const) {
+      const target = component.assistantChoices[index].createTarget();
+      const body = (target.snapshot() as any).body;
+      expect(body.permissions).toEqual(expect.arrayContaining([expectedUnit, 'owner-view', 'owner-edit']));
+      expect(body.permissions).not.toContain('indicator-only');
+      const rows = target.reviewDetails!();
+      expect(rows.find(row => row.label.includes('Lesefreigabe'))?.value).toBe('Ja');
+      expect(rows.find(row => row.label === 'Zugeordnete Rechte')?.value.split(', ').sort()).toEqual(
+        [expectedName, 'Owner organisation / Lesen', 'Owner organisation / Editieren'].sort()
+      );
+      expect(JSON.stringify(rows)).not.toContain('Indikatororganisation');
+      expect(new Set(body.permissions).size).toBe(3);
+    }
+  });
+
   beforeEach(() => {
     resourceImport = {
       buildConverterDefinition: jest.fn().mockReturnValue({ name: 'CSV', parameters: [] }),

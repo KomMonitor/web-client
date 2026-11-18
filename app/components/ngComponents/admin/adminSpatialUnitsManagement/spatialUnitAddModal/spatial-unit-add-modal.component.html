@@ -96,6 +96,20 @@
       every other admin dialog, and puts the pair next to the form it acts on
       instead of beside the dialog's confirm/cancel controls.
     -->
+
+
+    <!-- Step 3/4: Räumlicher Datensatz -->
+    <!-- Switched via `display` rather than `@if` so the importer form keeps its
+         state, including the attribute mappings added so far, while the user
+         moves back through the earlier steps. -->
+    <div>
+      <app-import-workspace
+        [target]="assistantTarget"
+        (expertChanged)="expertImport = $event"
+        (completed)="onAssistantCompleted($event)"
+      >
+        <div assistant-target-settings>
+          <details class="metadata-tools"><summary>Metadaten importieren oder exportieren</summary>
     <div class="dialog-toolbar">
       <button
         type="button"
@@ -125,18 +139,7 @@
         }}
       </button>
     </div>
-
-    <!-- Step 3/4: Räumlicher Datensatz -->
-    <!-- Switched via `display` rather than `@if` so the importer form keeps its
-         state, including the attribute mappings added so far, while the user
-         moves back through the earlier steps. -->
-    <fieldset>
-      <app-import-workspace
-        [target]="assistantTarget"
-        (expertChanged)="expertImport = $event"
-        (completed)="onAssistantCompleted($event)"
-      >
-        <div assistant-target-settings>
+          </details>
           @if (true) {
             <app-spatial-unit-metadata-step
               [group]="addForm.controls.metadata"
@@ -232,6 +235,12 @@
             /></label>
             <app-form-error [control]="addForm.controls.data.controls.periodOfValidity" />
           </div>
+        </div>
+        <div assistant-parent-actions>
+          <button type="button" (click)="cancel()">{{ 'ADMIN_SHARED.CLOSE' | translate }}</button>
+          <button type="button" (click)="resetForm()">
+            {{ 'ADMIN_SHARED_UI.RESET' | translate }}
+          </button>
         </div>
       </app-import-workspace>
       <div [hidden]="!expertImport">
@@ -865,7 +874,7 @@
           </button>
         </div>
       </div>
-    </fieldset>
+    </div>
   </app-loading-overlay>
 </div>
 
@@ -875,7 +884,7 @@
   primary and lost btn-danger — it only discards pending input, yet as the
   rightmost red button it outranked "register" beside it.
 -->
-<div class="modal-footer">
+<div class="modal-footer" [hidden]="!expertImport">
   <button type="button" class="btn btn-outline-secondary me-auto" (click)="cancel()">
     {{ 'ADMIN_SHARED.CANCEL' | translate }}
   </button>

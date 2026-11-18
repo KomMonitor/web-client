@@ -1,4 +1,9 @@
 <div class="modal-header import-dialog-header">
+  <button type="button" class="import-back" [hidden]="!stepper.isActive('data')"
+    aria-label="Zur Bestandsübersicht" (click)="stepper.goToKey('overview')">
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Zur Bestandsübersicht</span>
+  </button>
   <h4
     class="modal-title"
     [innerHTML]="
@@ -67,14 +72,6 @@
     }
 
     <div id="spatialUnitEditFeaturesForm">
-      <button
-        type="button"
-        class="import-back"
-        [hidden]="!stepper.isActive('data')"
-        (click)="stepper.goToKey('overview')"
-      >
-        Zur Bestandsübersicht
-      </button>
       <app-stepper
         [hidden]="stepper.isActive('data') && !expertImport"
         [steps]="stepper.steps"
@@ -207,7 +204,7 @@
       <!-- Switched via `display` rather than `@if` so the importer form keeps
              its state, including the attribute mappings added so far, while the
              user looks at the feature table on step 1. -->
-      <fieldset
+      <div
         [style.display]="stepper.isActive('data') ? 'block' : 'none'"
         [formGroup]="importerForm"
       >
@@ -233,6 +230,14 @@
               Ohne Teilaktualisierung können ausgelassene Bestandsobjekte gemäß bestehender
               Importsemantik abgeschlossen werden.
             </p>
+          </div>
+          <div assistant-parent-actions>
+            <button type="button" (click)="closeModal()">
+              {{ 'ADMIN_SHARED.CLOSE' | translate }}
+            </button>
+            <button type="button" (click)="resetForm()">
+              {{ 'ADMIN_SHARED_UI.RESET' | translate }}
+            </button>
           </div>
         </app-import-workspace>
         <div [hidden]="!expertImport">
@@ -911,7 +916,7 @@
             </button>
           </div>
         </div>
-      </fieldset>
+      </div>
     </div>
   </app-loading-overlay>
 </div>
@@ -923,7 +928,7 @@
   as "delete all spatial units" one step up, and to the right of the action it
   qualifies.
 -->
-<div class="modal-footer">
+<div class="modal-footer" [hidden]="!expertImport && stepper.isActive('data')">
   <button type="button" class="btn btn-outline-secondary me-auto" (click)="closeModal()">
     {{ 'ADMIN_SHARED.CANCEL' | translate }}
   </button>

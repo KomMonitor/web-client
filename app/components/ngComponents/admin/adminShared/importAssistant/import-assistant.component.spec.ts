@@ -172,6 +172,15 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     http.expectOne('/importer/analysis').flush(structuredClone(result));
     fixture.detectChanges();
   }
+  it('uses the explicit parent presentation for create and update without reading snapshot shapes', () => {
+    for (const snapshot of [{ ownerId: 'raw-id' }, { body: { ownerId: 'raw-id' } }]) {
+      target.snapshot = () => snapshot;
+      target.reviewDetails = () => [{ label: 'Eigentümer', value: 'Stadtplanung' }];
+      expect(component.targetReview).toEqual([{ label: 'Eigentümer', value: 'Stadtplanung' }]);
+    }
+    delete target.reviewDetails;
+    expect(JSON.stringify(component.targetReview)).not.toContain('raw-id');
+  });
   function createPreview(result = preview) {
     component.preview();
     const request = http.expectOne('/importer/analysis/analysis-1/preview');
@@ -590,6 +599,9 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     http.expectNone((request) => request.method === 'DELETE');
   });
   it('renders the three steps and retains the expert fallback', () => {
+    let draft: AssistantDraft;
+    target.writeExpert = value => { draft = value; };
+    target.readExpert = () => draft;
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Analysieren');
     expect(text).toContain('Zuordnen');
@@ -598,6 +610,44 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     expect(component.expert).toBe(true);
     component.toggleExpert();
     expect(component.expert).toBe(false);
+  });
+  it('hides unavailable expert routes while retaining a disabled button for temporary busy state', () => {
+    const expertButton = () => [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.includes('Expertenmodus')) as HTMLButtonElement | undefined;
+    expect(expertButton()).toBeUndefined();
+    component.toggleExpert();
+    expect(component.expert).toBe(false);
+    let draft: AssistantDraft;
+    target.writeExpert = value => { draft = value; };
+    target.readExpert = () => draft;
+    for (const route of ['batch', 'aggregation'] as const) {
+      fixture.componentRef.setInput('route', route);
+      fixture.detectChanges();
+      expect(component.expertAvailable).toBe(false);
+      expect(expertButton()).toBeUndefined();
+      component.toggleExpert();
+      expect(component.expert).toBe(false);
+    }
+    delete target.readExpert;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(expertButton()).toBeUndefined();
+  });
+  it('keeps an available expert button disabled during a pending analysis', async () => {
+    let draft: AssistantDraft;
+    target.writeExpert = value => { draft = value; };
+    target.readExpert = () => draft;
+    fixture.componentRef.setInput('target', { ...target });
+    fixture.detectChanges();
+    component.selectFile({ target: { files: [new File(['id;name'], 'pending.csv')] } } as unknown as Event);
+    await component.analyse();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.assistant-toolbar button') as HTMLButtonElement;
+    expect(component.expertAvailable).toBe(true);
+    expect(component.state.busy).toBe(true);
+    expect(button.disabled).toBe(true);
+    http.expectOne('/importer/analysis').flush(structuredClone(analysis));
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
   });
   it('automatically analyses an accepted file and preserves it after an invalid drop', async () => {
     component.selectFile({
@@ -1065,6 +1115,30 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     expect(component.nameColumn).toBe('ID');
     expect(component.state.dryRun).toBeUndefined();
     expect(component.state.analysis?.analysisId).toBe('analysis-1');
+  });
+  it('does not export an obsolete analysed MIME type after an assistant format edit', async () => {
+    await analyseSource();
+    component.format = 'application/geo+json';
+    component.optionChanged();
+    let draft: any;
+    target.writeExpert = value => { draft = value; };
+    target.readExpert = () => draft;
+    component.toggleExpert();
+    expect(draft.mimeType).toBe('application/geo+json');
+  });
+  it('clears obsolete interpretation parameters after an expert converter change', () => {
+    component.converter = shape;
+    component.crs = 'EPSG:4326';
+    component.sheet = 'old-sheet';
+    component.separator = ';';
+    let draft: any;
+    target.writeExpert = value => { draft = value; };
+    target.readExpert = () => ({ ...draft, converter: geojson, converterParameterValues: {} });
+    component.toggleExpert();
+    component.toggleExpert();
+    expect(component.crs).toBe('');
+    expect(component.sheet).toBe('');
+    expect(component.separator).toBe('');
   });
   it('expands real grouped indicator time values without losing their provenance', async () => {
     fixture.componentRef.setInput('target', { ...target, resourceType: 'indicator' });

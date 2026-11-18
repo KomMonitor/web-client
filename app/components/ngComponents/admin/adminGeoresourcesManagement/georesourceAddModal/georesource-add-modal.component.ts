@@ -1,3 +1,4 @@
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { BoundedPickerPanelDirective } from 'components/ngComponents/customElements/bounded-picker-panel.directive';
 import { HttpClient } from '@angular/common/http';
 import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
@@ -150,6 +151,7 @@ export class GeoresourceAddModalComponent implements OnInit {
       }),
       label: `Georessource ${this.addForm.controls.metadata.controls.datasetName.value || '(noch ohne Namen)'} anlegen`,
       snapshot: () => this.buildPostBody_georesources(),
+      reviewDetails: () => targetReviewDetails(this.buildPostBody_georesources(), this.accessControlService.accessControl ?? [], this.periodOfValidityGroup.getRawValue()),
       readExpert: () => ({
         ...importerFormToConfig(this.importerForm),
         selectedFile: this.selectedDataSourceFile,

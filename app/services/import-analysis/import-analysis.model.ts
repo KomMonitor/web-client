@@ -143,6 +143,8 @@ export interface AssistantTarget {
   operation?: 'create' | 'update';
   label: string;
   snapshot: () => unknown;
+  /** Optional parent-owned, human-readable metadata for the final review. */
+  reviewDetails?: () => { label: string; value: string }[];
   analysisTarget?: () => AnalysisTarget;
   prepareBatchTarget?: () => AssistantBatchTarget;
   refreshBatchTarget?: () => Promise<AssistantBatchTarget>;

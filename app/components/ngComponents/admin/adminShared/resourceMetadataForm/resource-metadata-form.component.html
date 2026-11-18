@@ -1,4 +1,5 @@
 <ng-container [formGroup]="form">
+  <div [class.compact-metadata]="compactOptionalFields">
   <div class="row vertical-align">
     <div class="col-md-3 col-sm-6 col-12">
       <div class="form-group">
@@ -14,19 +15,9 @@
         <app-form-error [control]="form.controls.description" />
       </div>
     </div>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.DATABASIS' | translate }}</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="databasis"
-          name="databasis"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.DATABASIS_PLACEHOLDER' | translate"
-        ></textarea>
-        <div class="help-block with-errors"></div>
-      </div>
-    </div>
+    @if (!compactOptionalFields) {
+      <ng-container *ngTemplateOutlet="databasisField"></ng-container>
+    }
     <div class="col-md-3 col-sm-6 col-12">
       <div class="form-group">
         <label class="form-label">{{ 'ADMIN_SHARED.DATASOURCE' | translate }}*</label>
@@ -89,6 +80,39 @@
         <app-form-error [control]="form.controls.lastUpdate" />
       </div>
     </div>
+    @if (!compactOptionalFields) {
+      <ng-container *ngTemplateOutlet="literatureField"></ng-container>
+    }
+    @if (!compactOptionalFields) {
+      <ng-container *ngTemplateOutlet="noteField"></ng-container>
+    }
+  </div>
+  @if (compactOptionalFields) {
+    <details class="optional-metadata">
+      <summary>Weitere Metadaten (optional)</summary>
+      <div class="row">
+        <ng-container *ngTemplateOutlet="databasisField"></ng-container>
+        <ng-container *ngTemplateOutlet="literatureField"></ng-container>
+        <ng-container *ngTemplateOutlet="noteField"></ng-container>
+      </div>
+    </details>
+  }
+  <ng-template #databasisField>
+    <div class="col-md-3 col-sm-6 col-12">
+      <div class="form-group">
+        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.DATABASIS' | translate }}</label>
+        <textarea
+          rows="3"
+          class="form-control"
+          formControlName="databasis"
+          name="databasis"
+          [placeholder]="'ADMIN_SHARED_UI.FORM.DATABASIS_PLACEHOLDER' | translate"
+        ></textarea>
+        <div class="help-block with-errors"></div>
+      </div>
+    </div>
+  </ng-template>
+  <ng-template #literatureField>
     <div class="col-md-3 col-sm-6 col-12">
       <div class="form-group">
         <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.LITERATURE' | translate }}</label>
@@ -102,6 +126,8 @@
         <div class="help-block with-errors"></div>
       </div>
     </div>
+  </ng-template>
+  <ng-template #noteField>
     <div class="col-md-3 col-sm-6 col-12">
       <div class="form-group">
         <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.NOTE' | translate }}</label>
@@ -115,5 +141,6 @@
         <div class="help-block with-errors"></div>
       </div>
     </div>
+  </ng-template>
   </div>
 </ng-container>

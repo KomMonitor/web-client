@@ -25,15 +25,18 @@
                     : 'Datei auswählen'
                   : sourceType.type === 'OGCAPI_FEATURES'
                     ? 'OGC API Features angeben'
-                    : 'API angeben'
+                    : converter?.type === 'wfs'
+                      ? 'WFS-Quelle und Analyse prüfen'
+                      : 'API angeben'
                 : step === 2
                   ? isIndicator
-                    ? 'Spalten zuordnen'
+                    ? 'Indikatorwerte zuordnen'
                     : 'Objekte zuordnen'
                   : 'Prüfen und abschließen'
               : 'Datenimport'
       }}
     </h2>
+    @if (expertAvailable) {
     <button
       type="button"
       class="btn btn-outline-secondary"
@@ -42,6 +45,7 @@
     >
       {{ expert ? 'Zum Assistenten' : 'Expertenmodus' }}
     </button>
+    }
   </div>
   @if (workspaceMode && !expert) {
     <p class="step-intro">
@@ -80,7 +84,7 @@
   @if (error) {
     <div class="alert alert-danger" role="alert">{{ error }}</div>
   }
-  @if (message && !state.outcome) {
+  @if (message && !state.outcome && (!workspaceMode || expert)) {
     <p class="assistant-message" role="status">{{ message }}</p>
   }
   @if (!executionAllowed) {
@@ -107,7 +111,7 @@
   @for (catalogError of importer.catalogErrors || []; track catalogError) {
     <p class="alert alert-warning" role="status">{{ catalogError }}</p>
   }
-  @if (state.busy) {
+  @if (state.busy && (!workspaceMode || expert)) {
     <p role="status">
       {{
         state.attempted
@@ -118,53 +122,10 @@
   }
 
   @if (!expert) {
-    <details class="assistant-help">
-      <summary>Hilfe zum Import</summary>
-      <p>
-        Analysieren liest die gewählte Quelle. Zuordnen legt die Interpretation fest. Prüfen zeigt
-        echte Konverterwerte und Befunde. Der Probelauf prüft den bestehenden Importweg, schreibt
-        keine Fachdaten und bestätigt keine vollständigen Schreibrechte. Erst Ihre anschließende
-        Bestätigung startet den Import.
-      </p>
-      <p>
-        Warnungen und Entscheidungen erfordern eine bewusste Prüfung. Eine begrenzte Vorschau
-        beweist keine vollständige Datenqualität. Fehlende Sollbezüge bleiben nicht prüfbar.
-        Quelldaten werden hier nicht repariert.
-      </p>
-      <p>
-        Der Expertenmodus enthält das bisherige Importformular. Quelle und Zuordnung werden beim
-        Umschalten übernommen. Nach dem Wechsel ist eine neue Prüfung erforderlich.
-      </p>
-    </details>
+
 
     <div [hidden]="step !== 1 || state.attempted" class="source-analysis-panel">
       <h3 [hidden]="workspaceMode">Quelle analysieren</h3>
-      <section class="mapping-reuse">
-        <h3>Mapping wiederverwenden</h3>
-        <p>
-          Eine Mappingdatei enthält Quelle und Feldzuordnung. Zielmetadaten, Rechte und Prüfstatus
-          bleiben je Auftrag getrennt. Nach dem Laden erneut analysieren und zuordnen. Eine
-          Dateiquelle wählen Sie erneut aus.
-        </p>
-        <div class="assistant-toolbar">
-          <label class="mapping-file-input"
-            >Mappingdatei laden<input
-              #mappingFile
-              type="file"
-              accept=".json"
-              (change)="loadMapping($event)"
-              [disabled]="state.busy || state.attempted"
-          /></label>
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            (click)="mappingFile.click()"
-            [disabled]="state.busy || state.attempted"
-          >
-            Mappingdatei laden
-          </button>
-        </div>
-      </section>
       @for (blocker of mappingBlockers; track blocker) {
         <p role="alert">
           Nicht ausführbares Mappingfeld {{ blocker }}. Das Original bleibt beim Speichern erhalten.
@@ -196,7 +157,13 @@
             (drop)="dropFile($event)"
           >
             <label
-              >{{ file ? 'Gewählte Datei' : 'Quelldatei auswählen oder hier ablegen' }}
+              >{{
+                file
+                  ? workspaceMode
+                    ? 'Quelldatei'
+                    : 'Gewählte Datei'
+                  : 'Quelldatei auswählen oder hier ablegen'
+              }}
               @if (file) {
                 <strong class="picked-file">{{ file.name }}</strong>
               }
@@ -447,9 +414,9 @@
           </p>
         }
         @if (step === 1) {
-          <ng-container *ngTemplateOutlet="columnBand"></ng-container>
+          <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
         }
-        <p>
+        <p [hidden]="workspaceMode">
           {{ analysis.truncated ? 'Begrenzte Analyse' : 'Analysierte Struktur' }}. Geometrietypen
           {{ analysis.geometryTypes.join(', ') || 'Keine ermittelt' }}.
         </p>
@@ -463,6 +430,52 @@
           Weiter zur Zuordnung
         </button>
       }
+    <details class="assistant-help">
+      <summary>Hilfe zum Import</summary>
+      <p>
+        Analysieren liest die gewählte Quelle. Zuordnen legt die Interpretation fest. Prüfen zeigt
+        echte Konverterwerte und Befunde. Der Probelauf prüft den bestehenden Importweg, schreibt
+        keine Fachdaten und bestätigt keine vollständigen Schreibrechte. Erst Ihre anschließende
+        Bestätigung startet den Import.
+      </p>
+      <p>
+        Warnungen und Entscheidungen erfordern eine bewusste Prüfung. Eine begrenzte Vorschau
+        beweist keine vollständige Datenqualität. Fehlende Sollbezüge bleiben nicht prüfbar.
+        Quelldaten werden hier nicht repariert.
+      </p>
+      @if (expertAvailable) {
+      <p>
+        Der Expertenmodus enthält das bisherige Importformular. Quelle und Zuordnung werden beim
+        Umschalten übernommen. Nach dem Wechsel ist eine neue Prüfung erforderlich.
+      </p>
+      }
+    </details>
+      <details class="mapping-reuse">
+        <summary>Vorhandene Mappingdatei verwenden</summary>
+        <p>
+          Eine Mappingdatei enthält Quelle und Feldzuordnung. Zielmetadaten, Rechte und Prüfstatus
+          bleiben je Auftrag getrennt. Nach dem Laden erneut analysieren und zuordnen. Eine
+          Dateiquelle wählen Sie erneut aus.
+        </p>
+        <div class="assistant-toolbar">
+          <label class="mapping-file-input"
+            >Mappingdatei laden<input
+              #mappingFile
+              type="file"
+              accept=".json"
+              (change)="loadMapping($event)"
+              [disabled]="state.busy || state.attempted"
+          /></label>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="mappingFile.click()"
+            [disabled]="state.busy || state.attempted"
+          >
+            Mappingdatei laden
+          </button>
+        </div>
+      </details>
     </div>
 
     <div [hidden]="workspaceMode || step < 2 || state.attempted" class="assistant-target-settings">
@@ -496,7 +509,7 @@
           <p>Prüfen Sie die Zuordnung. Mit Weiter übernehmen Sie Ihre Angaben für die Prüfung.</p>
         }
         @if (step === 2) {
-          <ng-container *ngTemplateOutlet="columnBand"></ng-container>
+          <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
         }
         @if (isIndicator) {
           <p>
@@ -527,7 +540,7 @@
               : 'ID und Name identifizieren Ihre Objekte. Die Geometrie wird durch den räumlichen Konverter übernommen. Der Zeitraum des Ziels steht in Schritt 2.'
           }}
         </p>
-        <div class="assistant-fields basis-fields">
+        <div class="assistant-fields basis-fields mapping-rows">
           <label
             >Fachlicher Konverter
             <select
@@ -573,7 +586,7 @@
             }
           }
           <label
-            >Gebietsschlüssel<select
+            >{{ isIndicator ? 'Gebietsschlüssel' : 'ID' }}<select
               class="form-select"
               [(ngModel)]="keyColumn"
               [ngModelOptions]="{ standalone: true }"
@@ -765,7 +778,8 @@
             /></label>
           </div>
         </details>
-        <section class="selected-attributes">
+        <details class="selected-attributes">
+          <summary>{{ isIndicator ? 'Zusätzliche Quellinformation (optional)' : 'Zusatzattribute zuordnen (optional)' }}</summary>
           <h3>{{ isIndicator ? 'Zusätzliche Quellinformation' : 'Gewählte Zusatzattribute' }}</h3>
           @if (isIndicator) {
             <p>Die Zuordnung bleibt Quellinformation in Analyse und Bericht.</p>
@@ -817,7 +831,7 @@
           <button type="button" class="btn btn-outline-secondary" (click)="addAttribute()">
             Attribut ergänzen
           </button>
-        </section>
+        </details>
         <div class="mapping-save">
           <button type="button" class="btn btn-outline-secondary" (click)="saveMapping()">
             Mappingdatei speichern
@@ -834,7 +848,7 @@
           [hidden]="aggregationView !== 'targets'"
         >
           @if (step === 2 && aggregationView === 'targets') {
-            <ng-container *ngTemplateOutlet="columnBand"></ng-container>
+            <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
           }
           <h3>Zusätzliche Ziele berechnen</h3>
           <p>Wählen Sie je Ziel die Schlüsselspalte und eine Berechnung.</p>
@@ -924,30 +938,93 @@
 
     <div [hidden]="step !== 3">
       <h3 [hidden]="workspaceMode">Prüfbericht und Vorschau</h3>
-      <section class="review-summary-card">
-        <h3>{{ target.label }}</h3>
-        <dl>
-          <dt>Ziel</dt>
-          <dd>{{ target.label }}</dd>
-          <dt>Quelle</dt>
-          <dd>{{ file?.name || sourceType?.type || 'Dateiquelle' }}</dd>
-          <dt>Zuordnung</dt>
-          <dd>
-            {{ keyColumn || 'Noch offen' }} / {{ isIndicator ? valueColumn : nameColumn }}
-            @if (isIndicator) {
-              / {{ timeColumn || timestamp }}
-            }
-          </dd>
+      <section class="review-summary-card" aria-label="Importangaben prüfen">
+        <dl class="review-list">
+          <div><dt>Ziel</dt><dd>{{ target.label }}</dd><button type="button" class="btn btn-link" (click)="reviewRequested.emit(0)" [disabled]="state.busy || state.attempted">Ändern</button></div>
+          <div><dt>Quelle</dt><dd>{{ file?.name || sourceType?.type || 'Dateiquelle' }} / {{ format }}</dd><button type="button" class="btn btn-link" (click)="go(1)" [disabled]="state.busy || state.attempted">Ändern</button></div>
+          <div><dt>Zuordnung</dt><dd>{{ isIndicator ? 'Gebietsschlüssel' : 'ID' }} aus {{ keyColumn || 'Noch offen' }}, {{ isIndicator ? 'Wert' : 'Name' }} aus {{ isIndicator ? valueColumn : nameColumn }}@if (isIndicator) { / {{ timeColumn || timestamp }} }</dd><button type="button" class="btn btn-link" (click)="go(2)" [disabled]="state.busy || state.attempted">Ändern</button></div>
+          @for (row of targetReview; track row.label) {
+            <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd><button type="button" class="btn btn-link" (click)="reviewRequested.emit(0)" [disabled]="state.busy || state.attempted">Ansehen</button></div>
+          }
         </dl>
-        <p>
-          {{
-            state.outcome
-              ? 'Die folgenden Konverterwerte und Befunde gehören zum gemeldeten Importergebnis. Prüfen Sie das Ergebnis und die Hinweise vor einem weiteren Import.'
-              : 'Die folgenden Konverterwerte und Befunde gehören zu dieser Zuordnung. Ein Probelauf schreibt keine Fachdaten. Erst Ihre ausdrückliche Bestätigung startet den Import.'
-          }}
-        </p>
+        <p>{{ state.outcome ? 'Die Befunde gehören zum gemeldeten Importergebnis. Prüfen Sie den Zielbestand vor einem weiteren Import.' : 'Prüfen Sie Ziel, Quelle und Zuordnung sowie die folgenden Befunde. Ein Probelauf schreibt keine Fachdaten. Erst Ihre ausdrückliche Bestätigung startet den Import.' }}</p>
       </section>
       @if (state.preview; as preview) {
+        @if (!state.attempted) {
+          <div class="assistant-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="go(2)">
+              Zuordnung ändern</button
+            ><button
+              type="button"
+              class="btn btn-primary"
+              (click)="dryRun()"
+              [disabled]="!executionAllowed || !catalogReady || state.busy"
+            >
+              Probelauf ausführen
+            </button>
+          </div>
+          @if (state.dryRun; as dryrun) {
+            @if (route === 'aggregation') {
+              <p>
+                Probelauf, berechnet und nicht gespeichert.
+                {{ dryrun.importedFeatures?.length ?? 0 }} Ausgangsgebiete gemeldet. Dies belegt
+                keine vollständigen Schreibrechte.
+              </p>
+              @for (aggregate of dryrun.importedAggregations; track $index) {
+                <p>
+                  {{ aggregate.spatialUnit }} /
+                  {{ aggregate.importedFeatures?.length ?? 0 }} berechnete Zielgebiete.
+                </p>
+              }
+            }
+            @if (dryrun.warnings?.length) {
+              <div class="alert alert-warning">
+                <p>Hinweise aus dem Probelauf</p>
+                <ul>
+                  @for (item of dryrun.warnings; track $index) {
+                    <li>{{ display(item) }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (dryrun.errors?.length) {
+              <div class="alert alert-danger" role="alert">
+                <p>Der Probelauf enthält Fehler.</p>
+                <ul>
+                  @for (item of dryrun.errors; track $index) {
+                    <li>{{ display(item) }}</li>
+                  }
+                </ul>
+              </div>
+            } @else {
+              <div class="assistant-confirm">
+                <p>
+                  Importziel {{ target.label }}. Die aktuelle Zuordnung, Zielangaben und angezeigten
+                  Befunde werden verwendet.
+                </p>
+                <label class="check-line"
+                  ><input
+                    type="checkbox"
+                    [(ngModel)]="state.confirmed"
+                    (ngModelChange)="reviewStateChanged.emit()"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="!executionAllowed || !catalogReady || state.busy || state.expired"
+                  />Ich habe Ziel, Zuordnung, Umfang und offene Hinweise geprüft und bestätige den
+                  Import.</label
+                ><button
+                  type="button"
+                  class="btn btn-primary"
+                  (click)="import()"
+                  [hidden]="workspaceMode"
+                  [disabled]="!canImport"
+                >
+                  Jetzt verbindlich importieren
+                </button>
+              </div>
+            }
+          }
+        }
+
         <h4>Konvertierte Ausgangswerte</h4>
         <p>
           {{ preview.checkedRows }} Datensätze geprüft. {{ preview.rows.length }} Vorschauzeilen.
@@ -990,6 +1067,7 @@
             </article>
           }
         </div>
+        <details class="converted-values"><summary>Konvertierte Werte und Geometrie ansehen</summary>
         <label
           >Vorschau durchsuchen<input
             type="search"
@@ -1183,81 +1261,10 @@
             }
           </section>
         }
+        </details>
         <button type="button" class="btn btn-outline-secondary" (click)="report()">
           Prüfbericht herunterladen
         </button>
-        @if (!state.attempted) {
-          <div class="assistant-actions">
-            <button type="button" class="btn btn-outline-secondary" (click)="go(2)">
-              Zuordnung ändern</button
-            ><button
-              type="button"
-              class="btn btn-primary"
-              (click)="dryRun()"
-              [disabled]="!executionAllowed || !catalogReady || state.busy"
-            >
-              Probelauf ausführen
-            </button>
-          </div>
-          @if (state.dryRun; as dryrun) {
-            @if (route === 'aggregation') {
-              <p>
-                Probelauf, berechnet und nicht gespeichert.
-                {{ dryrun.importedFeatures?.length ?? 0 }} Ausgangsgebiete gemeldet. Dies belegt
-                keine vollständigen Schreibrechte.
-              </p>
-              @for (aggregate of dryrun.importedAggregations; track $index) {
-                <p>
-                  {{ aggregate.spatialUnit }} /
-                  {{ aggregate.importedFeatures?.length ?? 0 }} berechnete Zielgebiete.
-                </p>
-              }
-            }
-            @if (dryrun.warnings?.length) {
-              <div class="alert alert-warning">
-                <p>Hinweise aus dem Probelauf</p>
-                <ul>
-                  @for (item of dryrun.warnings; track $index) {
-                    <li>{{ display(item) }}</li>
-                  }
-                </ul>
-              </div>
-            }
-            @if (dryrun.errors?.length) {
-              <div class="alert alert-danger" role="alert">
-                <p>Der Probelauf enthält Fehler.</p>
-                <ul>
-                  @for (item of dryrun.errors; track $index) {
-                    <li>{{ display(item) }}</li>
-                  }
-                </ul>
-              </div>
-            } @else {
-              <div class="assistant-confirm">
-                <p>
-                  Importziel {{ target.label }}. Die aktuelle Zuordnung, Zielangaben und angezeigten
-                  Befunde werden verwendet.
-                </p>
-                <label class="check-line"
-                  ><input
-                    type="checkbox"
-                    [(ngModel)]="state.confirmed"
-                    [ngModelOptions]="{ standalone: true }"
-                    [disabled]="!executionAllowed || !catalogReady || state.busy || state.expired"
-                  />Ich habe Ziel, Zuordnung, Umfang und offene Hinweise geprüft und bestätige den
-                  Import.</label
-                ><button
-                  type="button"
-                  class="btn btn-primary"
-                  (click)="import()"
-                  [disabled]="!canImport"
-                >
-                  Jetzt verbindlich importieren
-                </button>
-              </div>
-            }
-          }
-        }
       } @else if (!state.attempted) {
         <p>Die Vorschau ist veraltet. Erstellen Sie nach Ihren Änderungen eine neue Vorschau.</p>
         <button type="button" class="btn btn-primary" (click)="go(2)">Zur Zuordnung</button>

@@ -1,4 +1,9 @@
 <div class="modal-header import-dialog-header">
+  <button type="button" class="import-back" [hidden]="!stepper.isActive('batch')"
+    aria-label="Zur Bestandsübersicht" (click)="stepper.goToKey('overview')">
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Zur Bestandsübersicht</span>
+  </button>
   <h4
     class="modal-title"
     [innerHTML]="
@@ -78,14 +83,6 @@
       explicit `text-center` now, as they do there.
     -->
     <div class="form-group" id="georesourceEditFeaturesForm">
-      <button
-        type="button"
-        class="import-back"
-        [hidden]="!stepper.isActive('batch')"
-        (click)="stepper.goToKey('overview')"
-      >
-        Zur Bestandsübersicht
-      </button>
       <app-stepper
         [hidden]="stepper.isActive('batch') && !expertImport"
         [steps]="stepper.steps"
@@ -217,7 +214,7 @@
         </div>
       </fieldset>
 
-      <fieldset
+      <div
         [formGroup]="importerForm"
         [style.display]="stepper.isActive('batch') ? 'block' : 'none'"
       >
@@ -244,6 +241,12 @@
               Ohne Teilaktualisierung können ausgelassene Bestandsobjekte gemäß bestehender
               Importsemantik abgeschlossen werden.
             </p>
+          </div>
+          <div assistant-parent-actions>
+            <button type="button" (click)="cancel()">{{ 'ADMIN_SHARED.CLOSE' | translate }}</button>
+            <button type="button" (click)="resetGeoresourceEditFeaturesForm()">
+              {{ 'ADMIN_SHARED_UI.RESET' | translate }}
+            </button>
           </div>
         </app-import-workspace>
         <div [hidden]="!expertImport">
@@ -890,7 +893,7 @@
             </button>
           </div>
         </div>
-      </fieldset>
+      </div>
     </div>
   </app-loading-overlay>
 </div>
@@ -902,7 +905,7 @@
   a neutral outline rather than `btn-danger` — it discards input, it does not
   delete data — and the submit on the right.
 -->
-<div class="modal-footer">
+<div class="modal-footer" [hidden]="!expertImport && stepper.isActive('batch')">
   <button type="button" class="btn btn-outline-secondary me-auto" (click)="cancel()">
     {{ 'ADMIN_SHARED.CLOSE' | translate }}
   </button>

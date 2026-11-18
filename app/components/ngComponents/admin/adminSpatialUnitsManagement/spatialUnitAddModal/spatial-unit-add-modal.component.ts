@@ -1,3 +1,4 @@
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
 import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
 import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
@@ -135,6 +136,11 @@ export class SpatialUnitAddModalComponent implements OnInit {
       }),
       label: `Raumebene ${this.addForm.controls.metadata.controls.spatialUnitLevel.value || '(noch ohne Namen)'} anlegen`,
       snapshot: () => this.buildPostBody_spatialUnits(),
+      reviewDetails: () => targetReviewDetails(
+        this.buildPostBody_spatialUnits(),
+        this.accessControlService.accessControl ?? [],
+        this.buildPostBody_spatialUnits().periodOfValidity
+      ),
       readExpert: () => this.importerObjectsConfig(),
       writeExpert: (draft) => {
         applyAssistantDraft(this.importerForm, draft);
