@@ -1,3 +1,5 @@
+import { ImportAutofill } from './import-autofill';
+import { ImportAutofillDirective } from './import-autofill.directive';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -56,7 +58,7 @@ import { ogcSourceError } from 'services/import-analysis/source-profile.model';
 @Component({
   selector: 'app-import-assistant',
   standalone: true,
-  imports: [CommonModule, FormsModule, TimeseriesMappingFormComponent],
+  imports: [CommonModule, FormsModule, TimeseriesMappingFormComponent, ImportAutofillDirective],
   templateUrl: './import-assistant.component.html',
   styleUrl: './import-assistant.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +67,14 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   @Output() reviewRequested = new EventEmitter<number>();
   @Output() reviewStateChanged = new EventEmitter<void>();
   get targetReview(): { label: string; value: string }[] {
-    return this.target.reviewDetails?.() ?? [{ label: 'Zugriff', value: 'Keine zusätzlichen Zielinformationen für diese Ansicht verfügbar' }];
+    return (
+      this.target.reviewDetails?.() ?? [
+        {
+          label: 'Zugriff',
+          value: 'Keine zusätzlichen Zielinformationen für diese Ansicht verfügbar',
+        },
+      ]
+    );
   }
   @Input({ required: true }) target!: AssistantTarget;
   @Input() workspaceMode = false;
@@ -88,6 +97,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   private readonly downloads = inject(ResourceImportService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
+  private readonly ownAutofill = new ImportAutofill();
+  get autofill(): ImportAutofill {
+    return this.target?.autofill ?? this.ownAutofill;
+  }
+  private mark(field: string, value: unknown, source: 'analysis' | 'system' = 'analysis'): void {
+    this.autofill.set(field, value, source);
+  }
   state = new ImportAssistantSession();
   step = 1;
   expert = false;
@@ -139,6 +155,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   }
   private importedMapping?: PortableMappingCore;
   private expertBaseline?: AssistantDraft;
+  private expertSeriesAutomatic = false;
   private batchResult?: BatchUpdateRowResult;
   mappingBlockers: string[] = [];
   validStartColumn = '';
@@ -512,6 +529,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   }
 
   ngDoCheck(): void {
+    if (this.targetSnapshot === undefined) this.mark('format', this.format, 'system');
     // Metadata and rights are owned by the existing modal, including changes outside this step.
     const current = JSON.stringify({
       target: this.target?.snapshot(),
@@ -565,11 +583,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.cdr.markForCheck();
   }
   sourceChanged(): void {
+    this.autofill.clear();
     this.invalidate();
     this.removeAnalysis();
     this.state.analysis = undefined;
     this.analysisStale = false;
     this.sheet = '';
+    this.autofill.reset('sheet');
     this.crsConfirmed = false;
     this.error = '';
     this.message = '';
@@ -636,6 +656,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.sourceChanged();
     this.file = file;
     this.format = format;
+    this.mark('format', this.format, 'system');
     if (!this.compatibleConverters.includes(this.converter!)) this.converter = undefined;
     this.analysisPreparation = this.analyse();
   }
@@ -697,7 +718,11 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     if (!this.converter || !matching.includes(this.converter)) {
       this.converter = matching.length === 1 ? matching[0] : undefined;
       this.schema = this.converter?.schemas?.length === 1 ? this.converter.schemas[0] : '';
+      this.mark('converter', this.converter, 'system');
+      this.mark('schema', this.schema, 'system');
       this.converterParameters = {};
+      this.automaticDateFormat = undefined;
+      this.manualDateFormat = false;
     }
     if (!this.converter) {
       this.error =
@@ -760,15 +785,17 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
           this.encoding = result.encoding;
           this.separator = result.separator ?? '';
           this.crs = result.crs ?? this.crs;
+          if (!this.autofill.isManual('sheet')) this.mark('sheet', this.sheet);
+          if (!this.autofill.isManual('encoding')) this.mark('encoding', this.encoding);
+          if (!this.autofill.isManual('separator')) this.mark('separator', this.separator);
+          if (result.crs && !this.autofill.isManual('crs')) this.mark('crs', this.crs);
           if (!this.converter?.mimeTypes.includes(result.mimeType)) {
             this.analysisStale = true;
             this.error =
               'Das erkannte Format passt nicht zum gewählten Konverter. Bitte prüfen Sie das Profil und analysieren Sie erneut.';
           }
           this.applySuggestions(false);
-          this.message = result.truncated
-            ? 'Analyse begrenzt'
-            : 'Analyse abgeschlossen';
+          this.message = result.truncated ? 'Analyse begrenzt' : 'Analyse abgeschlossen';
           this.cdr.markForCheck();
         },
         error: (error) => {
@@ -777,17 +804,59 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       });
   }
 
+  private automaticDateFormat?: string;
+  private manualDateFormat = false;
+
+  converterParameterChanged(name: string): void {
+    this.autofill.clear('parameter.' + name);
+    if (name === 'Datumsformat') this.manualDateFormat = true;
+    this.invalidate();
+  }
+
+  dateMappingChanged(): void {
+    const current = this.converterParameters['Datumsformat'];
+    if (this.manualDateFormat || (current && current !== this.automaticDateFormat)) {
+      this.invalidate();
+      return;
+    }
+    const names = this.isIndicator
+      ? [this.timeColumn, ...this.additionalTimeseries.map((item) => item.timestampProperty)]
+      : [this.validStartColumn, this.validEndColumn];
+    const columns = names
+      .filter(Boolean)
+      .map((name) => this.selectedStructure?.columns.find((column) => column.name === name));
+    const formats = columns.map((column) => column?.dateFormat);
+    const supported = ['yyyy-MM-dd', 'dd.MM.yyyy', 'd.M.yyyy'];
+    const detected =
+      formats.length &&
+      formats.every((format) => format === formats[0]) &&
+      supported.includes(formats[0] ?? '')
+        ? formats[0]
+        : undefined;
+    if (detected) {
+      this.converterParameters['Datumsformat'] = detected;
+      this.mark('parameter.Datumsformat', detected);
+    } else if (this.automaticDateFormat) delete this.converterParameters['Datumsformat'];
+    if (!detected) this.autofill.clear('parameter.Datumsformat');
+    this.automaticDateFormat = detected;
+    this.invalidate();
+  }
+
   applySuggestions(overwrite: boolean): void {
     const suggestions = this.state.analysis?.suggestions ?? [];
-    const value = (role: string, existing: string) =>
-      !overwrite && existing
-        ? existing
-        : (suggestions.find((item) => item.role === role)?.column ?? '');
-    this.keyColumn = value('KEY', this.keyColumn);
-    this.nameColumn = value('NAME', this.nameColumn);
-    this.timeColumn = value('TIME', this.timeColumn);
-    this.valueColumn = value('VALUE', this.valueColumn);
-    this.invalidate();
+    const value = (
+      role: string,
+      field: 'keyColumn' | 'nameColumn' | 'timeColumn' | 'valueColumn'
+    ) => {
+      if (!overwrite && this[field]) return;
+      this[field] = suggestions.find((item) => item.role === role)?.column ?? '';
+      this.mark(field, this[field]);
+    };
+    value('KEY', 'keyColumn');
+    value('NAME', 'nameColumn');
+    value('TIME', 'timeColumn');
+    value('VALUE', 'valueColumn');
+    this.dateMappingChanged();
   }
   acceptTimeseriesSuggestions(): void {
     const suggestions = this.state.analysis?.timeseriesSuggestions;
@@ -797,12 +866,24 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.timestamp = first.timestamp ?? '';
     this.timeColumn = first.timestampProperty ?? '';
     this.additionalTimeseries = structuredClone(others);
-    this.invalidate();
+    this.mark('valueColumn', this.valueColumn);
+    this.mark('timeColumn', this.timeColumn);
+    this.mark('timestamp', this.timestamp);
+    this.mark('additionalTimeseries', this.additionalTimeseries);
+    this.mark('timeseriesMappings', this.exportDraft().timeseriesMappings);
+    this.dateMappingChanged();
   }
   converterChanged(): void {
+    this.autofill.clear('converter');
+    this.autofill.clear('schema');
+    this.autofill.clear('parameter.Datumsformat');
     this.optionChanged();
+    this.automaticDateFormat = undefined;
+    this.manualDateFormat = false;
     this.schema = this.converter?.schemas?.length === 1 ? this.converter.schemas[0] : '';
+    this.mark('schema', this.schema, 'system');
     this.converterParameters = {};
+    this.dateMappingChanged();
   }
   go(step: number): void {
     if (step > 1 && (!this.state.analysis || this.analysisStale || this.state.expired)) {
@@ -829,9 +910,29 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       return;
     if (!this.expert) {
       this.expertBaseline = this.exportDraft();
+      if (
+        this.autofill.label('valueColumn', this.valueColumn) &&
+        (this.timeColumn
+          ? this.autofill.label('timeColumn', this.timeColumn)
+          : this.autofill.label('timestamp', this.timestamp)) &&
+        (!this.additionalTimeseries.length ||
+          this.autofill.label('additionalTimeseries', this.additionalTimeseries))
+      )
+        this.mark('timeseriesMappings', this.expertBaseline.timeseriesMappings);
+      this.expertSeriesAutomatic = !!this.autofill.label(
+        'timeseriesMappings',
+        this.expertBaseline.timeseriesMappings
+      );
       this.target.writeExpert?.(this.expertBaseline);
     } else if (this.target.readExpert) {
       const draft = this.target.readExpert();
+      if (
+        this.expertSeriesAutomatic &&
+        !this.autofill.label('timeseriesMappings', draft.timeseriesMappings)
+      ) {
+        for (const field of ['valueColumn', 'timeColumn', 'timestamp', 'additionalTimeseries'])
+          this.autofill.touch(field);
+      }
       if (draft.converter?.name === this.expertBaseline?.converter?.name)
         draft.converterParameterValues = {
           ...this.expertBaseline?.converterParameterValues,
@@ -862,7 +963,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     return {
       converter: this.converter ?? null,
       schema: this.schema,
-      mimeType: !this.analysisStale && this.state.analysis ? this.state.analysis.mimeType : this.format,
+      mimeType:
+        !this.analysisStale && this.state.analysis ? this.state.analysis.mimeType : this.format,
       encoding: this.encoding,
       converterParameterValues: {
         ...this.converterParameters,
@@ -885,7 +987,10 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     };
   }
   private importDraft(draft: AssistantDraft): void {
-    const sourceParameters = assistantSourceParameters(draft.datasourceType?.type, draft.datasourceTypeFormValues);
+    const sourceParameters = assistantSourceParameters(
+      draft.datasourceType?.type,
+      draft.datasourceTypeFormValues
+    );
     const encoding = draft.encoding ?? this.encoding;
     const sheet = draft.converterParameterValues['Arbeitsblatt'] ?? '';
     const separator = draft.converterParameterValues['Trennzeichen'] ?? '';
@@ -896,7 +1001,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       encoding !== this.encoding ||
       ((draft.datasourceType?.type ?? 'FILE') !== 'FILE' &&
         JSON.stringify(this.sourceParameters) !== JSON.stringify(sourceParameters)) ||
-      sheet !== this.sheet || separator !== this.separator;
+      sheet !== this.sheet ||
+      separator !== this.separator;
     if (sourceChanged) {
       this.sourceChanged();
       this.step = 1;
@@ -910,6 +1016,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.schema = draft.schema;
     this.encoding = encoding;
     this.converterParameters = { ...draft.converterParameterValues };
+    this.automaticDateFormat = undefined;
+    this.manualDateFormat = Object.hasOwn(this.converterParameters, 'Datumsformat');
     this.crs = draft.converterParameterValues['CRS'] ?? '';
     this.sheet = sheet;
     this.separator = separator;
@@ -1116,7 +1224,9 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
           this.step = 3;
           this.stepChanged.emit(3);
           this.cdr.markForCheck();
-          setTimeout(() => this.heading?.nativeElement.focus({ preventScroll: this.workspaceMode }));
+          setTimeout(() =>
+            this.heading?.nativeElement.focus({ preventScroll: this.workspaceMode })
+          );
         },
         error: (error) => {
           if (this.state.isCurrent(revision) && !this.destroyed) this.handleError(error);
@@ -1353,6 +1463,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       this.converterParameters = Object.fromEntries(
         (mapping.converter.parameters ?? []).map((item) => [item.name, String(item.value)])
       );
+      this.automaticDateFormat = undefined;
+      this.manualDateFormat = Object.hasOwn(this.converterParameters, 'Datumsformat');
       this.crs = this.converterParameters['CRS'] ?? '';
       this.separator = this.converterParameters['Trennzeichen'] ?? '';
       this.sheet = this.converterParameters['Arbeitsblatt'] ?? '';

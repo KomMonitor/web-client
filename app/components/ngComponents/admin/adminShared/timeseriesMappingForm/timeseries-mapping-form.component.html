@@ -1,3 +1,86 @@
+@if (columns !== undefined) {
+  <div class="series-editor" [formGroup]="draft">
+    <label
+      >Wertespalte
+      <select class="form-select" formControlName="indicatorValueProperty">
+        <option value="">Bitte wählen</option>
+        @for (column of columns; track column) {
+          <option [value]="column">{{ column }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Zeitbezug
+      <select
+        class="form-select"
+        formControlName="useTimestampProperty"
+        (change)="onChangeUseTimestampProperty()"
+      >
+        <option [ngValue]="false">Fester Zeitpunkt</option>
+        <option [ngValue]="true">Zeitspalte</option>
+      </select>
+    </label>
+    @if (draft.controls.useTimestampProperty.value) {
+      <label
+        >Zeitspalte
+        <select class="form-select" formControlName="timestampProperty">
+          <option value="">Bitte wählen</option>
+          @for (column of columns; track column) {
+            <option [value]="column">{{ column }}</option>
+          }
+        </select>
+      </label>
+    } @else {
+      <label
+        >Fester Zeitpunkt
+        <input type="date" class="form-control" formControlName="timestamp" />
+      </label>
+    }
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="draft.invalid || disabled || !draftColumnsValid"
+      (click)="onClickUpdateMapping()"
+    >
+      Zuordnung übernehmen
+    </button>
+    <app-form-error [control]="draft" showWhen="touched" />
+  </div>
+  <div class="series-list" aria-label="Zusätzliche Zeitpunkte">
+    @for (entry of mapping; track entry.indicatorValueProperty) {
+      <article class="series-entry">
+        <div>
+          <strong>{{ entry.indicatorValueProperty }}</strong
+          ><span>{{
+            entry.timestampProperty
+              ? 'Zeitspalte ' + entry.timestampProperty
+              : 'Zeitpunkt ' + entry.timestamp
+          }}</span>
+        </div>
+        <div class="series-actions">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="disabled"
+            (click)="onClickEditEntry(entry)"
+          >
+            Bearbeiten
+          </button>
+          <button
+            type="button"
+            class="btn btn-link"
+            [disabled]="disabled"
+            (click)="onClickDeleteEntry(entry)"
+          >
+            Entfernen
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <p class="series-empty">Noch keine weiteren Zeitpunkte zugeordnet.</p>
+    }
+  </div>
+} @else {
 <p>{{ 'ADMIN_SHARED_UI.TIMESERIES_MAPPING.INTRO' | translate }}</p>
 
 <div [formGroup]="draft">
@@ -145,3 +228,5 @@
     </table>
   </div>
 </div>
+
+}

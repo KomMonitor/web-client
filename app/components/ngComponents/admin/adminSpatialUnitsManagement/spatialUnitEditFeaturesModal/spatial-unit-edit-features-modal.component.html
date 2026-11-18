@@ -1,7 +1,21 @@
 <div class="modal-header import-dialog-header">
-  <button type="button" class="import-back" [hidden]="!stepper.isActive('data')"
-    aria-label="Zur Bestandsübersicht" (click)="stepper.goToKey('overview')">
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <button
+    type="button"
+    class="import-back"
+    [hidden]="!stepper.isActive('data')"
+    aria-label="Zur Bestandsübersicht"
+    (click)="stepper.goToKey('overview')"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M19 12H5m7-7-7 7 7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
     <span>Zur Bestandsübersicht</span>
   </button>
   <h4
@@ -204,10 +218,7 @@
       <!-- Switched via `display` rather than `@if` so the importer form keeps
              its state, including the attribute mappings added so far, while the
              user looks at the feature table on step 1. -->
-      <div
-        [style.display]="stepper.isActive('data') ? 'block' : 'none'"
-        [formGroup]="importerForm"
-      >
+      <div [style.display]="stepper.isActive('data') ? 'block' : 'none'" [formGroup]="importerForm">
         <app-import-workspace
           [target]="assistantTarget"
           (expertChanged)="expertImport = $event"
@@ -240,7 +251,7 @@
             </button>
           </div>
         </app-import-workspace>
-        <div [hidden]="!expertImport">
+        <div class="import-expert-form" [hidden]="!expertImport">
           <!--
             In the normal flow instead of `position: absolute`, which parked this
             pair over the stepper in the top-left corner of the dialog. The file
@@ -297,6 +308,8 @@
                 >
                 <select
                   class="form-select"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="converter"
                   formControlName="converter"
                   [compareWith]="compareConverter"
                   appAria="sue-data-converter"
@@ -321,7 +334,13 @@
                   <label class="form-label"
                     >{{ 'ADMIN_SPATIAL_UNITS.DATA.SCHEMA' | translate }}*</label
                   >
-                  <select class="form-select" formControlName="schema" appAria="sue-data-schema">
+                  <select
+                    class="form-select"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="schema"
+                    formControlName="schema"
+                    appAria="sue-data-schema"
+                  >
                     <option value="" disabled>
                       {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SCHEMA' | translate }}
                     </option>
@@ -342,6 +361,8 @@
                   >
                   <select
                     class="form-select"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="format"
                     formControlName="mimeType"
                     appAria="sue-data-mime-type"
                   >
@@ -370,13 +391,37 @@
                     }
                   </label>
                   @if (parameter.name === 'CRS') {
-                    <km-epsg-picker [formControlName]="parameter.name" valueFormat="crs" label="" />
+                    <km-epsg-picker
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
+                      [formControlName]="parameter.name"
+                      valueFormat="crs"
+                      label=""
+                    />
                   } @else {
                     <input
                       type="text"
                       class="form-control"
                       [id]="'converterParameter_spatialUnitEditFeatures_' + parameter.name"
                       [placeholder]="parameter.name"
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
                       [formControlName]="parameter.name"
                     />
                     <div class="help-block">
@@ -406,6 +451,8 @@
                     >
                     <select
                       class="form-select"
+                      [appImportAutofill]="importAutofill"
+                      autofillField="sourceType"
                       formControlName="datasourceType"
                       [compareWith]="compareDatasourceType"
                       appAria="sue-data-datasource-type"
@@ -596,6 +643,8 @@
                 <input
                   type="text"
                   class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="keyColumn"
                   formControlName="idProperty"
                   appAria="sue-data-id-property"
                 />
@@ -617,6 +666,8 @@
                 <input
                   type="text"
                   class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="nameColumn"
                   formControlName="nameProperty"
                   appAria="sue-data-name-property"
                 />
@@ -638,7 +689,13 @@
                 <label class="form-label">{{
                   'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START' | translate
                 }}</label>
-                <input type="text" class="form-control" formControlName="validStartDateProperty" />
+                <input
+                  type="text"
+                  class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="validStartColumn"
+                  formControlName="validStartDateProperty"
+                />
                 <div class="help-block">
                   <p>
                     {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START_HINT' | translate }}
@@ -650,7 +707,13 @@
                 <label class="form-label">{{
                   'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END' | translate
                 }}</label>
-                <input type="text" class="form-control" formControlName="validEndDateProperty" />
+                <input
+                  type="text"
+                  class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="validEndColumn"
+                  formControlName="validEndDateProperty"
+                />
                 <div class="help-block">
                   <p>
                     {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END_HINT' | translate }}

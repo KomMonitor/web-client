@@ -413,3 +413,19 @@
   :host .import-dialog-header .import-back span { display: none; }
   :host .import-dialog-header .modal-title { align-self: center; }
 }
+
+:host .import-dialog-body .import-expert-form {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 24px 28px;
+  font: 400 14px/1.6 'Segoe UI', Arial, sans-serif;
+}
+:host .import-expert-form .row { margin-left: -8px; margin-right: -8px; }
+:host .import-expert-form .row > [class*='col-'] { min-width: 0; padding-left: 8px; padding-right: 8px; }
+:host .import-expert-form input,
+:host .import-expert-form select,
+:host .import-expert-form textarea { max-width: 100%; }
+@media (max-width: 600px) {
+  :host .import-dialog-body .import-expert-form { padding: 16px; }
+}

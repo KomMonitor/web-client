@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  Input,
   forwardRef,
   inject,
 } from '@angular/core';
@@ -11,6 +12,7 @@ import { KmDatePickerComponent } from 'components/ngComponents/customElements/da
 import type { TimeseriesMapping } from 'services/resource-import-service/resource-import.model';
 import { FormErrorComponent } from '../formError/form-error.component';
 import { FormControlAriaDirective } from '../formError/form-control-aria.directive';
+import { ImportAutofill } from '../importAssistant/import-autofill';
 import {
   TimeseriesMappingDraftFormGroup,
   addOrUpdateTimeseriesMapping,
@@ -44,6 +46,7 @@ import {
 @Component({
   selector: 'app-timeseries-mapping-form',
   templateUrl: './timeseries-mapping-form.component.html',
+  styleUrl: './timeseries-mapping-form.component.scss',
   imports: [
     TranslateModule,
     ReactiveFormsModule,
@@ -62,7 +65,18 @@ import {
   ],
 })
 export class TimeseriesMappingFormComponent implements ControlValueAccessor {
+  @Input() autofill?: ImportAutofill;
+  @Input() autofillField = 'timeseriesMappings';
   private cdr = inject(ChangeDetectorRef);
+  @Input() columns?: string[];
+  get draftColumnsValid(): boolean {
+    return (
+      this.columns === undefined ||
+      (this.columns.includes(this.draft.controls.indicatorValueProperty.value.trim()) &&
+        (!this.draft.controls.useTimestampProperty.value ||
+          this.columns.includes(this.draft.controls.timestampProperty.value.trim())))
+    );
+  }
 
   /** The staging row above the overview table. */
   readonly draft: TimeseriesMappingDraftFormGroup = buildTimeseriesMappingDraftForm();
@@ -91,7 +105,7 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
 
   /** Adds the draft, replacing an existing entry for the same attribute name. */
   onClickUpdateMapping(): void {
-    if (this.draft.invalid || this.disabled) {
+    if (this.draft.invalid || this.disabled || !this.draftColumnsValid) {
       this.draft.markAllAsTouched();
       return;
     }
@@ -115,6 +129,7 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
   }
 
   private setMapping(next: TimeseriesMapping[]): void {
+    this.autofill?.touch(this.autofillField);
     this.mapping = next;
     this.onChange(next);
     this.onTouched();

@@ -54,7 +54,13 @@ export interface AnalysisResponse {
   selectedStructure: string;
   structures: Array<{
     name: string;
-    columns: Array<{ name: string; type: string; examples: unknown[]; nullable: boolean }>;
+    columns: Array<{
+      name: string;
+      type: string;
+      examples: unknown[];
+      nullable: boolean;
+      dateFormat?: string;
+    }>;
     rowCount: number;
   }>;
   sampleRows: Array<{
@@ -150,6 +156,7 @@ export interface AssistantTarget {
   refreshBatchTarget?: () => Promise<AssistantBatchTarget>;
   validate: () => string[];
   execute: (definitions: AssistantDefinitions, dryRun: boolean) => Promise<ImporterResponse>;
+  autofill?: import('components/ngComponents/admin/adminShared/importAssistant/import-autofill').ImportAutofill;
   readExpert?: () => AssistantDraft;
   writeExpert?: (draft: AssistantDraft) => void;
 }

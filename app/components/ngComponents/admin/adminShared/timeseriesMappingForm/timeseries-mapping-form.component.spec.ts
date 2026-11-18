@@ -16,9 +16,10 @@ import { timeseriesMappingsRequiredValidator } from './timeseries-mapping-form.m
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, TimeseriesMappingFormComponent],
-  template: `<app-timeseries-mapping-form [formControl]="control" />`,
+  template: `<app-timeseries-mapping-form [formControl]="control" [columns]="columns" />`,
 })
 class HostComponent {
+  columns?: string[];
   readonly control = new FormControl<TimeseriesMapping[]>([], {
     nonNullable: true,
     validators: [timeseriesMappingsRequiredValidator],
@@ -45,6 +46,18 @@ describe('TimeseriesMappingFormComponent', () => {
     fixture.detectChanges();
   });
 
+  it('offers detected columns and explicit time selection in assistant mode without an empty table', () => {
+    host.columns = ['value', 'year'];
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('input[formControlName="indicatorValueProperty"]')).toBeNull();
+    expect(el.querySelector('select[formControlName="indicatorValueProperty"]')?.textContent).toContain('value');
+    expect(el.querySelector('select[formControlName="useTimestampProperty"]')?.textContent).toContain('Fester Zeitpunkt');
+    expect(el.querySelector('table')).toBeNull();
+    component.draft.patchValue({ indicatorValueProperty: 'foreign', timestamp: '2026-01-01' });
+    component.onClickUpdateMapping();
+    expect(host.control.value).toEqual([]);
+  });
   it('renders an empty-state row while nothing is mapped', () => {
     expect(rows()).toHaveLength(1);
     expect(rows()[0].textContent).toContain('EMPTY');

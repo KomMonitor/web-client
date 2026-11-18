@@ -5,9 +5,23 @@
 }
 
 <div class="modal-header import-dialog-header">
-  <button type="button" class="import-back" [hidden]="!stepper.isActive('data')"
-    aria-label="Zur Bestandsübersicht" (click)="stepper.goToKey('overview')">
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <button
+    type="button"
+    class="import-back"
+    [hidden]="!stepper.isActive('data')"
+    aria-label="Zur Bestandsübersicht"
+    (click)="stepper.goToKey('overview')"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M19 12H5m7-7-7 7 7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
     <span>Zur Bestandsübersicht</span>
   </button>
   <h4 class="modal-title">
@@ -169,10 +183,7 @@
 
         <!-- Step 2: Räumlicher Datensatz -->
         @if (true) {
-          <div
-            [formGroup]="editForm"
-            [style.display]="stepper.isActive('data') ? 'block' : 'none'"
-          >
+          <div [formGroup]="editForm" [style.display]="stepper.isActive('data') ? 'block' : 'none'">
             <app-import-workspace
               [target]="assistantTarget"
               [choices]="assistantChoices"
@@ -200,7 +211,7 @@
                 </button>
               </div>
             </app-import-workspace>
-            <div [hidden]="!expertImport">
+            <div class="import-expert-form" [hidden]="!expertImport">
               <!--
               The mapping import/export pair used to be `position: absolute` in
               the top-left corner of the step, where it overlapped the stepper.
@@ -250,7 +261,12 @@
                 <div class="col-md-3 col-sm-6 col-12">
                   <div class="form-group">
                     <label>{{ 'ADMIN_INDICATORS.DATASET_SOURCE_FORMAT' | translate }}*</label>
-                    <select formControlName="converter" class="form-control">
+                    <select
+                      [appImportAutofill]="importAutofill"
+                      autofillField="converter"
+                      formControlName="converter"
+                      class="form-control"
+                    >
                       <option [ngValue]="null" disabled>
                         {{ 'ADMIN_INDICATORS.SELECT_SOURCE_FORMAT_OPTION' | translate }}
                       </option>
@@ -266,7 +282,12 @@
                     <div>
                       <div class="form-group">
                         <label>Schema*</label>
-                        <select formControlName="schema" class="form-control">
+                        <select
+                          [appImportAutofill]="importAutofill"
+                          autofillField="schema"
+                          formControlName="schema"
+                          class="form-control"
+                        >
                           <option disabled selected value>
                             {{ 'ADMIN_INDICATORS.SELECT_SCHEMA_OPTION' | translate }}
                           </option>
@@ -284,7 +305,12 @@
                     <div>
                       <div class="form-group">
                         <label>{{ 'ADMIN_INDICATORS.SOURCE_FORMAT' | translate }}*</label>
-                        <select formControlName="mimeType" class="form-control">
+                        <select
+                          [appImportAutofill]="importAutofill"
+                          autofillField="format"
+                          formControlName="mimeType"
+                          class="form-control"
+                        >
                           <option disabled selected value>
                             {{ 'ADMIN_INDICATORS.EDIT_FEATURES.SELECT_FORMAT_OPTION' | translate }}
                           </option>
@@ -309,6 +335,16 @@
                         </label>
                         @if (parameter.name === 'CRS') {
                           <km-epsg-picker
+                            [appImportAutofill]="importAutofill"
+                            [autofillField]="
+                              parameter.name === 'CRS'
+                                ? 'crs'
+                                : parameter.name === 'Arbeitsblatt'
+                                  ? 'sheet'
+                                  : parameter.name === 'Trennzeichen'
+                                    ? 'separator'
+                                    : 'parameter.' + parameter.name
+                            "
                             [formControlName]="parameter.name"
                             valueFormat="crs"
                             label=""
@@ -318,6 +354,16 @@
                             type="text"
                             class="form-control"
                             placeholder="{{ parameter.name }}"
+                            [appImportAutofill]="importAutofill"
+                            [autofillField]="
+                              parameter.name === 'CRS'
+                                ? 'crs'
+                                : parameter.name === 'Arbeitsblatt'
+                                  ? 'sheet'
+                                  : parameter.name === 'Trennzeichen'
+                                    ? 'separator'
+                                    : 'parameter.' + parameter.name
+                            "
                             [formControlName]="parameter.name"
                           />
                           <div class="help-block">
@@ -344,7 +390,12 @@
                       <div>
                         <div class="form-group">
                           <label>{{ 'ADMIN_INDICATORS.DATASOURCE_TYPE' | translate }}*</label>
-                          <select formControlName="datasourceType" class="form-control">
+                          <select
+                            [appImportAutofill]="importAutofill"
+                            autofillField="sourceType"
+                            formControlName="datasourceType"
+                            class="form-control"
+                          >
                             <option [ngValue]="null" disabled>
                               {{ 'ADMIN_INDICATORS.SELECT_DATASOURCE_TYPE_OPTION' | translate }}
                             </option>
@@ -410,6 +461,8 @@
                     <input
                       type="text"
                       class="form-control"
+                      [appImportAutofill]="importAutofill"
+                      autofillField="keyColumn"
                       formControlName="spatialUnitRefKeyProperty"
                       appAria="ie-data-ref-key"
                     />
@@ -495,7 +548,12 @@
               }
               <hr />
               <h4>{{ 'ADMIN_INDICATORS.TIMESERIES_MAPPING' | translate }}*</h4>
-              <app-timeseries-mapping-form formControlName="timeseriesMappings" />
+              <app-timeseries-mapping-form
+                [autofill]="importAutofill"
+                [appImportAutofill]="importAutofill"
+                autofillField="timeseriesMappings"
+                formControlName="timeseriesMappings"
+              />
               <app-form-error [control]="editForm.controls.timeseriesMappings" showWhen="always" />
               <div class="row vertical-align">
                 <div class="col-md-6 col-sm-6 col-12">

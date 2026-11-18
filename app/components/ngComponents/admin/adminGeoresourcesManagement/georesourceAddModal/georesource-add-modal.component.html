@@ -96,7 +96,6 @@
       confirm/cancel controls.
     -->
 
-
     <!--
       No `.multiStepForm` wrapper any more. Through app.scss it centred every
       label at 12px above a left-aligned control and squared off every input at
@@ -548,38 +547,37 @@
                 </fieldset>
               }
 
-
-
-              <details class="optional-metadata metadata-tools"><summary>Metadaten importieren oder exportieren</summary>
-    <div class="dialog-toolbar">
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onImportGeoresourceAddMetadata()"
-        [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-          'ADMIN_GEORESOURCES.COMMON.METADATA_IMPORT' | translate
-        }}
-      </button>
-      <input
-        #metadataImportFile
-        hidden
-        type="file"
-        accept=".json"
-        (change)="onMetadataFileSelected($event)"
-      />
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onExportGeoresourceAddMetadata()"
-        [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-          'ADMIN_GEORESOURCES.COMMON.METADATA_EXPORT' | translate
-        }}
-      </button>
-    </div>
+              <details class="optional-metadata metadata-tools">
+                <summary>Metadaten importieren oder exportieren</summary>
+                <div class="dialog-toolbar">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    (click)="onImportGeoresourceAddMetadata()"
+                    [title]="'ADMIN_GEORESOURCES.COMMON.IMPORT_METADATA_TITLE' | translate"
+                  >
+                    <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+                      'ADMIN_GEORESOURCES.COMMON.METADATA_IMPORT' | translate
+                    }}
+                  </button>
+                  <input
+                    #metadataImportFile
+                    hidden
+                    type="file"
+                    accept=".json"
+                    (change)="onMetadataFileSelected($event)"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    (click)="onExportGeoresourceAddMetadata()"
+                    [title]="'ADMIN_GEORESOURCES.COMMON.EXPORT_METADATA_TITLE' | translate"
+                  >
+                    <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+                      'ADMIN_GEORESOURCES.COMMON.METADATA_EXPORT' | translate
+                    }}
+                  </button>
+                </div>
               </details>
             </div>
             <div assistant-parent-actions>
@@ -591,7 +589,7 @@
               </button>
             </div>
           </app-import-workspace>
-          <div [hidden]="!expertImport">
+          <div class="import-expert-form" [hidden]="!expertImport">
             <!-- Reads of the importer form used by the conditionals below. -->
             @let selectedConverter = importerForm.controls.converter.value;
             @let selectedDatasourceType = importerForm.controls.datasourceType.value;
@@ -647,6 +645,8 @@
                     >{{ 'ADMIN_GEORESOURCES.COMMON.GEODATA_SOURCE_FORMAT' | translate }}*</label
                   >
                   <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="converter"
                     formControlName="converter"
                     class="form-control"
                     appAria="gr-data-converter"
@@ -668,6 +668,8 @@
                     <div class="form-group">
                       <label>{{ 'ADMIN_GEORESOURCES.COMMON.SCHEMA' | translate }}*</label>
                       <select
+                        [appImportAutofill]="importAutofill"
+                        autofillField="schema"
                         formControlName="schema"
                         class="form-control"
                         appAria="gr-data-schema"
@@ -691,6 +693,8 @@
                     <div class="form-group">
                       <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_FORMAT' | translate }}*</label>
                       <select
+                        [appImportAutofill]="importAutofill"
+                        autofillField="format"
                         formControlName="mimeType"
                         class="form-control"
                         appAria="gr-data-mime-type"
@@ -720,6 +724,16 @@
                       </label>
                       @if (parameter.name === 'CRS') {
                         <km-epsg-picker
+                          [appImportAutofill]="importAutofill"
+                          [autofillField]="
+                            parameter.name === 'CRS'
+                              ? 'crs'
+                              : parameter.name === 'Arbeitsblatt'
+                                ? 'sheet'
+                                : parameter.name === 'Trennzeichen'
+                                  ? 'separator'
+                                  : 'parameter.' + parameter.name
+                          "
                           [formControlName]="parameter.name"
                           valueFormat="crs"
                           label=""
@@ -729,6 +743,16 @@
                           type="text"
                           class="form-control"
                           [placeholder]="parameter.name"
+                          [appImportAutofill]="importAutofill"
+                          [autofillField]="
+                            parameter.name === 'CRS'
+                              ? 'crs'
+                              : parameter.name === 'Arbeitsblatt'
+                                ? 'sheet'
+                                : parameter.name === 'Trennzeichen'
+                                  ? 'separator'
+                                  : 'parameter.' + parameter.name
+                          "
                           [formControlName]="parameter.name"
                           [name]="'converterParameter_' + parameter.name"
                           [required]="parameter.mandatory"
@@ -762,6 +786,8 @@
                           >{{ 'ADMIN_GEORESOURCES.COMMON.DATASOURCE_TYPE' | translate }}*</label
                         >
                         <select
+                          [appImportAutofill]="importAutofill"
+                          autofillField="sourceType"
                           formControlName="datasourceType"
                           class="form-control"
                           appAria="gr-data-datasource-type"
@@ -954,6 +980,8 @@
                   <input
                     type="text"
                     class="form-control"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="keyColumn"
                     formControlName="idProperty"
                     name="georesourceDataSourceIdProperty"
                     appAria="gr-data-id-property"
@@ -974,6 +1002,8 @@
                   <input
                     type="text"
                     class="form-control"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="nameColumn"
                     formControlName="nameProperty"
                     name="georesourceDataSourceNameProperty"
                     appAria="gr-data-name-property"
@@ -995,6 +1025,8 @@
                   }}</label>
                   <input
                     type="text"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="validStartColumn"
                     formControlName="validStartDateProperty"
                     name="validityStartDate_perFeature"
                     class="form-control"
@@ -1012,6 +1044,8 @@
                   }}</label>
                   <input
                     type="text"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="validEndColumn"
                     formControlName="validEndDateProperty"
                     name="validityEndDate_perFeature"
                     class="form-control"

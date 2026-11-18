@@ -158,6 +158,242 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
+  it('shows visible provenance for automatically mapped columns', async () => {
+    await analyseSource();
+    component.step = 2;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelector('[data-autofill-field="keyColumn"]');
+    expect(field?.classList.contains('import-autofill')).toBe(true);
+    expect(field?.parentElement.textContent).toContain('Automatisch erkannt');
+  });
+  it('removes provenance on an equal manual change and restores it only when suggestions are reapplied', async () => {
+    await analyseSource();
+    component.step = 2;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelector(
+      '[data-autofill-field="keyColumn"]'
+    ) as HTMLSelectElement;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(component.keyColumn).toBe('ID');
+    expect(field.classList.contains('import-autofill')).toBe(false);
+    expect(field.parentElement?.querySelector('.import-autofill-hint')).toBeNull();
+    component.applySuggestions(false);
+    fixture.detectChanges();
+    expect(field.classList.contains('import-autofill')).toBe(false);
+    component.applySuggestions(true);
+    fixture.detectChanges();
+    expect(field.classList.contains('import-autofill')).toBe(true);
+  });
+  it('keeps automatic and manually cleared provenance across the actual draft adapter round trip', async () => {
+    await analyseSource();
+    let draft: any;
+    target.writeExpert = (value) => {
+      draft = value;
+    };
+    target.readExpert = () => draft;
+    component.toggleExpert();
+    expect(component.autofill.label('keyColumn', draft.idProperty)).toBe('Automatisch erkannt');
+    // The shared expert directive records an input event even if its value stays equal.
+    component.autofill.touch('keyColumn');
+    component.toggleExpert();
+    expect(component.keyColumn).toBe('ID');
+    expect(component.autofill.label('keyColumn', component.keyColumn)).toBe('');
+    expect(component.autofill.label('nameColumn', component.nameColumn)).toBe(
+      'Automatisch erkannt'
+    );
+  });
+  it('does not relabel a manually chosen interpretation when analysis echoes it', async () => {
+    await analyseSource();
+    component.autofill.touch('encoding');
+    const pending = component.analyse();
+    http.expectOne((request) => request.method === 'DELETE').flush(null);
+    await pending;
+    http.expectOne('/importer/analysis').flush(structuredClone(analysis));
+    expect(component.encoding).toBe('UTF-8');
+    expect(component.autofill.label('encoding', component.encoding)).toBe('');
+    expect(component.autofill.label('separator', component.separator)).toBe('Automatisch erkannt');
+  });
+  it('marks a newly analysed sheet after a source replacement while preserving retained manual interpretation', async () => {
+    await analyseSource();
+    const sheet = fixture.nativeElement.querySelector(
+      '[data-autofill-field="sheet"]'
+    ) as HTMLSelectElement;
+    sheet.dispatchEvent(new Event('change', { bubbles: true }));
+    component.autofill.touch('encoding');
+    component.autofill.touch('separator');
+    component.crs = 'EPSG:4326';
+    component.autofill.touch('crs');
+    fixture.detectChanges();
+    expect(component.autofill.isManual('sheet')).toBe(true);
+    const next = structuredClone(analysis);
+    next.selectedStructure = 'Neue Daten';
+    next.structures[0].name = 'Neue Daten';
+    next.crs = 'EPSG:4326';
+    const pending = analyseSource(next, 'neu.csv');
+    http.expectOne((request) => request.method === 'DELETE').flush(null);
+    await pending;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.sheet).toBe('Neue Daten');
+    expect(component.autofill.isManual('sheet')).toBe(false);
+    const newSheet = fixture.nativeElement.querySelector(
+      '[data-autofill-field="sheet"]'
+    ) as HTMLSelectElement;
+    expect(newSheet.classList.contains('import-autofill')).toBe(true);
+    expect(newSheet.parentElement?.textContent).toContain('Automatisch erkannt');
+    for (const field of ['encoding', 'separator', 'crs'] as const) {
+      expect(component.autofill.isManual(field)).toBe(true);
+      expect(component.autofill.label(field, component[field])).toBe('');
+    }
+  });
+  it('clears source provenance and does not treat an arbitrary imported draft as analysis', async () => {
+    await analyseSource();
+    const draft = (component as any).exportDraft();
+    component.sourceChanged();
+    http.expectOne((request) => request.method === 'DELETE').flush(null);
+    (component as any).importDraft(draft);
+    expect(component.autofill.label('keyColumn', component.keyColumn)).toBe('');
+    expect(component.autofill.label('encoding', component.encoding)).toBe('');
+  });
+  it('keeps date-format provenance explicit and removes it on manual parameter editing', async () => {
+    target.resourceType = 'indicator';
+    const dated = structuredClone(analysis);
+    Object.assign(dated.structures[0].columns.find((column) => column.name === 'TIME')!, {
+      dateFormat: 'yyyy-MM-dd',
+    });
+    await analyseSource(dated);
+    expect(
+      component.autofill.label(
+        'parameter.Datumsformat',
+        component.converterParameters['Datumsformat']
+      )
+    ).toBe('Automatisch erkannt');
+    component.converterParameterChanged('Datumsformat');
+    component.applySuggestions(true);
+    expect(component.converterParameters['Datumsformat']).toBe('yyyy-MM-dd');
+    expect(
+      component.autofill.label(
+        'parameter.Datumsformat',
+        component.converterParameters['Datumsformat']
+      )
+    ).toBe('');
+  });
+  it('fills the date converter parameter from structured detection and preserves a manual edit', async () => {
+    target.resourceType = 'indicator';
+    const dated = structuredClone(analysis);
+    Object.assign(dated.structures[0].columns.find((column) => column.name === 'TIME')!, {
+      dateFormat: 'yyyy-MM-dd',
+    });
+    await analyseSource(dated);
+    expect(component.converterParameters['Datumsformat']).toBe('yyyy-MM-dd');
+    component.converterParameters['Datumsformat'] = 'd.M.yyyy';
+    component.applySuggestions(true);
+    expect(component.converterParameters['Datumsformat']).toBe('d.M.yyyy');
+  });
+  it('clears automatic dates for incompatible mapped columns and retains explicit user choices', () => {
+    target.resourceType = 'indicator';
+    component.state.analysis = structuredClone(analysis);
+    Object.assign(
+      component.state.analysis.structures[0].columns.find((column) => column.name === 'TIME')!,
+      { dateFormat: 'yyyy-MM-dd' }
+    );
+    Object.assign(
+      component.state.analysis.structures[0].columns.find((column) => column.name === 'NAME')!,
+      { dateFormat: 'd.M.yyyy' }
+    );
+    component.timeColumn = 'TIME';
+    component.dateMappingChanged();
+    expect(component.converterParameters['Datumsformat']).toBe('yyyy-MM-dd');
+    component.additionalTimeseries = [
+      { indicatorValueProperty: 'VALUE', timestampProperty: 'NAME' },
+    ];
+    component.dateMappingChanged();
+    expect(component.converterParameters['Datumsformat']).toBeUndefined();
+    component.additionalTimeseries = [];
+    component.dateMappingChanged();
+    component.converterParameterChanged('Datumsformat');
+    component.timeColumn = 'NAME';
+    component.dateMappingChanged();
+    expect(component.converterParameters['Datumsformat']).toBe('yyyy-MM-dd');
+  });
+  it('detects the new date format after a manual CSV format and automatic Excel profile change', async () => {
+    target.resourceType = 'indicator';
+    const csvAnalysis = structuredClone(analysis);
+    Object.assign(csvAnalysis.structures[0].columns.find((column) => column.name === 'TIME')!, {
+      dateFormat: 'yyyy-MM-dd',
+    });
+    await analyseSource(csvAnalysis);
+    component.converterParameters['Datumsformat'] = 'dd.MM.yyyy';
+    component.converterParameterChanged('Datumsformat');
+    const excelAnalysis = structuredClone(csvAnalysis);
+    excelAnalysis.mimeType = 'application/excel-spreadsheet';
+    Object.assign(excelAnalysis.structures[0].columns.find((column) => column.name === 'TIME')!, {
+      dateFormat: 'd.M.yyyy',
+    });
+    const replacing = analyseSource(excelAnalysis, 'werte.xlsx');
+    http.expectOne((request) => request.method === 'DELETE').flush(null);
+    await replacing;
+    expect(component.converter?.name).toBe('Excel');
+    expect(component.converterParameters['Datumsformat']).toBe('d.M.yyyy');
+  });
+  it.each(['expert', 'mapping'] as const)(
+    'protects an explicit %s date format equal to the earlier automatic value',
+    async (origin) => {
+      target.resourceType = 'indicator';
+      const dated = structuredClone(analysis);
+      Object.assign(dated.structures[0].columns.find((column) => column.name === 'TIME')!, {
+        dateFormat: 'yyyy-MM-dd',
+      });
+      await analyseSource(dated);
+      if (origin === 'expert') {
+        let draft: any;
+        target.writeExpert = (value) => {
+          draft = value;
+        };
+        target.readExpert = () => draft;
+        component.toggleExpert();
+        component.toggleExpert();
+      } else {
+        const helper = TestBed.inject(KommonitorImporterHelperService);
+        helper.availableDatasourceTypes = [{ type: 'FILE', parameters: [] }];
+        (TestBed.inject(ResourceImportService).readJsonFile as jest.Mock).mockResolvedValue({
+          converter: {
+            name: 'CSV',
+            mimeType: 'text/csv',
+            parameters: [{ name: 'Datumsformat', value: 'yyyy-MM-dd' }],
+          },
+          dataSource: { type: 'FILE', parameters: [] },
+          propertyMapping: {
+            spatialReferenceKeyProperty: 'ID',
+            timeseriesMappings: [{ indicatorValueProperty: 'VALUE', timestampProperty: 'TIME' }],
+          },
+        });
+        await component.loadMapping({
+          target: { files: [new File(['{}'], 'mapping.json')] },
+        } as unknown as Event);
+        component.state.analysis = dated;
+      }
+      Object.assign(dated.structures[0].columns.find((column) => column.name === 'TIME')!, {
+        dateFormat: 'd.M.yyyy',
+      });
+      component.state.analysis = dated;
+      component.dateMappingChanged();
+      expect(component.converterParameters['Datumsformat']).toBe('yyyy-MM-dd');
+    }
+  );
+  it('hides the converter choice for an unambiguous format', async () => {
+    await analyseSource();
+    fixture.detectChanges();
+    const labels = [...fixture.nativeElement.querySelectorAll('label')] as HTMLElement[];
+    expect(
+      labels
+        .filter((label) => label.textContent?.includes('Fachlicher Konverter'))
+        .every((label) => label.hidden)
+    ).toBe(true);
+  });
   afterEach(() => {
     fixture.destroy();
     http.match((request) => request.method === 'DELETE').forEach((request) => request.flush(null));
@@ -600,7 +836,9 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
   });
   it('renders the three steps and retains the expert fallback', () => {
     let draft: AssistantDraft;
-    target.writeExpert = value => { draft = value; };
+    target.writeExpert = (value) => {
+      draft = value;
+    };
     target.readExpert = () => draft;
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Analysieren');
@@ -612,12 +850,17 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     expect(component.expert).toBe(false);
   });
   it('hides unavailable expert routes while retaining a disabled button for temporary busy state', () => {
-    const expertButton = () => [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.includes('Expertenmodus')) as HTMLButtonElement | undefined;
+    const expertButton = () =>
+      [...fixture.nativeElement.querySelectorAll('button')].find((button: any) =>
+        button.textContent.includes('Expertenmodus')
+      ) as HTMLButtonElement | undefined;
     expect(expertButton()).toBeUndefined();
     component.toggleExpert();
     expect(component.expert).toBe(false);
     let draft: AssistantDraft;
-    target.writeExpert = value => { draft = value; };
+    target.writeExpert = (value) => {
+      draft = value;
+    };
     target.readExpert = () => draft;
     for (const route of ['batch', 'aggregation'] as const) {
       fixture.componentRef.setInput('route', route);
@@ -634,14 +877,20 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
   });
   it('keeps an available expert button disabled during a pending analysis', async () => {
     let draft: AssistantDraft;
-    target.writeExpert = value => { draft = value; };
+    target.writeExpert = (value) => {
+      draft = value;
+    };
     target.readExpert = () => draft;
     fixture.componentRef.setInput('target', { ...target });
     fixture.detectChanges();
-    component.selectFile({ target: { files: [new File(['id;name'], 'pending.csv')] } } as unknown as Event);
+    component.selectFile({
+      target: { files: [new File(['id;name'], 'pending.csv')] },
+    } as unknown as Event);
     await component.analyse();
     fixture.detectChanges();
-    const button = fixture.nativeElement.querySelector('.assistant-toolbar button') as HTMLButtonElement;
+    const button = fixture.nativeElement.querySelector(
+      '.assistant-toolbar button'
+    ) as HTMLButtonElement;
     expect(component.expertAvailable).toBe(true);
     expect(component.state.busy).toBe(true);
     expect(button.disabled).toBe(true);
@@ -1121,7 +1370,9 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     component.format = 'application/geo+json';
     component.optionChanged();
     let draft: any;
-    target.writeExpert = value => { draft = value; };
+    target.writeExpert = (value) => {
+      draft = value;
+    };
     target.readExpert = () => draft;
     component.toggleExpert();
     expect(draft.mimeType).toBe('application/geo+json');
@@ -1132,7 +1383,9 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     component.sheet = 'old-sheet';
     component.separator = ';';
     let draft: any;
-    target.writeExpert = value => { draft = value; };
+    target.writeExpert = (value) => {
+      draft = value;
+    };
     target.readExpert = () => ({ ...draft, converter: geojson, converterParameterValues: {} });
     component.toggleExpert();
     component.toggleExpert();

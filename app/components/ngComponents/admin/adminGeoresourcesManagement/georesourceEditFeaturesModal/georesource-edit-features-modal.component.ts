@@ -1,3 +1,5 @@
+import { ImportAutofill } from '../../adminShared/importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../../adminShared/importAssistant/import-autofill.directive';
 import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
 import { AccessControlService } from 'services/access-control-service/access-control.service';
@@ -91,6 +93,7 @@ import { buildGeoresourceEditFeaturesForm } from './georesource-edit-features-fo
   templateUrl: './georesource-edit-features-modal.component.html',
   styleUrls: ['./georesource-edit-features-modal.component.scss'],
   imports: [
+    ImportAutofillDirective,
     ImportWorkspaceComponent,
     AgGridAngular,
     FormsModule,
@@ -108,6 +111,7 @@ import { buildGeoresourceEditFeaturesForm } from './georesource-edit-features-fo
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy {
+  readonly importAutofill = new ImportAutofill();
   expertImport = false;
   private readonly assistantGeoForms = new Map<
     string,
@@ -177,17 +181,25 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
         return { resourceId: id, putBody: this.buildPutBody(form), targetState: state(metadata) };
       },
       label: `Georessource ${dataset?.datasetName ?? '(kein Ziel gewählt)'} aktualisieren`,
-      reviewDetails: () => targetReviewDetails(current() ?? {}, this.accessControlService.accessControl ?? [], form.controls.periodOfValidity.getRawValue()),
+      reviewDetails: () =>
+        targetReviewDetails(
+          current() ?? {},
+          this.accessControlService.accessControl ?? [],
+          form.controls.periodOfValidity.getRawValue()
+        ),
       snapshot: () => ({
         id: current()?.georesourceId,
         body: this.buildPutBody(form),
         targetState: state(current()),
       }),
+      autofill: this.importAutofill,
       readExpert: () => this.importerObjectsConfig(),
       writeExpert: (draft) => {
+        const provenance = this.importAutofill.snapshot();
         applyAssistantDraft(this.importerForm, draft);
         this.editForm.controls.selectedFile.setValue(draft.selectedFile);
         this.attributeMappings_adminView = draft.attributeMappings;
+        this.importAutofill.restore(provenance);
       },
       validate: () => {
         form.controls.periodOfValidity.markAllAsTouched();
@@ -733,12 +745,15 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
 
   // Converter and data source methods
   onChangeConverter(): void {
+    this.importAutofill.clear();
     // Seed the dependent fields from the converter, like the spatial-unit twin
     // and the AngularJS original: schema and source format default to the
     // converter's first entry, the data source has to be picked again.
     this.schema = this.converter?.schemas ? this.converter.schemas[0] : '';
     this.mimeType = this.converter?.mimeTypes ? this.converter.mimeTypes[0] : '';
     this.datasourceType = undefined;
+    this.importAutofill.set('schema', this.importerForm.controls.schema.value, 'system');
+    this.importAutofill.set('format', this.importerForm.controls.mimeType.value, 'system');
   }
 
   onChangeMimeType(mimeType: string): void {
@@ -855,6 +870,7 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
       this.periodOfValidity = parsed.periodOfValidity;
       this.checkPeriodOfValidity();
     }
+    this.importAutofill.clear();
   }
 
   /**

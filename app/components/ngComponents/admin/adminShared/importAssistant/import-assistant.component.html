@@ -37,14 +37,16 @@
       }}
     </h2>
     @if (expertAvailable) {
-    <button
-      type="button"
-      class="btn btn-outline-secondary"
-      (click)="toggleExpert()"
-      [disabled]="!executionAllowed || state.busy || state.attempted || mappingBlockers.length > 0"
-    >
-      {{ expert ? 'Zum Assistenten' : 'Expertenmodus' }}
-    </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="toggleExpert()"
+        [disabled]="
+          !executionAllowed || state.busy || state.attempted || mappingBlockers.length > 0
+        "
+      >
+        {{ expert ? 'Zum Assistenten' : 'Expertenmodus' }}
+      </button>
     }
   </div>
   @if (workspaceMode && !expert) {
@@ -122,8 +124,6 @@
   }
 
   @if (!expert) {
-
-
     <div [hidden]="step !== 1 || state.attempted" class="source-analysis-panel">
       <h3 [hidden]="workspaceMode">Quelle analysieren</h3>
       @for (blocker of mappingBlockers; track blocker) {
@@ -238,6 +238,8 @@
           }}
           <select
             class="form-select"
+            [appImportAutofill]="autofill"
+            autofillField="format"
             [(ngModel)]="format"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="optionChanged()"
@@ -248,10 +250,12 @@
             }
           </select>
         </label>
-        <label
+        <label [hidden]="compatibleConverters.length <= 1"
           >Fachlicher Konverter
           <select
             class="form-select"
+            [appImportAutofill]="autofill"
+            autofillField="converter"
             [(ngModel)]="converter"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="converterChanged()"
@@ -273,6 +277,8 @@
           <label
             >Konverterschema<select
               class="form-select"
+              [appImportAutofill]="autofill"
+              autofillField="schema"
               [(ngModel)]="schema"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="optionChanged()"
@@ -291,9 +297,11 @@
             <label
               >{{ parameter.name }} (Pflichtfeld)<input
                 class="form-control"
+                [appImportAutofill]="autofill"
+                [autofillField]="'parameter.' + parameter.name"
                 [(ngModel)]="converterParameters[parameter.name]"
                 [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="optionChanged()"
+                (ngModelChange)="converterParameterChanged(parameter.name); optionChanged()"
               />
               @if (parameter.description) {
                 <span class="field-hint">{{ parameter.description }}</span>
@@ -312,6 +320,8 @@
         <label
           >KRS für die Konvertierung (Pflichtfeld)<input
             class="form-control"
+            [appImportAutofill]="autofill"
+            autofillField="crs"
             [(ngModel)]="crs"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="optionChanged()"
@@ -321,6 +331,8 @@
         <label
           >Tabellenblatt (Pflichtfeld)<input
             class="form-control"
+            [appImportAutofill]="autofill"
+            autofillField="sheet"
             [(ngModel)]="sheet"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="optionChanged()"
@@ -330,6 +342,8 @@
         <label
           >Trennzeichen (Pflichtfeld)<input
             class="form-control"
+            [appImportAutofill]="autofill"
+            autofillField="separator"
             [(ngModel)]="separator"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="optionChanged()"
@@ -342,6 +356,8 @@
             >Zeichensatz
             <select
               class="form-select"
+              [appImportAutofill]="autofill"
+              autofillField="encoding"
               [(ngModel)]="encoding"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="optionChanged()"
@@ -356,6 +372,8 @@
             >Trennzeichen
             <select
               class="form-select"
+              [appImportAutofill]="autofill"
+              autofillField="separator"
               [(ngModel)]="separator"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="optionChanged()"
@@ -372,6 +390,8 @@
             <input
               class="form-control"
               placeholder="z.B. EPSG:25832"
+              [appImportAutofill]="autofill"
+              autofillField="crs"
               [(ngModel)]="crs"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="optionChanged()"
@@ -397,6 +417,8 @@
           >Blatt oder Struktur
           <select
             class="form-select"
+            [appImportAutofill]="autofill"
+            autofillField="sheet"
             [(ngModel)]="sheet"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="optionChanged()"
@@ -414,7 +436,7 @@
           </p>
         }
         @if (step === 1) {
-          <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
+          <ng-container *ngTemplateOutlet="columnBand"></ng-container>
         }
         <p [hidden]="workspaceMode">
           {{ analysis.truncated ? 'Begrenzte Analyse' : 'Analysierte Struktur' }}. Geometrietypen
@@ -430,26 +452,26 @@
           Weiter zur Zuordnung
         </button>
       }
-    <details class="assistant-help">
-      <summary>Hilfe zum Import</summary>
-      <p>
-        Analysieren liest die gewählte Quelle. Zuordnen legt die Interpretation fest. Prüfen zeigt
-        echte Konverterwerte und Befunde. Der Probelauf prüft den bestehenden Importweg, schreibt
-        keine Fachdaten und bestätigt keine vollständigen Schreibrechte. Erst Ihre anschließende
-        Bestätigung startet den Import.
-      </p>
-      <p>
-        Warnungen und Entscheidungen erfordern eine bewusste Prüfung. Eine begrenzte Vorschau
-        beweist keine vollständige Datenqualität. Fehlende Sollbezüge bleiben nicht prüfbar.
-        Quelldaten werden hier nicht repariert.
-      </p>
-      @if (expertAvailable) {
-      <p>
-        Der Expertenmodus enthält das bisherige Importformular. Quelle und Zuordnung werden beim
-        Umschalten übernommen. Nach dem Wechsel ist eine neue Prüfung erforderlich.
-      </p>
-      }
-    </details>
+      <details class="assistant-help">
+        <summary>Hilfe zum Import</summary>
+        <p>
+          Analysieren liest die gewählte Quelle. Zuordnen legt die Interpretation fest. Prüfen zeigt
+          echte Konverterwerte und Befunde. Der Probelauf prüft den bestehenden Importweg, schreibt
+          keine Fachdaten und bestätigt keine vollständigen Schreibrechte. Erst Ihre anschließende
+          Bestätigung startet den Import.
+        </p>
+        <p>
+          Warnungen und Entscheidungen erfordern eine bewusste Prüfung. Eine begrenzte Vorschau
+          beweist keine vollständige Datenqualität. Fehlende Sollbezüge bleiben nicht prüfbar.
+          Quelldaten werden hier nicht repariert.
+        </p>
+        @if (expertAvailable) {
+          <p>
+            Der Expertenmodus enthält das bisherige Importformular. Quelle und Zuordnung werden beim
+            Umschalten übernommen. Nach dem Wechsel ist eine neue Prüfung erforderlich.
+          </p>
+        }
+      </details>
       <details class="mapping-reuse">
         <summary>Vorhandene Mappingdatei verwenden</summary>
         <p>
@@ -509,7 +531,7 @@
           <p>Prüfen Sie die Zuordnung. Mit Weiter übernehmen Sie Ihre Angaben für die Prüfung.</p>
         }
         @if (step === 2) {
-          <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
+          <ng-container *ngTemplateOutlet="columnBand"></ng-container>
         }
         @if (isIndicator) {
           <p>
@@ -541,10 +563,12 @@
           }}
         </p>
         <div class="assistant-fields basis-fields mapping-rows">
-          <label
+          <label [hidden]="compatibleConverters.length <= 1"
             >Fachlicher Konverter
             <select
               class="form-select"
+              [appImportAutofill]="autofill"
+              autofillField="converter"
               [(ngModel)]="converter"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="converterChanged()"
@@ -559,6 +583,8 @@
             <label
               >Konverterschema<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="schema"
                 [(ngModel)]="schema"
                 [ngModelOptions]="{ standalone: true }"
                 (ngModelChange)="invalidate()"
@@ -575,9 +601,11 @@
                 >{{ parameter.name }}{{ parameter.mandatory ? ' (Pflichtfeld)' : ''
                 }}<input
                   class="form-control"
+                  [appImportAutofill]="autofill"
+                  [autofillField]="'parameter.' + parameter.name"
                   [(ngModel)]="converterParameters[parameter.name]"
                   [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="invalidate()"
+                  (ngModelChange)="converterParameterChanged(parameter.name)"
                 />
                 @if (parameter.description) {
                   <span class="field-hint">{{ parameter.description }}</span>
@@ -586,8 +614,11 @@
             }
           }
           <label
-            >{{ isIndicator ? 'Gebietsschlüssel' : 'ID' }}<select
+            >{{ isIndicator ? 'Gebietsschlüssel' : 'ID'
+            }}<select
               class="form-select"
+              [appImportAutofill]="autofill"
+              autofillField="keyColumn"
               [(ngModel)]="keyColumn"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="invalidate()"
@@ -602,6 +633,8 @@
             <label
               >Wertespalte<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="valueColumn"
                 [(ngModel)]="valueColumn"
                 [ngModelOptions]="{ standalone: true }"
                 (ngModelChange)="invalidate()"
@@ -615,9 +648,11 @@
             <label
               >Zeitspalte<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="timeColumn"
                 [(ngModel)]="timeColumn"
                 [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="invalidate()"
+                (ngModelChange)="dateMappingChanged()"
               >
                 <option value="">Fester Zeitpunkt</option>
                 @for (column of columns; track column) {
@@ -629,6 +664,8 @@
               >Fester Zeitpunkt (ISO-Format)<input
                 class="form-control"
                 placeholder="JJJJ-MM-TT"
+                [appImportAutofill]="autofill"
+                autofillField="timestamp"
                 [(ngModel)]="timestamp"
                 [ngModelOptions]="{ standalone: true }"
                 (ngModelChange)="invalidate()"
@@ -638,6 +675,8 @@
             <label
               >Name<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="nameColumn"
                 [(ngModel)]="nameColumn"
                 [ngModelOptions]="{ standalone: true }"
                 (ngModelChange)="invalidate()"
@@ -651,9 +690,11 @@
             <label
               >Gültig ab (Quellspalte)<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="validStartColumn"
                 [(ngModel)]="validStartColumn"
                 [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="invalidate()"
+                (ngModelChange)="dateMappingChanged()"
               >
                 <option value="">Gültigkeitszeitraum des Ziels</option>
                 @for (column of columns; track column) {
@@ -664,9 +705,11 @@
             <label
               >Gültig bis (Quellspalte)<select
                 class="form-select"
+                [appImportAutofill]="autofill"
+                autofillField="validEndColumn"
                 [(ngModel)]="validEndColumn"
                 [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="invalidate()"
+                (ngModelChange)="dateMappingChanged()"
               >
                 <option value="">Gültigkeitszeitraum des Ziels</option>
                 @for (column of columns; track column) {
@@ -678,15 +721,20 @@
         </div>
         @if (isIndicator) {
           <section class="additional-series">
-            <h3>Weitere Zeitreihenzuordnungen</h3>
+            <h3>Weitere Zeitpunkte dieses Indikators</h3>
             <p>
-              Zusätzliche Wertespalten können je einen festen Zeitpunkt oder eine Zeitspalte
-              verwenden. Verwenden Sie ausschließlich die oben erkannten Quellspalten.
+              Ordnen Sie weitere Wertespalten demselben Zielindikator zu. Mehrere vorhandene
+              Indikatoren aktualisieren Sie über "Batch-Update" in der Indikatorverwaltung.
             </p>
             <app-timeseries-mapping-form
+              [autofill]="autofill"
+              autofillField="additionalTimeseries"
+              [columns]="columns"
+              [appImportAutofill]="autofill"
+              autofillField="additionalTimeseries"
               [(ngModel)]="additionalTimeseries"
               [ngModelOptions]="{ standalone: true }"
-              (ngModelChange)="invalidate()"
+              (ngModelChange)="dateMappingChanged()"
             />
           </section>
         }
@@ -713,6 +761,8 @@
             <label
               >KRS für die Konvertierung<input
                 class="form-control"
+                [appImportAutofill]="autofill"
+                autofillField="crs"
                 [(ngModel)]="crs"
                 [ngModelOptions]="{ standalone: true }"
                 (ngModelChange)="invalidate(); crsConfirmed = false"
@@ -779,10 +829,21 @@
           </div>
         </details>
         <details class="selected-attributes">
-          <summary>{{ isIndicator ? 'Zusätzliche Quellinformation (optional)' : 'Zusatzattribute zuordnen (optional)' }}</summary>
-          <h3>{{ isIndicator ? 'Zusätzliche Quellinformation' : 'Gewählte Zusatzattribute' }}</h3>
+          <summary>
+            {{
+              isIndicator
+                ? 'Quellinformation für den Bericht (optional)'
+                : 'Zusatzattribute zuordnen (optional)'
+            }}
+          </summary>
+          <h3>
+            {{ isIndicator ? 'Quellinformation für den Bericht' : 'Gewählte Zusatzattribute' }}
+          </h3>
           @if (isIndicator) {
-            <p>Die Zuordnung bleibt Quellinformation in Analyse und Bericht.</p>
+            <p>
+              Diese Angaben ergänzen ausschließlich Analyse und Bericht. Sie erzeugen keine weiteren
+              Indikatoren und werden nicht als Indikatorattribute gespeichert.
+            </p>
           }
           @for (attribute of attributeMappings; track $index; let index = $index) {
             <fieldset class="assistant-fields">
@@ -848,7 +909,7 @@
           [hidden]="aggregationView !== 'targets'"
         >
           @if (step === 2 && aggregationView === 'targets') {
-            <ng-container *ngTemplateOutlet="workspaceMode ? null : columnBand"></ng-container>
+            <ng-container *ngTemplateOutlet="columnBand"></ng-container>
           }
           <h3>Zusätzliche Ziele berechnen</h3>
           <p>Wählen Sie je Ziel die Schlüsselspalte und eine Berechnung.</p>
@@ -940,14 +1001,70 @@
       <h3 [hidden]="workspaceMode">Prüfbericht und Vorschau</h3>
       <section class="review-summary-card" aria-label="Importangaben prüfen">
         <dl class="review-list">
-          <div><dt>Ziel</dt><dd>{{ target.label }}</dd><button type="button" class="btn btn-link" (click)="reviewRequested.emit(0)" [disabled]="state.busy || state.attempted">Ändern</button></div>
-          <div><dt>Quelle</dt><dd>{{ file?.name || sourceType?.type || 'Dateiquelle' }} / {{ format }}</dd><button type="button" class="btn btn-link" (click)="go(1)" [disabled]="state.busy || state.attempted">Ändern</button></div>
-          <div><dt>Zuordnung</dt><dd>{{ isIndicator ? 'Gebietsschlüssel' : 'ID' }} aus {{ keyColumn || 'Noch offen' }}, {{ isIndicator ? 'Wert' : 'Name' }} aus {{ isIndicator ? valueColumn : nameColumn }}@if (isIndicator) { / {{ timeColumn || timestamp }} }</dd><button type="button" class="btn btn-link" (click)="go(2)" [disabled]="state.busy || state.attempted">Ändern</button></div>
+          <div>
+            <dt>Ziel</dt>
+            <dd>{{ target.label }}</dd>
+            <button
+              type="button"
+              class="btn btn-link"
+              (click)="reviewRequested.emit(0)"
+              [disabled]="state.busy || state.attempted"
+            >
+              Ändern
+            </button>
+          </div>
+          <div>
+            <dt>Quelle</dt>
+            <dd>{{ file?.name || sourceType?.type || 'Dateiquelle' }} / {{ format }}</dd>
+            <button
+              type="button"
+              class="btn btn-link"
+              (click)="go(1)"
+              [disabled]="state.busy || state.attempted"
+            >
+              Ändern
+            </button>
+          </div>
+          <div>
+            <dt>Zuordnung</dt>
+            <dd>
+              {{ isIndicator ? 'Gebietsschlüssel' : 'ID' }} aus {{ keyColumn || 'Noch offen' }},
+              {{ isIndicator ? 'Wert' : 'Name' }} aus {{ isIndicator ? valueColumn : nameColumn }}
+              @if (isIndicator) {
+                / {{ timeColumn || timestamp }}
+              }
+            </dd>
+            <button
+              type="button"
+              class="btn btn-link"
+              (click)="go(2)"
+              [disabled]="state.busy || state.attempted"
+            >
+              Ändern
+            </button>
+          </div>
           @for (row of targetReview; track row.label) {
-            <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd><button type="button" class="btn btn-link" (click)="reviewRequested.emit(0)" [disabled]="state.busy || state.attempted">Ansehen</button></div>
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+              <button
+                type="button"
+                class="btn btn-link"
+                (click)="reviewRequested.emit(0)"
+                [disabled]="state.busy || state.attempted"
+              >
+                Ansehen
+              </button>
+            </div>
           }
         </dl>
-        <p>{{ state.outcome ? 'Die Befunde gehören zum gemeldeten Importergebnis. Prüfen Sie den Zielbestand vor einem weiteren Import.' : 'Prüfen Sie Ziel, Quelle und Zuordnung sowie die folgenden Befunde. Ein Probelauf schreibt keine Fachdaten. Erst Ihre ausdrückliche Bestätigung startet den Import.' }}</p>
+        <p>
+          {{
+            state.outcome
+              ? 'Die Befunde gehören zum gemeldeten Importergebnis. Prüfen Sie den Zielbestand vor einem weiteren Import.'
+              : 'Prüfen Sie Ziel, Quelle und Zuordnung sowie die folgenden Befunde. Ein Probelauf schreibt keine Fachdaten. Erst Ihre ausdrückliche Bestätigung startet den Import.'
+          }}
+        </p>
       </section>
       @if (state.preview; as preview) {
         @if (!state.attempted) {
@@ -1067,200 +1184,202 @@
             </article>
           }
         </div>
-        <details class="converted-values"><summary>Konvertierte Werte und Geometrie ansehen</summary>
-        <label
-          >Vorschau durchsuchen<input
-            type="search"
-            class="form-control"
-            [(ngModel)]="filter"
-            [ngModelOptions]="{ standalone: true }"
-        /></label>
-        <p>
-          {{ rows.length }} von {{ convertedRows.length }} interpretierten Tabellenzeilen sichtbar.
-        </p>
-        @if (geocodingSkipped) {
-          <p role="status">
-            Quellwerte des Adressprofils ohne Geokodierung. Es ist keine geokodierte Geometrie
-            nachgewiesen. Der Endpfad verwendet ausschließlich den bestehenden Geokodierungsweg.
+        <details class="converted-values">
+          <summary>Konvertierte Werte und Geometrie ansehen</summary>
+          <label
+            >Vorschau durchsuchen<input
+              type="search"
+              class="form-control"
+              [(ngModel)]="filter"
+              [ngModelOptions]="{ standalone: true }"
+          /></label>
+          <p>
+            {{ rows.length }} von {{ convertedRows.length }} interpretierten Tabellenzeilen
+            sichtbar.
           </p>
-        }
-        <div
-          class="assistant-table"
-          tabindex="0"
-          [attr.aria-label]="
-            geocodingSkipped
-              ? 'Quellvorschau ohne Geokodierung'
-              : 'Tatsächlich konvertierte Vorschau'
-          "
-        >
-          <table>
-            <caption>
-              {{
-                geocodingSkipped
-                  ? 'Quellwerte des Adressprofils ohne Geokodierung'
-                  : 'Interpretierte Werte aus dem Bestandskonverter'
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th>Quellfundstelle</th>
-                @for (column of previewColumns; track column) {
-                  <th>{{ column }}</th>
-                }
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows; track $index) {
-                <tr>
-                  <th>{{ position(row.sourcePosition) }}</th>
-                  @for (column of previewColumns; track column) {
-                    <td [class.numeric]="isNumber(row.converted[column])">
-                      {{ display(row.converted[column]) }}
-                    </td>
-                  }
-                  <td>
-                    <button
-                      type="button"
-                      class="btn btn-outline-secondary"
-                      (click)="selectedRow = row"
-                    >
-                      Zeile anzeigen
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (!rows.length) {
-            <p>
-              {{
-                filter
-                  ? 'Keine Vorschauzeile entspricht dem Suchtext.'
-                  : 'Die Konvertierung lieferte keine Vorschauzeilen.'
-              }}
+          @if (geocodingSkipped) {
+            <p role="status">
+              Quellwerte des Adressprofils ohne Geokodierung. Es ist keine geokodierte Geometrie
+              nachgewiesen. Der Endpfad verwendet ausschließlich den bestehenden Geokodierungsweg.
             </p>
           }
-        </div>
-        @if (selectedRow; as row) {
-          <details open>
-            <summary>Zeilendetail / {{ position(row.sourcePosition) }}</summary>
-            @if (row.sourcePositions?.length) {
-              <p>Zusammengeführte Quellfundstellen</p>
-              <ul>
-                @for (source of row.sourcePositions; track $index) {
-                  <li>{{ position(source) }}</li>
-                }
-              </ul>
-            }
-            <dl>
-              @for (column of previewColumns; track column) {
-                <dt>{{ column }}</dt>
-                <dd>{{ display(row.converted[column]) }}</dd>
-              }
-            </dl>
-          </details>
-        }
-        @if (preview.featureCollection.features.length && preview.outputCrs === 'EPSG:4326') {
-          <h4>Kartenpreview</h4>
-          <p>
-            {{ preview.featureCollection.features.length }} konvertierte Geometrien, Ausgabe-KRS
-            EPSG:4326. Blaue Konturen markieren die konvertierten Objekte. Die Tabelle bietet die
-            zugehörigen Werte.
-          </p>
-          <button type="button" class="btn btn-outline-secondary" (click)="showMap(mapElement)">
-            Geometrien anzeigen
-          </button>
           <div
-            #mapElement
-            class="assistant-map"
-            role="region"
-            aria-label="Konvertierte Geometrien, Werte in der Vorschautabelle"
-          ></div>
-        } @else {
-          <p>
-            Keine Kartenpreview verfügbar. Es liegen keine konvertierten Geometrien im Ausgabe-KRS
-            EPSG:4326 vor.
-          </p>
-        }
-        @if (route === 'aggregation') {
-          <section aria-label="Berechnete Aggregationsvorschau">
-            <h4>Berechnete Aggregate, noch nicht gespeichert</h4>
-            @if (aggregationPreviewProblem) {
-              <p role="alert">{{ aggregationPreviewProblem }}</p>
-            }
-            @for (aggregate of preview.aggregations; track $index) {
-              <article>
-                <h5>{{ aggregationName(aggregate) }} / {{ aggregate.aggregateFunction }}</h5>
-                <p>
-                  Schlüsselspalte {{ aggregate.spatialReferenceKeyProperty }}.
-                  {{ aggregate.checkedRows }} Quellzeilen untersucht,
-                  {{ aggregate.totalRows }} Gruppen berechnet,
-                  {{ aggregate.rows.length }} Vorschaugruppen.
-                  {{
-                    aggregate.truncated
-                      ? 'Die angezeigte Vorschau ist abgeschnitten.'
-                      : 'Alle berechneten Gruppen dieser begrenzten Quelle werden angezeigt.'
-                  }}
-                  Höchstens fünf Quellfundstellen je Gruppe dienen als Beispiele. Fehlende
-                  Sollreferenzen bleiben nicht prüfbar.
-                </p>
-                @for (finding of aggregate.findings; track $index) {
-                  <p>
-                    <strong>{{ severityLabel(finding.severity) }}</strong> {{ finding.message }} /
-                    {{ finding.method }} / {{ finding.scope }} / {{ finding.count }} /
-                    {{ finding.reference }} {{ finding.thresholdNote }}
-                  </p>
+            class="assistant-table"
+            tabindex="0"
+            [attr.aria-label]="
+              geocodingSkipped
+                ? 'Quellvorschau ohne Geokodierung'
+                : 'Tatsächlich konvertierte Vorschau'
+            "
+          >
+            <table>
+              <caption>
+                {{
+                  geocodingSkipped
+                    ? 'Quellwerte des Adressprofils ohne Geokodierung'
+                    : 'Interpretierte Werte aus dem Bestandskonverter'
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th>Quellfundstelle</th>
+                  @for (column of previewColumns; track column) {
+                    <th>{{ column }}</th>
+                  }
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows; track $index) {
+                  <tr>
+                    <th>{{ position(row.sourcePosition) }}</th>
+                    @for (column of previewColumns; track column) {
+                      <td [class.numeric]="isNumber(row.converted[column])">
+                        {{ display(row.converted[column]) }}
+                      </td>
+                    }
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        (click)="selectedRow = row"
+                      >
+                        Zeile anzeigen
+                      </button>
+                    </td>
+                  </tr>
                 }
-                <div
-                  class="assistant-table"
-                  tabindex="0"
-                  [attr.aria-label]="'Aggregationswerte ' + aggregationName(aggregate)"
-                >
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Zielgebietsschlüssel</th>
-                        <th>Zeitpunkt</th>
-                        <th>Berechneter Wert</th>
-                        <th>Beispielhafte Quellfundstellen</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (row of aggregate.rows; track $index) {
-                        @for (
-                          value of aggregateSeries(row.converted['timeSeriesValueList']);
-                          track $index
-                        ) {
-                          <tr>
-                            <td>{{ display(row.converted['spatialReferenceKey']) }}</td>
-                            <td>{{ display(value.timestamp) }}</td>
-                            <td>{{ display(value.value) }}</td>
-                            <td>
-                              @for (source of row.sourcePositions; track $index) {
-                                <p>{{ position(source) }}</p>
-                              }
-                            </td>
-                          </tr>
-                        } @empty {
-                          <tr>
-                            <td>{{ display(row.converted['spatialReferenceKey']) }}</td>
-                            <td colspan="2">Keine Zeitwerte bereitgestellt</td>
-                            <td>
-                              @for (source of row.sourcePositions; track $index) {
-                                <p>{{ position(source) }}</p>
-                              }
-                            </td>
-                          </tr>
-                        }
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              </article>
+              </tbody>
+            </table>
+            @if (!rows.length) {
+              <p>
+                {{
+                  filter
+                    ? 'Keine Vorschauzeile entspricht dem Suchtext.'
+                    : 'Die Konvertierung lieferte keine Vorschauzeilen.'
+                }}
+              </p>
             }
-          </section>
-        }
+          </div>
+          @if (selectedRow; as row) {
+            <details open>
+              <summary>Zeilendetail / {{ position(row.sourcePosition) }}</summary>
+              @if (row.sourcePositions?.length) {
+                <p>Zusammengeführte Quellfundstellen</p>
+                <ul>
+                  @for (source of row.sourcePositions; track $index) {
+                    <li>{{ position(source) }}</li>
+                  }
+                </ul>
+              }
+              <dl>
+                @for (column of previewColumns; track column) {
+                  <dt>{{ column }}</dt>
+                  <dd>{{ display(row.converted[column]) }}</dd>
+                }
+              </dl>
+            </details>
+          }
+          @if (preview.featureCollection.features.length && preview.outputCrs === 'EPSG:4326') {
+            <h4>Kartenpreview</h4>
+            <p>
+              {{ preview.featureCollection.features.length }} konvertierte Geometrien, Ausgabe-KRS
+              EPSG:4326. Blaue Konturen markieren die konvertierten Objekte. Die Tabelle bietet die
+              zugehörigen Werte.
+            </p>
+            <button type="button" class="btn btn-outline-secondary" (click)="showMap(mapElement)">
+              Geometrien anzeigen
+            </button>
+            <div
+              #mapElement
+              class="assistant-map"
+              role="region"
+              aria-label="Konvertierte Geometrien, Werte in der Vorschautabelle"
+            ></div>
+          } @else {
+            <p>
+              Keine Kartenpreview verfügbar. Es liegen keine konvertierten Geometrien im Ausgabe-KRS
+              EPSG:4326 vor.
+            </p>
+          }
+          @if (route === 'aggregation') {
+            <section aria-label="Berechnete Aggregationsvorschau">
+              <h4>Berechnete Aggregate, noch nicht gespeichert</h4>
+              @if (aggregationPreviewProblem) {
+                <p role="alert">{{ aggregationPreviewProblem }}</p>
+              }
+              @for (aggregate of preview.aggregations; track $index) {
+                <article>
+                  <h5>{{ aggregationName(aggregate) }} / {{ aggregate.aggregateFunction }}</h5>
+                  <p>
+                    Schlüsselspalte {{ aggregate.spatialReferenceKeyProperty }}.
+                    {{ aggregate.checkedRows }} Quellzeilen untersucht,
+                    {{ aggregate.totalRows }} Gruppen berechnet,
+                    {{ aggregate.rows.length }} Vorschaugruppen.
+                    {{
+                      aggregate.truncated
+                        ? 'Die angezeigte Vorschau ist abgeschnitten.'
+                        : 'Alle berechneten Gruppen dieser begrenzten Quelle werden angezeigt.'
+                    }}
+                    Höchstens fünf Quellfundstellen je Gruppe dienen als Beispiele. Fehlende
+                    Sollreferenzen bleiben nicht prüfbar.
+                  </p>
+                  @for (finding of aggregate.findings; track $index) {
+                    <p>
+                      <strong>{{ severityLabel(finding.severity) }}</strong> {{ finding.message }} /
+                      {{ finding.method }} / {{ finding.scope }} / {{ finding.count }} /
+                      {{ finding.reference }} {{ finding.thresholdNote }}
+                    </p>
+                  }
+                  <div
+                    class="assistant-table"
+                    tabindex="0"
+                    [attr.aria-label]="'Aggregationswerte ' + aggregationName(aggregate)"
+                  >
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Zielgebietsschlüssel</th>
+                          <th>Zeitpunkt</th>
+                          <th>Berechneter Wert</th>
+                          <th>Beispielhafte Quellfundstellen</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of aggregate.rows; track $index) {
+                          @for (
+                            value of aggregateSeries(row.converted['timeSeriesValueList']);
+                            track $index
+                          ) {
+                            <tr>
+                              <td>{{ display(row.converted['spatialReferenceKey']) }}</td>
+                              <td>{{ display(value.timestamp) }}</td>
+                              <td>{{ display(value.value) }}</td>
+                              <td>
+                                @for (source of row.sourcePositions; track $index) {
+                                  <p>{{ position(source) }}</p>
+                                }
+                              </td>
+                            </tr>
+                          } @empty {
+                            <tr>
+                              <td>{{ display(row.converted['spatialReferenceKey']) }}</td>
+                              <td colspan="2">Keine Zeitwerte bereitgestellt</td>
+                              <td>
+                                @for (source of row.sourcePositions; track $index) {
+                                  <p>{{ position(source) }}</p>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              }
+            </section>
+          }
         </details>
         <button type="button" class="btn btn-outline-secondary" (click)="report()">
           Prüfbericht herunterladen

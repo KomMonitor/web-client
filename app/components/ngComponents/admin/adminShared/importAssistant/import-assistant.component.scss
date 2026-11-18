@@ -576,10 +576,7 @@ dl {
 :host ::ng-deep .in-workspace app-timeseries-mapping-form {
   display: block;
   max-width: 100%;
-  overflow-x: auto;
-}
-:host ::ng-deep .in-workspace app-timeseries-mapping-form table {
-  min-width: 650px;
+  min-width: 0;
 }
 
 :host ::ng-deep .in-workspace app-timeseries-mapping-form button {

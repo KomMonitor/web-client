@@ -90,15 +90,18 @@ describe('Import workspace with real separate editor sessions', () => {
     expect(workspace.editor!.state.outcome).toBe('unknown');
     expect(workspace.targetChangeLocked).toBe(true);
   });
-  it('keeps analysed columns and source notices in the overview only', async () => {
+  it('shows columns below the main source view and reading options in the overview', async () => {
     workspace.selectRoute('single');
     add('a');
     const editor = await analyse('a', 'overview.csv');
     workspace.go(2);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('main .column-reference')).toBeNull();
-    expect(element.querySelector('aside .source-columns')?.textContent).toContain('id');
+    expect(element.querySelector('main .column-reference')?.textContent).toContain('id');
+    expect(element.querySelector('aside .source-columns')).toBeNull();
+    expect(element.querySelector('aside')?.textContent).toContain('UTF-8');
+    expect(element.querySelector('aside')?.textContent).toContain('Trennzeichen');
+    expect(element.querySelector('aside')?.textContent).not.toContain('Koordinatenreferenzsystem');
     expect(element.querySelector('aside')?.textContent).toContain('overview.csv');
     expect(element.querySelector('main .assistant-message')).toBeNull();
     expect(workspace.status(workspace.jobs[0])).toBe(editor.message);
@@ -106,6 +109,16 @@ describe('Import workspace with real separate editor sessions', () => {
     fixture.detectChanges();
     expect(workspace.status(workspace.jobs[0])).toBe('Analyse nicht mehr aktuell');
     expect(element.querySelector('aside .source-columns')).toBeNull();
+  });
+  it('shows an explicitly set CRS in the overview without source columns', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    const editor = await analyse('a', 'crs.csv');
+    editor.crs = 'EPSG:25832';
+    workspace.go(2);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('aside').textContent).toContain('EPSG:25832');
+    expect(fixture.nativeElement.querySelector('aside .source-columns')).toBeNull();
   });
   beforeEach(async () => {
     metadataRevision = 0;
@@ -456,7 +469,7 @@ describe('Import workspace with real separate editor sessions', () => {
     add('a');
     const editor = await analyse('a', 'samples.csv');
     const columns = [
-      ...fixture.nativeElement.querySelectorAll('aside .source-column'),
+      ...fixture.nativeElement.querySelectorAll('main .analysis-columns article'),
     ] as HTMLElement[];
     expect(columns.map((column) => column.querySelector('strong')?.textContent?.trim())).toEqual([
       'id',
@@ -476,7 +489,7 @@ describe('Import workspace with real separate editor sessions', () => {
     ]);
     editor.optionChanged();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('aside .source-columns')).toBeNull();
+    expect(fixture.nativeElement.querySelector('main .column-reference')).toBeNull();
     editor.sourceChanged();
     fixture.detectChanges();
     expect(editor.sourceSamples).toEqual([]);

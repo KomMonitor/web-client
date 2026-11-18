@@ -1,3 +1,5 @@
+import { ImportAutofill } from '../../adminShared/importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../../adminShared/importAssistant/import-autofill.directive';
 import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { BoundedPickerPanelDirective } from 'components/ngComponents/customElements/bounded-picker-panel.directive';
 import { HttpClient } from '@angular/common/http';
@@ -115,6 +117,7 @@ const STEP_KEYS = ['metadata', 'general', 'topics', 'security', 'data'] as const
   templateUrl: './georesource-add-modal.component.html',
   styleUrls: ['./georesource-add-modal.component.scss'],
   imports: [
+    ImportAutofillDirective,
     BoundedPickerPanelDirective,
     ImportWorkspaceComponent,
     FormsModule,
@@ -139,6 +142,7 @@ const STEP_KEYS = ['metadata', 'general', 'topics', 'security', 'data'] as const
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeoresourceAddModalComponent implements OnInit {
+  readonly importAutofill = new ImportAutofill();
   expertImport = false;
   get assistantTarget(): AssistantTarget {
     return {
@@ -151,7 +155,13 @@ export class GeoresourceAddModalComponent implements OnInit {
       }),
       label: `Georessource ${this.addForm.controls.metadata.controls.datasetName.value || '(noch ohne Namen)'} anlegen`,
       snapshot: () => this.buildPostBody_georesources(),
-      reviewDetails: () => targetReviewDetails(this.buildPostBody_georesources(), this.accessControlService.accessControl ?? [], this.periodOfValidityGroup.getRawValue()),
+      reviewDetails: () =>
+        targetReviewDetails(
+          this.buildPostBody_georesources(),
+          this.accessControlService.accessControl ?? [],
+          this.periodOfValidityGroup.getRawValue()
+        ),
+      autofill: this.importAutofill,
       readExpert: () => ({
         ...importerFormToConfig(this.importerForm),
         selectedFile: this.selectedDataSourceFile,
@@ -160,9 +170,11 @@ export class GeoresourceAddModalComponent implements OnInit {
         attributeMappings: this.attributeMappings_adminView,
       }),
       writeExpert: (draft) => {
+        const provenance = this.importAutofill.snapshot();
         applyAssistantDraft(this.importerForm, draft);
         this.addForm.controls.data.controls.selectedFile.setValue(draft.selectedFile);
         this.attributeMappings_adminView = draft.attributeMappings;
+        this.importAutofill.restore(provenance);
       },
       validate: () => {
         const invalid =
@@ -548,12 +560,15 @@ export class GeoresourceAddModalComponent implements OnInit {
   // Importer methods
   /** Seeds schema/mime type and rebuilds the parameter controls for a converter. */
   onChangeConverter(): void {
+    this.importAutofill.clear();
     const converter = this.importerForm.controls.converter.value;
     this.importerForm.controls.schema.setValue(converter?.schemas ? converter.schemas[0] : '');
     this.importerForm.controls.mimeType.setValue(
       converter?.mimeTypes ? converter.mimeTypes[0] : ''
     );
     syncConverterParameterControls(this.importerForm, converter);
+    this.importAutofill.set('schema', this.importerForm.controls.schema.value, 'system');
+    this.importAutofill.set('format', this.importerForm.controls.mimeType.value, 'system');
   }
 
   /**
@@ -952,6 +967,7 @@ export class GeoresourceAddModalComponent implements OnInit {
         endDate: this.mappingConfigImportSettings.periodOfValidity.endDate,
       });
     }
+    this.importAutofill.clear();
   }
 
   /** Applies imported bbox data-source parameters onto the dedicated bbox form fields. */

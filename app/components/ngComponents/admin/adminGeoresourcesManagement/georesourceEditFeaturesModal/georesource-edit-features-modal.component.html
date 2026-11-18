@@ -1,7 +1,21 @@
 <div class="modal-header import-dialog-header">
-  <button type="button" class="import-back" [hidden]="!stepper.isActive('batch')"
-    aria-label="Zur Bestandsübersicht" (click)="stepper.goToKey('overview')">
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <button
+    type="button"
+    class="import-back"
+    [hidden]="!stepper.isActive('batch')"
+    aria-label="Zur Bestandsübersicht"
+    (click)="stepper.goToKey('overview')"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M19 12H5m7-7-7 7 7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
     <span>Zur Bestandsübersicht</span>
   </button>
   <h4
@@ -249,7 +263,7 @@
             </button>
           </div>
         </app-import-workspace>
-        <div [hidden]="!expertImport">
+        <div class="import-expert-form" [hidden]="!expertImport">
           <!--
             The mapping import/export pair was `position: absolute` in the
             top-left corner of this step, where it covered the stepper's first
@@ -300,6 +314,8 @@
               <div class="form-group">
                 <label>{{ 'ADMIN_GEORESOURCES.COMMON.GEODATA_SOURCE_FORMAT' | translate }}*</label>
                 <select
+                  [appImportAutofill]="importAutofill"
+                  autofillField="converter"
                   formControlName="converter"
                   class="form-control"
                   appAria="gre-data-converter"
@@ -321,7 +337,13 @@
                 <div>
                   <div class="form-group">
                     <label>{{ 'ADMIN_GEORESOURCES.COMMON.SCHEMA' | translate }}*</label>
-                    <select formControlName="schema" class="form-control" appAria="gre-data-schema">
+                    <select
+                      [appImportAutofill]="importAutofill"
+                      autofillField="schema"
+                      formControlName="schema"
+                      class="form-control"
+                      appAria="gre-data-schema"
+                    >
                       <option disabled selected value>
                         {{ 'ADMIN_GEORESOURCES.COMMON.CHOOSE_SCHEMA' | translate }}
                       </option>
@@ -342,6 +364,8 @@
                   <div class="form-group">
                     <label>{{ 'ADMIN_GEORESOURCES.COMMON.SOURCE_FORMAT' | translate }}*</label>
                     <select
+                      [appImportAutofill]="importAutofill"
+                      autofillField="format"
                       formControlName="mimeType"
                       class="form-control"
                       appAria="gre-data-mime-type"
@@ -372,6 +396,16 @@
                     </label>
                     @if (parameter.name === 'CRS') {
                       <km-epsg-picker
+                        [appImportAutofill]="importAutofill"
+                        [autofillField]="
+                          parameter.name === 'CRS'
+                            ? 'crs'
+                            : parameter.name === 'Arbeitsblatt'
+                              ? 'sheet'
+                              : parameter.name === 'Trennzeichen'
+                                ? 'separator'
+                                : 'parameter.' + parameter.name
+                        "
                         [formControlName]="parameter.name"
                         valueFormat="crs"
                         label=""
@@ -380,6 +414,16 @@
                       <input
                         type="text"
                         class="form-control"
+                        [appImportAutofill]="importAutofill"
+                        [autofillField]="
+                          parameter.name === 'CRS'
+                            ? 'crs'
+                            : parameter.name === 'Arbeitsblatt'
+                              ? 'sheet'
+                              : parameter.name === 'Trennzeichen'
+                                ? 'separator'
+                                : 'parameter.' + parameter.name
+                        "
                         [formControlName]="parameter.name"
                         [placeholder]="parameter.name"
                       />
@@ -407,6 +451,8 @@
                     <div class="form-group">
                       <label>{{ 'ADMIN_GEORESOURCES.COMMON.DATASOURCE_TYPE' | translate }}*</label>
                       <select
+                        [appImportAutofill]="importAutofill"
+                        autofillField="sourceType"
                         formControlName="datasourceType"
                         class="form-control"
                         appAria="gre-data-datasource-type"
@@ -597,6 +643,8 @@
                 <input
                   type="text"
                   class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="keyColumn"
                   formControlName="idProperty"
                   appAria="gre-data-id-property"
                 />
@@ -622,6 +670,8 @@
                 <input
                   type="text"
                   class="form-control"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="nameColumn"
                   formControlName="nameProperty"
                   appAria="gre-data-name-property"
                 />
@@ -647,7 +697,13 @@
                 <label>{{
                   'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_ATTRIBUTE' | translate
                 }}</label>
-                <input type="text" formControlName="validStartDateProperty" class="form-control" />
+                <input
+                  type="text"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="validStartColumn"
+                  formControlName="validStartDateProperty"
+                  class="form-control"
+                />
                 <div class="help-block">
                   <p>
                     {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_START_HINT' | translate }}
@@ -656,7 +712,13 @@
               </div>
               <div class="form-group">
                 <label>{{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_ATTRIBUTE' | translate }}</label>
-                <input type="text" formControlName="validEndDateProperty" class="form-control" />
+                <input
+                  type="text"
+                  [appImportAutofill]="importAutofill"
+                  autofillField="validEndColumn"
+                  formControlName="validEndDateProperty"
+                  class="form-control"
+                />
                 <div class="help-block">
                   <p>
                     {{ 'ADMIN_GEORESOURCES.COMMON.LIFETIME_END_HINT' | translate }}

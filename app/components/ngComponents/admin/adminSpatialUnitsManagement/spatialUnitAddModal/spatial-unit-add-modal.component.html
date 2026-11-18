@@ -97,7 +97,6 @@
       instead of beside the dialog's confirm/cancel controls.
     -->
 
-
     <!-- Step 3/4: Räumlicher Datensatz -->
     <!-- Switched via `display` rather than `@if` so the importer form keeps its
          state, including the attribute mappings added so far, while the user
@@ -109,36 +108,37 @@
         (completed)="onAssistantCompleted($event)"
       >
         <div assistant-target-settings>
-          <details class="metadata-tools"><summary>Metadaten importieren oder exportieren</summary>
-    <div class="dialog-toolbar">
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onImportSpatialUnitAddMetadata()"
-        [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-          'ADMIN_SPATIAL_UNITS.COMMON.METADATA_IMPORT' | translate
-        }}
-      </button>
-      <input
-        hidden
-        type="file"
-        #metadataImportFile
-        (change)="onMetadataFileSelected($event)"
-        accept=".json,"
-      />
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onExportSpatialUnitAddMetadata()"
-        [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-          'ADMIN_SPATIAL_UNITS.COMMON.METADATA_EXPORT' | translate
-        }}
-      </button>
-    </div>
+          <details class="metadata-tools">
+            <summary>Metadaten importieren oder exportieren</summary>
+            <div class="dialog-toolbar">
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="onImportSpatialUnitAddMetadata()"
+                [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_METADATA_TITLE' | translate"
+              >
+                <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+                  'ADMIN_SPATIAL_UNITS.COMMON.METADATA_IMPORT' | translate
+                }}
+              </button>
+              <input
+                hidden
+                type="file"
+                #metadataImportFile
+                (change)="onMetadataFileSelected($event)"
+                accept=".json,"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="onExportSpatialUnitAddMetadata()"
+                [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_METADATA_TITLE' | translate"
+              >
+                <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+                  'ADMIN_SPATIAL_UNITS.COMMON.METADATA_EXPORT' | translate
+                }}
+              </button>
+            </div>
           </details>
           @if (true) {
             <app-spatial-unit-metadata-step
@@ -243,7 +243,7 @@
           </button>
         </div>
       </app-import-workspace>
-      <div [hidden]="!expertImport">
+      <div class="import-expert-form" [hidden]="!expertImport">
         <!-- Reads of the importer form used by the conditionals below; the
            component no longer mirrors these controls in plain accessors. -->
         @let selectedConverter = importerForm.controls.converter.value;
@@ -300,7 +300,13 @@
               <label class="form-label"
                 >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT_GEO' | translate }}*</label
               >
-              <select formControlName="converter" class="form-control" appAria="su-data-converter">
+              <select
+                [appImportAutofill]="importAutofill"
+                autofillField="converter"
+                formControlName="converter"
+                class="form-control"
+                appAria="su-data-converter"
+              >
                 <option [ngValue]="null">
                   {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SOURCE_FORMAT' | translate }}
                 </option>
@@ -321,7 +327,13 @@
                   <label class="form-label"
                     >{{ 'ADMIN_SPATIAL_UNITS.DATA.SCHEMA' | translate }}*</label
                   >
-                  <select formControlName="schema" class="form-control" appAria="su-data-schema">
+                  <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="schema"
+                    formControlName="schema"
+                    class="form-control"
+                    appAria="su-data-schema"
+                  >
                     <option [ngValue]="''">
                       {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SCHEMA' | translate }}
                     </option>
@@ -342,6 +354,8 @@
                     >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT' | translate }}*</label
                   >
                   <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="format"
                     formControlName="mimeType"
                     class="form-control"
                     appAria="su-data-mime-type"
@@ -372,13 +386,37 @@
                     }
                   </label>
                   @if (parameter.name === 'CRS') {
-                    <km-epsg-picker [formControlName]="parameter.name" valueFormat="crs" label="" />
+                    <km-epsg-picker
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
+                      [formControlName]="parameter.name"
+                      valueFormat="crs"
+                      label=""
+                    />
                   } @else {
                     <input
                       type="text"
                       [id]="'converterParameter_spatialUnitAdd_' + parameter.name"
                       class="form-control"
                       [placeholder]="parameter.name"
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
                       [formControlName]="parameter.name"
                     />
                     <div class="help-block">
@@ -405,6 +443,8 @@
                     >{{ 'ADMIN_SPATIAL_UNITS.DATA.DATASOURCE_TYPE' | translate }}*</label
                   >
                   <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="sourceType"
                     formControlName="datasourceType"
                     class="form-control"
                     appAria="su-data-datasource-type"
@@ -598,6 +638,8 @@
               <input
                 type="text"
                 class="form-control"
+                [appImportAutofill]="importAutofill"
+                autofillField="keyColumn"
                 formControlName="idProperty"
                 appAria="su-data-id-property"
               />
@@ -618,6 +660,8 @@
               <input
                 type="text"
                 class="form-control"
+                [appImportAutofill]="importAutofill"
+                autofillField="nameColumn"
                 formControlName="nameProperty"
                 appAria="su-data-name-property"
               />
@@ -635,7 +679,13 @@
               <label class="form-label">{{
                 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START' | translate
               }}</label>
-              <input type="text" formControlName="validStartDateProperty" class="form-control" />
+              <input
+                type="text"
+                [appImportAutofill]="importAutofill"
+                autofillField="validStartColumn"
+                formControlName="validStartDateProperty"
+                class="form-control"
+              />
               <div class="help-block">
                 <p>
                   {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START_HINT' | translate }}
@@ -647,7 +697,13 @@
               <label class="form-label">{{
                 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END' | translate
               }}</label>
-              <input type="text" formControlName="validEndDateProperty" class="form-control" />
+              <input
+                type="text"
+                [appImportAutofill]="importAutofill"
+                autofillField="validEndColumn"
+                formControlName="validEndDateProperty"
+                class="form-control"
+              />
               <div class="help-block">
                 <p>
                   {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END_HINT' | translate }}

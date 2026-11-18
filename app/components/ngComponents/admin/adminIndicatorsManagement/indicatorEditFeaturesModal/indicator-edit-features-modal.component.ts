@@ -1,3 +1,5 @@
+import { ImportAutofill } from '../../adminShared/importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../../adminShared/importAssistant/import-autofill.directive';
 import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -67,6 +69,7 @@ declare const $: any;
   templateUrl: './indicator-edit-features-modal.component.html',
   styleUrls: ['./indicator-edit-features-modal.component.scss'],
   imports: [
+    ImportAutofillDirective,
     ImportWorkspaceComponent,
     TranslateModule,
     FormsModule,
@@ -83,6 +86,7 @@ declare const $: any;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IndicatorEditFeaturesModalComponent implements OnInit {
+  readonly importAutofill = new ImportAutofill();
   expertImport = false;
   private assistantIndicatorBody(unit = this.targetSpatialUnitMetadata): any {
     return unit && this.currentIndicatorDataset
@@ -170,11 +174,16 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
         };
       },
       label: `Indikatorwerte ${this.currentIndicatorDataset?.indicatorName ?? '(kein Ziel gewählt)'} / ${unit?.spatialUnitLevel ?? '(keine Raumebene)'} aktualisieren`,
-      reviewDetails: () => targetReviewDetails(this.assistantIndicatorBody(currentUnit()) ?? {}, this.accessControlService.accessControl ?? []),
+      reviewDetails: () =>
+        targetReviewDetails(
+          this.assistantIndicatorBody(currentUnit()) ?? {},
+          this.accessControlService.accessControl ?? []
+        ),
       snapshot: () => ({
         id: this.currentIndicatorDataset?.indicatorId,
         body: this.assistantIndicatorBody(currentUnit()),
       }),
+      autofill: this.importAutofill,
       readExpert: () => ({
         converter: this.converter,
         schema: this.schema,
@@ -193,6 +202,7 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
         timeseriesMappings: this.timeseriesMappingReference,
       }),
       writeExpert: (draft) => {
+        const provenance = this.importAutofill.snapshot();
         this.editForm.patchValue({
           converter: draft.converter,
           schema: draft.schema,
@@ -213,6 +223,7 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
         );
         this.editForm.controls.converterParameters.patchValue(draft.converterParameterValues);
         this.editForm.controls.datasourceTypeParameters.patchValue(draft.datasourceTypeFormValues);
+        this.importAutofill.restore(provenance);
       },
       validate,
       execute: (definitions, dryRun) => {
@@ -641,6 +652,7 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
   }
 
   onChangeConverter(): void {
+    this.importAutofill.clear();
     this.schema = this.converter?.schemas ? this.converter.schemas[0] : undefined;
     this.mimeType = this.converter?.mimeTypes?.[0];
     // Fresh parameter controls for the newly selected converter, CRS included:
@@ -648,6 +660,8 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
     // `buildConverterDefinition` returns null without it. It used to be hidden
     // here, which made every GeoJSON import end in "required fields missing".
     syncParameterControls(this.editForm.controls.converterParameters, this.converter?.parameters);
+    this.importAutofill.set('schema', this.editForm.controls.schema.value, 'system');
+    this.importAutofill.set('format', this.editForm.controls.mimeType.value, 'system');
   }
 
   /**

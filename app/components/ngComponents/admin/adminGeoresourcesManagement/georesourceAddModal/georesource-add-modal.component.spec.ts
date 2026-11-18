@@ -1061,6 +1061,29 @@ describe('GeoresourceAddModalComponent', () => {
       });
     });
 
+    it('retains automatic defaults through expert source and file selection, and keeps manual defaults unmarked', () => {
+      TestBed.inject(KommonitorImporterHelperService).availableConverters = [
+        { ...CSV_CONVERTER, schemas: ['catalog-schema'] },
+      ];
+      renderedFixture.detectChanges();
+      chooseConverter('CSV');
+      chooseDatasourceType('FILE');
+      rendered.onGeoresourceFileSelected({ target: { files: [new File(['ID'], 'werte.csv')] } });
+      renderedFixture.detectChanges();
+      const format = query<HTMLSelectElement>('[data-autofill-field="format"]')!;
+      expect(rendered.importerForm.controls.mimeType.value).toBe('text/csv');
+      expect(format.classList.contains('import-autofill')).toBe(true);
+      expect(format.parentElement?.textContent).toContain('Automatisch vorbelegt');
+      const schema = query<HTMLSelectElement>('[data-autofill-field="schema"]')!;
+      expect(rendered.importerForm.controls.schema.value).toBe('catalog-schema');
+      expect(schema.classList.contains('import-autofill')).toBe(true);
+      expect(schema.parentElement?.textContent).toContain('Automatisch vorbelegt');
+      format.dispatchEvent(new Event('change', { bubbles: true }));
+      chooseDatasourceType('HTTP');
+      expect(rendered.importerForm.controls.mimeType.value).toBe('text/csv');
+      expect(format.classList.contains('import-autofill')).toBe(false);
+      expect(format.parentElement?.querySelector('.import-autofill-hint')).toBeNull();
+    });
     it('renders a field per data source parameter', () => {
       chooseConverter('CSV');
 

@@ -585,16 +585,13 @@
               @if (sourceEditor.state.analysis; as analysis) {
                 <div class="source-overview">
                   <dl>
-                    <dt>Struktur</dt>
-                    <dd>{{ sourceEditor.selectedStructure?.name || 'Keine gewählt' }}</dd>
-                    <dt>Umfang</dt>
-                    <dd>
-                      {{ sourceEditor.selectedStructure?.rowCount }} Zeilen,
-                      {{ sourceEditor.selectedStructure?.columns?.length || 0 }} Spalten
-                    </dd>
-                    @if (!sourceEditor.isIndicator) {
-                      <dt>Geometrietypen</dt>
-                      <dd>{{ analysis.geometryTypes.join(', ') || 'Keine ermittelt' }}</dd>
+                    <dt>Zeichensatz</dt>
+                    <dd>{{ sourceEditor.encoding || analysis.encoding || 'Automatisch' }}</dd>
+                    <dt>Trennzeichen</dt>
+                    <dd>{{ sourceEditor.separator === '\t' ? 'Tabulator' : sourceEditor.separator || analysis.separator || 'Nicht zutreffend' }}</dd>
+                    @if (sourceEditor.crs) {
+                      <dt>Koordinatenreferenzsystem</dt>
+                      <dd>{{ sourceEditor.crs }}</dd>
                     }
                   </dl>
                   @if (analysis.truncated) {
@@ -602,33 +599,7 @@
                       Begrenzter Ausschnitt. Vollständige Datenqualität und Schreibrechte sind dadurch nicht nachgewiesen.
                     </p>
                   }
-                  @if (!sourceEditor.analysisStale && !sourceEditor.state.expired) {
-                    <details class="source-columns">
-                      <summary>Erkannte Spalten und Beispiele</summary>
-                      @for (
-                        column of sourceEditor.selectedStructure?.columns || [];
-                        track column.name
-                      ) {
-                        <div class="source-column">
-                          <strong>{{ column.name }}</strong
-                          ><small
-                            >{{ column.type
-                            }}{{ column.nullable ? ' / fehlende Werte' : '' }}</small
-                          >
-                          <ul>
-                            @for (row of sourceEditor.sourceSamples; track $index) {
-                              <li>{{ sourceEditor.display(row.values[column.name]) }}</li>
-                            }
-                            @if (!sourceEditor.sourceSamples.length) {
-                              @for (value of column.examples.slice(0, 4); track $index) {
-                                <li>{{ sourceEditor.display(value) }}</li>
-                              }
-                            }
-                          </ul>
-                        </div>
-                      }
-                    </details>
-                  }
+
                 </div>
               }
             }
