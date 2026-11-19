@@ -98,7 +98,7 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
     expect(modals.open).toHaveBeenCalledWith(
       GrantEditModalComponent,
       expect.anything(),
-      expect.objectContaining({ units: [units[0]] })
+      expect.objectContaining({ units: [units[0]], referenceUnits: units })
     );
     modals.open.mockClear();
     await component.edit(port.grants()[1]);
@@ -138,5 +138,42 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('ADMIN_SPATIAL_ACCESS_GRANTS.LOADING');
+  });
+
+  it('shows reloaded computed counts and highlighted r6 error statuses', async () => {
+    port.reload.mockImplementation(async () => {
+      port.grants.set([
+        grant({
+          referenceSpatialUnitId: 'district',
+          referenceFeatureId: 'D1',
+          assignmentStatus: 'AKTUELL',
+        }),
+        grant({
+          id: 'failed',
+          referenceSpatialUnitId: 'district',
+          referenceFeatureId: 'D2',
+          featureIds: [],
+          assignmentStatus: 'FEHLER',
+          assignmentMessage: 'Calculation unavailable',
+        }),
+        grant({
+          id: 'missing',
+          referenceSpatialUnitId: 'deleted',
+          referenceFeatureId: 'D3',
+          featureIds: [],
+          assignmentStatus: 'REFERENZ_FEHLT',
+        }),
+      ]);
+    });
+    await component.reload();
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(rows[0].querySelectorAll('td')[3].textContent).toContain('2');
+    expect(rows[0].querySelector('.text-bg-success').textContent).toContain('STATUS_AKTUELL');
+    expect(rows[1].querySelector('.text-bg-danger').textContent).toContain('STATUS_FEHLER');
+    expect(rows[1].textContent).toContain('Calculation unavailable');
+    expect(rows[2].querySelector('.text-bg-warning').textContent).toContain(
+      'STATUS_REFERENZ_FEHLT'
+    );
   });
 });

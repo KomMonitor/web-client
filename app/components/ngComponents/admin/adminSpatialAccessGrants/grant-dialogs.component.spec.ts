@@ -164,6 +164,9 @@ describe('grant dialogs with V2 contract mock', () => {
   it('preserves reference input shape instead of replacing it with a list', async () => {
     await open();
     component.grant = grant({ referenceSpatialUnitId: 'ref', referenceFeatureId: 'R1' });
+    component.mode = 'reference';
+    component.referenceSpatialUnitId = 'ref';
+    component.referenceFeatureId = 'R1';
     await component.save();
     const input = port.update.mock.calls[0][1];
     expect(input.referenceFeatureId).toBe('R1');

@@ -75,6 +75,7 @@
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.NAME' | translate }}</th>
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate }}</th>
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GEORESOURCES' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.STATUS' | translate }}</th>
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ACTIONS' | translate }}</th>
           </tr>
         </thead>
@@ -86,6 +87,7 @@
               <td>{{ grant.name }}</td>
               <td>{{ grant.featureIds.length }}</td>
               <td>{{ grant.georesourceIds.length }}</td>
+              <td><app-grant-assignment-status [grant]="grant" /></td>
               <td class="grant-actions">
                 <button
                   type="button"
@@ -107,7 +109,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" role="status">
+              <td colspan="7" role="status">
                 {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.EMPTY' | translate }}
               </td>
             </tr>

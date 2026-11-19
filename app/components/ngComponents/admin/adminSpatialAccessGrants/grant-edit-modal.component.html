@@ -45,7 +45,7 @@
         class="form-select"
         [disabled]="!!grant"
         [(ngModel)]="spatialUnitId"
-        (ngModelChange)="loadAreas()"
+        (ngModelChange)="changeTarget()"
         required
       >
         @for (unit of units; track unit.spatialUnitId) {
@@ -70,8 +70,98 @@
         }
       </select>
     </div>
-    @if (grant?.referenceSpatialUnitId) {
+    <div class="mb-3">
+      <label for="grant-mode" class="form-label">{{
+        'ADMIN_SPATIAL_ACCESS_GRANTS.MODE' | translate
+      }}</label>
+      <select id="grant-mode" class="form-select" [(ngModel)]="mode">
+        <option value="list">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.MODE_LIST' | translate }}</option>
+        <option value="reference">
+          {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.MODE_REFERENCE' | translate }}
+        </option>
+      </select>
+    </div>
+    @if (mode === 'reference') {
       <p class="alert alert-info">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.REFERENCE_HINT' | translate }}</p>
+      <div class="mb-3">
+        <label for="grant-reference-unit" class="form-label">{{
+          'ADMIN_SPATIAL_ACCESS_GRANTS.REFERENCE_UNIT' | translate
+        }}</label>
+        <select
+          id="grant-reference-unit"
+          class="form-select"
+          [(ngModel)]="referenceSpatialUnitId"
+          (ngModelChange)="changeReferenceUnit()"
+          required
+          [attr.aria-invalid]="invalid() && !referenceSpatialUnitId"
+        >
+          <option value="">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PICK_REFERENCE_UNIT' | translate }}
+          </option>
+          @if (retainedReferenceUnit) {
+            <option [value]="retainedReferenceUnit">
+              {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.UNKNOWN_REFERENCE_UNIT' | translate }} ({{
+                retainedReferenceUnit
+              }})
+            </option>
+          }
+          @for (unit of availableReferenceUnits; track unit.spatialUnitId) {
+            <option [value]="unit.spatialUnitId">{{ unit.spatialUnitLevel }}</option>
+          }
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="grant-reference-area" class="form-label">{{
+          'ADMIN_SPATIAL_ACCESS_GRANTS.REFERENCE_AREA' | translate
+        }}</label>
+        <select
+          id="grant-reference-area"
+          class="form-select"
+          [(ngModel)]="referenceFeatureId"
+          [disabled]="referenceLoading() || !referenceSpatialUnitId"
+          required
+          [attr.aria-invalid]="invalid() && !referenceFeatureId"
+        >
+          <option value="">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PICK_REFERENCE_AREA' | translate }}
+          </option>
+          @for (area of referenceAreas; track area.id) {
+            <option [value]="area.id">{{ area.name }}</option>
+          }
+        </select>
+        @if (referenceLoading()) {
+          <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.LOADING' | translate }}</p>
+        } @else if (referenceFailed()) {
+          <p role="status" class="alert alert-warning">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.REFERENCE_FAILED' | translate }}
+          </p>
+          <button type="button" class="btn btn-outline-secondary" (click)="loadReferenceAreas()">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.RELOAD' | translate }}
+          </button>
+        } @else if (referenceSpatialUnitId && !referenceAreas.length) {
+          <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.NO_REFERENCE_AREAS' | translate }}</p>
+        }
+      </div>
+      @if (grant?.referenceSpatialUnitId) {
+        <section aria-labelledby="grant-computed-heading">
+          <h3 id="grant-computed-heading" class="fs-6">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVED_ASSIGNMENT' | translate }}
+          </h3>
+          <app-grant-assignment-status [grant]="grant!" />
+          <h4 class="fs-6 mt-3">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.COMPUTED_AREAS' | translate }}</h4>
+          <ul class="list-group mb-3">
+            @for (area of computedAreas; track area.id) {
+              <li class="list-group-item">{{ area.name }}</li>
+            } @empty {
+              <li class="list-group-item">
+                {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.NO_COMPUTED_AREAS' | translate }}
+              </li>
+            }
+          </ul>
+        </section>
+      } @else {
+        <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.COMPUTED_AFTER_SAVE' | translate }}</p>
+      }
     } @else {
       <fieldset class="mb-3" [disabled]="loading()">
         <legend class="fs-6">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate }}</legend>
@@ -109,7 +199,12 @@
   <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="cancel()">
     {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.CANCEL' | translate }}
   </button>
-  <button type="button" class="btn btn-primary" [disabled]="saving() || loading()" (click)="save()">
+  <button
+    type="button"
+    class="btn btn-primary"
+    [disabled]="saving() || loading() || (mode === 'reference' && referenceLoading())"
+    (click)="save()"
+  >
     {{
       (saving() ? 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVING' : 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVE')
         | translate

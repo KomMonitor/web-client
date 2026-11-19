@@ -18,11 +18,17 @@ import { GrantEditModalComponent } from './grant-edit-modal.component';
 import { GrantDeleteModalComponent } from './grant-delete-modal.component';
 import { groupOptions } from './grant-options';
 import { GrantOverview, SPATIAL_ACCESS_GRANTS } from './spatial-access-grants.port';
+import { GrantAssignmentStatusComponent } from './grant-assignment-status.component';
 
 @Component({
   selector: 'app-admin-spatial-access-grants',
   standalone: true,
-  imports: [FormsModule, TranslateModule, AdminContentViewComponent],
+  imports: [
+    FormsModule,
+    TranslateModule,
+    AdminContentViewComponent,
+    GrantAssignmentStatusComponent,
+  ],
   templateUrl: './admin-spatial-access-grants.component.html',
   styleUrls: ['./admin-spatial-access-grants.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +90,7 @@ export class AdminSpatialAccessGrantsComponent implements OnInit {
       port: this.port,
       grant,
       units: this.manageableUnits(),
+      referenceUnits: this.units(),
       groups: this.groups(),
       georesources: this.georesources.availableGeoresources.map((geo) => ({
         id: geo.georesourceId,

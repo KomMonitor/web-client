@@ -17,6 +17,9 @@ export interface GrantOverview extends GrantInput {
   featureIds: string[];
   createdAt: string;
   updatedAt: string;
+  assignmentStatus?: 'AKTUELL' | 'FEHLER' | 'REFERENZ_FEHLT';
+  assignmentComputedAt?: string;
+  assignmentMessage?: string;
 }
 
 export interface GrantFilter {
