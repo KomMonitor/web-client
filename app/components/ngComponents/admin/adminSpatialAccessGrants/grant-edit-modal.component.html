@@ -1,0 +1,118 @@
+<div class="modal-header">
+  <h2 class="modal-title fs-5">
+    {{
+      (grant ? 'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' : 'ADMIN_SPATIAL_ACCESS_GRANTS.CREATE')
+        | translate
+    }}
+  </h2>
+  <button
+    type="button"
+    class="btn-close"
+    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.CANCEL' | translate"
+    [disabled]="saving()"
+    (click)="cancel()"
+  ></button>
+</div>
+<div class="modal-body">
+  @if (error()) {
+    <p role="alert" class="alert alert-danger">{{ error() }}</p>
+  }
+  @if (invalid()) {
+    <p role="alert" class="alert alert-danger">
+      {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.REQUIRED' | translate }}
+    </p>
+  }
+  <fieldset [disabled]="saving()">
+    <div class="mb-3">
+      <label for="grant-name" class="form-label">{{
+        'ADMIN_SPATIAL_ACCESS_GRANTS.NAME' | translate
+      }}</label>
+      <input
+        id="grant-name"
+        class="form-control"
+        [(ngModel)]="name"
+        required
+        ngbAutofocus
+        [attr.aria-invalid]="invalid() && !name.trim()"
+      />
+    </div>
+    <div class="mb-3">
+      <label for="grant-unit" class="form-label">{{
+        'ADMIN_SPATIAL_ACCESS_GRANTS.SPATIAL_UNIT' | translate
+      }}</label>
+      <select
+        id="grant-unit"
+        class="form-select"
+        [disabled]="!!grant"
+        [(ngModel)]="spatialUnitId"
+        (ngModelChange)="loadAreas()"
+        required
+      >
+        @for (unit of units; track unit.spatialUnitId) {
+          <option [value]="unit.spatialUnitId">{{ unit.spatialUnitLevel }}</option>
+        }
+      </select>
+    </div>
+    <div class="mb-3">
+      <label for="grant-group" class="form-label">{{
+        'ADMIN_SPATIAL_ACCESS_GRANTS.GROUP' | translate
+      }}</label>
+      <select
+        id="grant-group"
+        class="form-select"
+        [(ngModel)]="organizationalUnitId"
+        required
+        [attr.aria-invalid]="invalid() && !organizationalUnitId"
+      >
+        <option value="">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PICK_GROUP' | translate }}</option>
+        @for (group of groups; track group.id) {
+          <option [value]="group.id">{{ group.name }}</option>
+        }
+      </select>
+    </div>
+    @if (grant?.referenceSpatialUnitId) {
+      <p class="alert alert-info">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.REFERENCE_HINT' | translate }}</p>
+    } @else {
+      <fieldset class="mb-3" [disabled]="loading()">
+        <legend class="fs-6">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate }}</legend>
+        @if (loading()) {
+          <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.LOADING' | translate }}</p>
+        }
+        @if (areaFailed()) {
+          <p role="status" class="alert alert-warning">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS_FAILED' | translate }}
+          </p>
+        }
+        <app-dual-list-box
+          [data]="areaData"
+          (selectedItems)="selectAreas($event)"
+          [appGrantAccessible]="'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate"
+          [availableLabel]="'ADMIN_SPATIAL_ACCESS_GRANTS.AVAILABLE' | translate"
+          [selectedLabel]="'ADMIN_SPATIAL_ACCESS_GRANTS.SELECTED' | translate"
+        />
+      </fieldset>
+    }
+    <fieldset class="mb-3">
+      <legend class="fs-6">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GEORESOURCES' | translate }}</legend>
+      <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PRESERVE_HINT' | translate }}</p>
+      <app-dual-list-box
+        [data]="geoData"
+        (selectedItems)="selectGeoresources($event)"
+        [appGrantAccessible]="'ADMIN_SPATIAL_ACCESS_GRANTS.GEORESOURCES' | translate"
+        [availableLabel]="'ADMIN_SPATIAL_ACCESS_GRANTS.AVAILABLE' | translate"
+        [selectedLabel]="'ADMIN_SPATIAL_ACCESS_GRANTS.SELECTED' | translate"
+      />
+    </fieldset>
+  </fieldset>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="cancel()">
+    {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.CANCEL' | translate }}
+  </button>
+  <button type="button" class="btn btn-primary" [disabled]="saving() || loading()" (click)="save()">
+    {{
+      (saving() ? 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVING' : 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVE')
+        | translate
+    }}
+  </button>
+</div>

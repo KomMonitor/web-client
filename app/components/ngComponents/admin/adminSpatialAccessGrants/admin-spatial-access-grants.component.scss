@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+.grant-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.grant-filters select {
+  width: auto;
+  max-width: 100%;
+}
+.grant-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .grant-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .grant-filters select {
+    width: 100%;
+  }
+}
