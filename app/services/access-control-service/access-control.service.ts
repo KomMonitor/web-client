@@ -213,6 +213,13 @@ export class AccessControlService {
     this.updateAvailableRoles();
   }
 
+  /** Mirrors the server's target-level management rule; the server remains authoritative. */
+  canManageSpatialAccessGrantsOf(
+    spatialUnit: { userPermissions?: readonly string[] } | null | undefined
+  ): boolean {
+    return this.checkAdminPermission() || !!spatialUnit?.userPermissions?.includes('creator');
+  }
+
   checkAdminPermission() {
     if (
       this.currentKeycloakLoginRoles.includes(this.envConfigService.keycloakKomMonitorAdminRoleName)

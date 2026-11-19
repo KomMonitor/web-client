@@ -20,6 +20,31 @@ describe('AccessControlService', () => {
     expect(service).toBeTruthy();
   });
 
+  describe('canManageSpatialAccessGrantsOf', () => {
+    it('accepts creator permission on the target spatial unit without an admin role', () => {
+      expect(
+        service.canManageSpatialAccessGrantsOf({ userPermissions: ['creator', 'viewer'] })
+      ).toBe(true);
+    });
+
+    it.each([
+      undefined,
+      null,
+      {},
+      { userPermissions: [] },
+      { userPermissions: ['editor', 'viewer'] },
+    ])('rejects a target without creator permission (%j)', (spatialUnit) => {
+      service.currentKeycloakLoginRoles = ['Town.unit-resources-creator'];
+      expect(service.canManageSpatialAccessGrantsOf(spatialUnit)).toBe(false);
+    });
+
+    it('allows the configured administrator without target permissions', () => {
+      (window as any).__env.keycloakKomMonitorAdminRoleName = 'kommonitor-creator';
+      service.currentKeycloakLoginRoles = ['kommonitor-creator'];
+      expect(service.canManageSpatialAccessGrantsOf({})).toBe(true);
+    });
+  });
+
   it('re-derives permission checks read reactively once the login roles arrive', () => {
     // The roles are applied after the first render (metadata bootstrap); an
     // OnPush template calling checkCreatePermission() must see the change.
