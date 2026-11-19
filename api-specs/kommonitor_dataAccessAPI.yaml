@@ -6328,6 +6328,15 @@ paths:
         times if they exist for different periods of validity)
       operationId: getAllSpatialUnitFeaturesById
       parameters:
+        - name: targetSrid
+          in: query
+          required: false
+          description: Without this parameter the source CRS is retained. 4326 projects
+            the authorized geometries to EPSG:4326 in longitude/latitude order.
+            Invalid or unknown source CRS and transformation failures return 400.
+          schema:
+            type: integer
+            enum: [4326]
         - name: simplifyGeometries
           in: query
           description: ontrols simplification of feature geometries. Each option will

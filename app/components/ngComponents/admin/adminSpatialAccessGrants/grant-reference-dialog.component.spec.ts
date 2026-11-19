@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
+import { SpatialAccessGrantApiService } from 'services/spatial-access-grant-service/spatial-access-grant-api.service';
 import { SpatialAccessGrantOverview } from 'models/data-management-api';
 import { DualListBoxComponent } from '../../customElements/dual-list-box/dual-list-box.component';
 import { GrantEditModalComponent } from './grant-edit-modal.component';
@@ -39,7 +40,13 @@ describe('reference dialog with r6 response mock', () => {
     modal = { close: jest.fn(), dismiss: jest.fn() };
     await TestBed.configureTestingModule({
       imports: [GrantEditModalComponent, TranslateModule.forRoot()],
-      providers: [{ provide: NgbActiveModal, useValue: modal }],
+      providers: [
+        { provide: NgbActiveModal, useValue: modal },
+        {
+          provide: SpatialAccessGrantApiService,
+          useValue: { getMapAreas: jest.fn().mockResolvedValue([]) },
+        },
+      ],
     }).compileComponents();
   });
 

@@ -11386,6 +11386,8 @@ export interface operations {
     getAllSpatialUnitFeaturesById: {
         parameters: {
             query?: {
+                /** @description Without this parameter the source CRS is retained. 4326 projects the authorized geometries to EPSG:4326 in longitude/latitude order. Invalid or unknown source CRS and transformation failures return 400. */
+                targetSrid?: 4326;
                 /** @description ontrols simplification of feature geometries. Each option will preserve topology to neighbour features. Simplification increases from 'weak' to 'strong', while 'original' will return original feature geometries without any simplification. */
                 simplifyGeometries?: "original" | "weak" | "medium" | "strong";
             };

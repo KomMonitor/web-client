@@ -22,6 +22,13 @@ import {
 import { grantErrorKey, retainOptions } from './grant-options';
 import { GrantDualListAccessibilityDirective } from './grant-dual-list-accessibility.directive';
 import { GrantAssignmentStatusComponent } from './grant-assignment-status.component';
+import { SpatialAccessGrantMapComponent } from './spatial-access-grant-map.component';
+import {
+  GrantMapGeometryError,
+  SpatialAccessGrantApiService,
+  SpatialAccessGrantMapArea,
+} from 'services/spatial-access-grant-service/spatial-access-grant-api.service';
+import { GrantMapLabel, useGrantMapText } from './grant-map-labels';
 
 @Component({
   selector: 'app-grant-edit-modal',
@@ -32,14 +39,26 @@ import { GrantAssignmentStatusComponent } from './grant-assignment-status.compon
     DualListBoxComponent,
     GrantDualListAccessibilityDirective,
     GrantAssignmentStatusComponent,
+    SpatialAccessGrantMapComponent,
   ],
   templateUrl: './grant-edit-modal.component.html',
+  styleUrl: './grant-edit-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GrantEditModalComponent implements OnInit, OnDestroy {
   private readonly modal = inject(NgbActiveModal);
   private readonly translate = inject(TranslateService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly api = inject(SpatialAccessGrantApiService);
+  readonly mapText = useGrantMapText();
+  readonly mapAreas = signal<readonly SpatialAccessGrantMapArea[]>([]);
+  readonly referenceMapAreas = signal<readonly SpatialAccessGrantMapArea[]>([]);
+  readonly mapLoading = signal(false);
+  readonly referenceMapLoading = signal(false);
+  readonly mapError = signal<GrantMapLabel | ''>('');
+  readonly referenceMapError = signal<GrantMapLabel | ''>('');
+  private mapRequest = 0;
+  private referenceMapRequest = 0;
   @Input() port!: SpatialAccessGrantsPort;
   @Input() grant?: GrantOverview;
   @Input() units: readonly SpatialUnitOverviewType[] = [];
@@ -64,6 +83,90 @@ export class GrantEditModalComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   private request = 0;
   private referenceRequest = 0;
+
+  get mapSelection(): readonly string[] {
+    return this.areaData.selectedItems.map((area) => area.id);
+  }
+
+  get mapHighlight(): readonly string[] {
+    return this.mode === 'reference' && this.grant?.referenceSpatialUnitId
+      ? this.grant.featureIds
+      : [];
+  }
+
+  get mapReference(): SpatialAccessGrantMapArea | null {
+    return this.referenceMapAreas().find((area) => area.id === this.referenceFeatureId) ?? null;
+  }
+
+  get activeMapError(): GrantMapLabel | '' {
+    return (
+      this.mapError() ||
+      (this.mode === 'reference'
+        ? this.referenceMapError() ||
+          (this.referenceFeatureId && !this.referenceMapLoading() && !this.mapReference
+            ? 'missingReference'
+            : '')
+        : '')
+    );
+  }
+
+  async loadMapAreas(): Promise<void> {
+    const request = ++this.mapRequest;
+    this.mapAreas.set([]);
+    this.mapError.set('');
+    this.mapLoading.set(false);
+    if (!this.spatialUnitId) return;
+    this.mapLoading.set(true);
+    try {
+      const areas = await this.api.getMapAreas(this.spatialUnitId);
+      if (request === this.mapRequest) this.mapAreas.set(areas);
+    } catch (error) {
+      if (request === this.mapRequest) this.mapError.set(this.mapFailure(error));
+    } finally {
+      if (request === this.mapRequest) this.mapLoading.set(false);
+    }
+  }
+
+  async loadReferenceMapAreas(): Promise<void> {
+    const request = ++this.referenceMapRequest;
+    this.referenceMapAreas.set([]);
+    this.referenceMapError.set('');
+    this.referenceMapLoading.set(false);
+    if (!this.referenceSpatialUnitId) return;
+    this.referenceMapLoading.set(true);
+    try {
+      const areas = await this.api.getMapAreas(this.referenceSpatialUnitId);
+      if (request === this.referenceMapRequest) this.referenceMapAreas.set(areas);
+    } catch (error) {
+      if (request === this.referenceMapRequest) this.referenceMapError.set(this.mapFailure(error));
+    } finally {
+      if (request === this.referenceMapRequest) this.referenceMapLoading.set(false);
+    }
+  }
+
+  private mapFailure(error: unknown): GrantMapLabel {
+    return error instanceof GrantMapGeometryError
+      ? error.reason
+      : (error as { status?: number })?.status === 400
+        ? 'crs'
+        : 'failed';
+  }
+
+  retryMap(): void {
+    void this.loadMapAreas();
+    if (this.mode === 'reference') void this.loadReferenceMapAreas();
+  }
+
+  toggleMapArea(id: string): void {
+    if (this.mode === 'reference' || this.saving() || this.loading()) return;
+    const area = this.areaData.items.find((item) => item.id === id);
+    if (!area) return;
+    this.selectAreas(
+      this.areaData.selectedItems.some((item) => item.id === id)
+        ? this.areaData.selectedItems.filter((item) => item.id !== id)
+        : [...this.areaData.selectedItems, area]
+    );
+  }
 
   get availableReferenceUnits(): readonly SpatialUnitOverviewType[] {
     return this.referenceUnits.filter((unit) => unit.spatialUnitId !== this.spatialUnitId);
@@ -115,6 +218,8 @@ export class GrantEditModalComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.request++;
     this.referenceRequest++;
+    this.mapRequest++;
+    this.referenceMapRequest++;
   }
 
   async changeTarget(): Promise<void> {
@@ -131,6 +236,7 @@ export class GrantEditModalComponent implements OnInit, OnDestroy {
   }
 
   async loadReferenceAreas(): Promise<void> {
+    void this.loadReferenceMapAreas();
     const version = ++this.referenceRequest;
     this.referenceAreas = [];
     this.referenceFailed.set(false);
@@ -171,10 +277,12 @@ export class GrantEditModalComponent implements OnInit, OnDestroy {
   }
 
   async loadAreas(): Promise<void> {
+    void this.loadMapAreas();
     const version = ++this.request;
     const saved = this.grant?.spatialUnitId === this.spatialUnitId ? this.grant.featureIds : [];
     this.areaData = retainOptions([], saved, this.text('UNKNOWN_AREA'));
     this.areaFailed.set(false);
+    this.loading.set(false);
     if (!this.spatialUnitId) return;
     this.loading.set(true);
     try {
@@ -189,7 +297,7 @@ export class GrantEditModalComponent implements OnInit, OnDestroy {
   }
 
   selectAreas(items: GrantArea[]): void {
-    this.areaData.selectedItems = [...items];
+    this.areaData = { ...this.areaData, selectedItems: [...items] };
   }
   selectGeoresources(items: GrantArea[]): void {
     this.geoData.selectedItems = [...items];

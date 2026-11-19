@@ -1,0 +1,19 @@
+<div class="grant-map">
+  <p>{{ readonly ? text('readonly') : text('hint') }}</p>
+  <div #canvas class="grant-map-canvas" role="img" [attr.aria-label]="text('title')"></div>
+  <div class="grant-map-legend" aria-live="polite">
+    <span
+      ><i class="selected" aria-hidden="true"></i>{{ text('selected') }} ({{
+        readonly ? highlight.length : selection.length
+      }}
+      / {{ areas.length }})</span
+    >
+    <span><i class="other" aria-hidden="true"></i>{{ text('other') }}</span>
+    @if (reference) {
+      <span><i class="reference" aria-hidden="true"></i>{{ text('reference') }}</span>
+    }
+  </div>
+  @if (!areas.length) {
+    <p role="status">{{ text('empty') }}</p>
+  }
+</div>
