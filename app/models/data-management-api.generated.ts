@@ -4,6 +4,56 @@
  */
 
 export interface paths {
+    "/v1/spatial-access-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSpatialAccessGrants"];
+        put?: never;
+        post: operations["addSpatialAccessGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/spatial-access-grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getSpatialAccessGrantById"];
+        put: operations["updateSpatialAccessGrant"];
+        post?: never;
+        delete: operations["deleteSpatialAccessGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/spatial-access-grants/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEffectiveSpatialAccessGrant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/georesources": {
         parameters: {
             query?: never;
@@ -2484,6 +2534,55 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Vollständiger Ersatz beim PUT. Die gespeicherte Zielebene bleibt unverändert. Listenmodus enthält featureIds (auch leer), Referenzmodus ausschließlich beide Referenzfelder. Fehlende georesourceIds bedeuten eine leere Liste. Neue Georessourcenverweise müssen sichtbar und verwaltbar sein; unverändert übernommene gespeicherte unsichtbare Georessourcenverweise bleiben gemäß VA4 zulässig. Eine Georessource darf nur an eine Zielebene gebunden sein. */
+        SpatialAccessGrantInput: {
+            /** @description Beim Anlegen gesetzt, bei PUT identisch zur gespeicherten Zielebene */
+            spatialUnitId: string;
+            organizationalUnitId: string;
+            name: string;
+            featureIds?: string[];
+            /** @default [] */
+            georesourceIds: string[];
+            referenceSpatialUnitId?: string;
+            referenceFeatureId?: string;
+        } & (unknown | unknown);
+        SpatialAccessGrantOverview: {
+            /** Format: uuid */
+            readonly id: string;
+            spatialUnitId: string;
+            organizationalUnitId: string;
+            name: string;
+            featureIds: string[];
+            georesourceIds: string[];
+            /** Format: date-time */
+            readonly createdAt: string;
+            /** Format: date-time */
+            readonly updatedAt: string;
+            referenceSpatialUnitId?: string;
+            referenceFeatureId?: string;
+            /** @enum {string} */
+            readonly assignmentStatus?: "AKTUELL" | "FEHLER" | "REFERENZ_FEHLT";
+            /** Format: date-time */
+            readonly assignmentComputedAt?: string;
+            readonly assignmentMessage?: string;
+        } & (unknown | unknown);
+        SpatialAccessGrantEffectiveType: {
+            /** @enum {string} */
+            resultType: "UNBESCHRAENKT" | "TEILMENGE" | "KEIN_LESERECHT";
+            featureIds?: string[];
+            contributingGrantIds: string[];
+        } & ({
+            /** @enum {unknown} */
+            resultType?: "TEILMENGE";
+        } | {
+            /** @enum {unknown} */
+            resultType?: "UNBESCHRAENKT" | "KEIN_LESERECHT";
+        });
+        SpatialAccessGrantError: {
+            code: string;
+            /** @description Sichere Meldung ohne fremde Ressourcenangaben */
+            message: string;
+        };
         /** CommonMetadataType */
         CommonMetadataType: {
             /**
@@ -4132,7 +4231,75 @@ export interface components {
         /** @enum {string} */
         IndicatorValueTypeEnum: "NUMERIC" | "CATEGORICAL";
     };
-    responses: never;
+    responses: {
+        /** @description Ungültige Eingabe oder widersprechende Bindung, keine Änderung */
+        GrantBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "INVALID_GRANT",
+                 *       "message": "Die Freigabe enthält unzulässige Angaben."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description Anmeldung fehlt oder ist ungültig, vorhandener Sicherheitsmechanismus */
+        GrantUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /** @description Verwaltungsrecht oder erforderliches Referenzleserecht fehlt */
+        GrantForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "FORBIDDEN",
+                 *       "message": "Für diesen Vorgang fehlt die Berechtigung."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description Nicht vorhanden oder beim Einzelabruf nicht verwaltbar, identische Antwort */
+        GrantNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "NOT_FOUND",
+                 *       "message": "Der angefragte Eintrag ist nicht verfügbar."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description Zielebene besitzt Freigaben, Löschung abgewiesen */
+        GrantTargetConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TARGET_HAS_GRANTS",
+                 *       "message": "Vor dem Löschen der Raumebene müssen ihre Freigaben entfernt werden."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -4140,6 +4307,164 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getSpatialAccessGrants: {
+        parameters: {
+            query?: {
+                spatialUnitId?: string;
+                organizationalUnitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ausschließlich verwaltbare Grants, gegebenenfalls leeres Array */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"][];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+        };
+    };
+    addSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpatialAccessGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Gespeicherter Grant einschließlich Berechnungsergebnis */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+        };
+    };
+    getSpatialAccessGrantById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verwaltbarer Grant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    updateSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpatialAccessGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Vollständig ersetzte Eingabe, unveränderte Zielebene */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    deleteSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht, kein Antwortkörper */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    getEffectiveSpatialAccessGrant: {
+        parameters: {
+            query: {
+                spatialUnitId: string;
+                organizationalUnitId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kanonischer Ein-Gruppen-Kontext ohne Rollen, K4 bis K6 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantEffectiveType"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
     getGeoresources: {
         parameters: {
             query?: never;
@@ -11001,6 +11326,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            409: components["responses"]["GrantTargetConflict"];
         };
     };
     updateSpatialUnitMetadataAsBody: {

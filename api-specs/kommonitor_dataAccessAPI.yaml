@@ -38,6 +38,121 @@ tags:
   - name: topics-public
     description: the public Topics API
 paths:
+  /v1/spatial-access-grants:
+    get:
+      tags: [spatial-access-grants]
+      operationId: getSpatialAccessGrants
+      security: [{kommonitor-data-access_oauth: []}]
+      parameters:
+        - {name: spatialUnitId, in: query, schema: {type: string, minLength: 1}}
+        - {name: organizationalUnitId, in: query, schema: {type: string, minLength: 1}}
+      responses:
+        '200':
+          description: Ausschließlich verwaltbare Grants, gegebenenfalls leeres Array
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/SpatialAccessGrantOverview'}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+    post:
+      tags: [spatial-access-grants]
+      operationId: addSpatialAccessGrant
+      security: [{kommonitor-data-access_oauth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpatialAccessGrantInput'}
+            examples:
+              list: {$ref: '#/components/examples/SpatialAccessGrantListInput'}
+              reference: {$ref: '#/components/examples/SpatialAccessGrantReferenceInput'}
+      responses:
+        '201':
+          description: Gespeicherter Grant einschließlich Berechnungsergebnis
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpatialAccessGrantOverview'}
+              examples:
+                overview: {$ref: '#/components/examples/SpatialAccessGrantOverview'}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+        '403': {$ref: '#/components/responses/GrantForbidden'}
+  /v1/spatial-access-grants/{grantId}:
+    parameters:
+      - {name: grantId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [spatial-access-grants]
+      operationId: getSpatialAccessGrantById
+      security: [{kommonitor-data-access_oauth: []}]
+      responses:
+        '200':
+          description: Verwaltbarer Grant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpatialAccessGrantOverview'}
+              examples:
+                overview: {$ref: '#/components/examples/SpatialAccessGrantOverview'}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+        '404': {$ref: '#/components/responses/GrantNotFound'}
+    put:
+      tags: [spatial-access-grants]
+      operationId: updateSpatialAccessGrant
+      security: [{kommonitor-data-access_oauth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpatialAccessGrantInput'}
+            examples:
+              list: {$ref: '#/components/examples/SpatialAccessGrantListInput'}
+              reference: {$ref: '#/components/examples/SpatialAccessGrantReferenceInput'}
+      responses:
+        '200':
+          description: Vollständig ersetzte Eingabe, unveränderte Zielebene
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpatialAccessGrantOverview'}
+              examples:
+                overview: {$ref: '#/components/examples/SpatialAccessGrantOverview'}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+        '403': {$ref: '#/components/responses/GrantForbidden'}
+        '404': {$ref: '#/components/responses/GrantNotFound'}
+    delete:
+      tags: [spatial-access-grants]
+      operationId: deleteSpatialAccessGrant
+      security: [{kommonitor-data-access_oauth: []}]
+      responses:
+        '204': {description: "Gelöscht, kein Antwortkörper"}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+        '403': {$ref: '#/components/responses/GrantForbidden'}
+        '404': {$ref: '#/components/responses/GrantNotFound'}
+  /v1/spatial-access-grants/effective:
+    get:
+      tags: [spatial-access-grant-preview]
+      operationId: getEffectiveSpatialAccessGrant
+      security: [{kommonitor-data-access_oauth: []}]
+      parameters:
+        - {name: spatialUnitId, in: query, required: true, schema: {type: string, minLength: 1}}
+        - {name: organizationalUnitId, in: query, required: true, schema: {type: string, minLength: 1}}
+      responses:
+        '200':
+          description: Kanonischer Ein-Gruppen-Kontext ohne Rollen, K4 bis K6
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpatialAccessGrantEffectiveType'}
+              examples:
+                subset: {$ref: '#/components/examples/SpatialAccessGrantEffectiveSubset'}
+                unrestricted: {$ref: '#/components/examples/SpatialAccessGrantEffectiveUnrestricted'}
+                noReadAccess: {$ref: '#/components/examples/SpatialAccessGrantEffectiveNoReadAccess'}
+        '400': {$ref: '#/components/responses/GrantBadRequest'}
+        '401': {$ref: '#/components/responses/GrantUnauthorized'}
+        '403': {$ref: '#/components/responses/GrantForbidden'}
+        '404': {$ref: '#/components/responses/GrantNotFound'}
   /georesources:
     get:
       tags:
@@ -6143,6 +6258,7 @@ paths:
           schema:
             type: string
       responses:
+        '409': {$ref: '#/components/responses/GrantTargetConflict'}
         '200':
           description: OK
         '204':
@@ -7483,7 +7599,179 @@ paths:
       security:
         - kommonitor-data-access_oauth: []
 components:
+  responses:
+    GrantBadRequest:
+      description: Ungültige Eingabe oder widersprechende Bindung, keine Änderung
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SpatialAccessGrantError'}
+          example: {code: INVALID_GRANT, message: Die Freigabe enthält unzulässige Angaben.}
+    GrantUnauthorized:
+      description: Anmeldung fehlt oder ist ungültig, vorhandener Sicherheitsmechanismus
+    GrantForbidden:
+      description: Verwaltungsrecht oder erforderliches Referenzleserecht fehlt
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SpatialAccessGrantError'}
+          example: {code: FORBIDDEN, message: Für diesen Vorgang fehlt die Berechtigung.}
+    GrantNotFound:
+      description: Nicht vorhanden oder beim Einzelabruf nicht verwaltbar, identische Antwort
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SpatialAccessGrantError'}
+          example: {code: NOT_FOUND, message: Der angefragte Eintrag ist nicht verfügbar.}
+    GrantTargetConflict:
+      description: Zielebene besitzt Freigaben, Löschung abgewiesen
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SpatialAccessGrantError'}
+          example: {code: TARGET_HAS_GRANTS, message: Vor dem Löschen der Raumebene müssen ihre Freigaben entfernt werden.}
+  examples:
+    SpatialAccessGrantListInput:
+      summary: Listenfreigabe für eine synthetische Raumebene
+      value:
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Gebietsauswahl
+        featureIds: [SR1, SR2]
+        georesourceIds: []
+    SpatialAccessGrantReferenceInput:
+      summary: Referenzfreigabe ohne explizite Kennungsmenge
+      value:
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Referenzgebiet
+        referenceSpatialUnitId: synthetic-regions
+        referenceFeatureId: REGION1
+    SpatialAccessGrantOverview:
+      summary: Gespeicherte synthetische Listenfreigabe
+      value:
+        id: 00000000-0000-4000-8000-000000000001
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Gebietsauswahl
+        featureIds: [SR1, SR2]
+        georesourceIds: []
+        createdAt: '2026-01-01T00:00:00Z'
+        updatedAt: '2026-01-01T00:00:00Z'
+    SpatialAccessGrantEffectiveSubset:
+      summary: Wirksame Teilmenge im Ein-Gruppen-Kontext
+      value:
+        resultType: TEILMENGE
+        featureIds: [SR1, SR2]
+        contributingGrantIds: [00000000-0000-4000-8000-000000000001]
+    SpatialAccessGrantEffectiveUnrestricted:
+      summary: Unbeschränkter Ein-Gruppen-Kontext ohne featureIds
+      value:
+        resultType: UNBESCHRAENKT
+        contributingGrantIds: []
+    SpatialAccessGrantEffectiveNoReadAccess:
+      summary: Reguläres Vorschauergebnis ohne Leserecht
+      value:
+        resultType: KEIN_LESERECHT
+        contributingGrantIds: []
   schemas:
+    SpatialAccessGrantInput:
+      x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
+      description: >-
+        Vollständiger Ersatz beim PUT. Die gespeicherte Zielebene bleibt unverändert.
+        Listenmodus enthält featureIds (auch leer), Referenzmodus ausschließlich beide
+        Referenzfelder. Fehlende georesourceIds bedeuten eine leere Liste.
+        Neue Georessourcenverweise müssen sichtbar und verwaltbar sein; unverändert übernommene
+        gespeicherte unsichtbare Georessourcenverweise bleiben gemäß VA4 zulässig.
+        Eine Georessource darf nur an eine Zielebene gebunden sein.
+      type: object
+      additionalProperties: false
+      required: [spatialUnitId, organizationalUnitId, name]
+      properties:
+        spatialUnitId:
+          type: string
+          minLength: 1
+          description: Beim Anlegen gesetzt, bei PUT identisch zur gespeicherten Zielebene
+        organizationalUnitId: {type: string, minLength: 1}
+        name: {type: string, minLength: 1}
+        featureIds:
+          type: array
+          uniqueItems: true
+          items: {type: string, minLength: 1}
+        georesourceIds:
+          type: array
+          default: []
+          uniqueItems: true
+          items: {type: string, minLength: 1}
+        referenceSpatialUnitId: {type: string, minLength: 1}
+        referenceFeatureId: {type: string, minLength: 1}
+      oneOf:
+        - required: [featureIds]
+          not:
+            anyOf:
+              - required: [referenceSpatialUnitId]
+              - required: [referenceFeatureId]
+        - required: [referenceSpatialUnitId, referenceFeatureId]
+          not: {required: [featureIds]}
+    SpatialAccessGrantOverview:
+      x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
+      type: object
+      required: [id, spatialUnitId, organizationalUnitId, name, featureIds, georesourceIds, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        spatialUnitId: {type: string}
+        organizationalUnitId: {type: string}
+        name: {type: string}
+        featureIds:
+          type: array
+          uniqueItems: true
+          items: {type: string}
+        georesourceIds:
+          type: array
+          uniqueItems: true
+          items: {type: string}
+        createdAt: {type: string, format: date-time, readOnly: true}
+        updatedAt: {type: string, format: date-time, readOnly: true}
+        referenceSpatialUnitId: {type: string}
+        referenceFeatureId: {type: string}
+        assignmentStatus:
+          type: string
+          readOnly: true
+          enum: [AKTUELL, FEHLER, REFERENZ_FEHLT]
+        assignmentComputedAt: {type: string, format: date-time, readOnly: true}
+        assignmentMessage: {type: string, readOnly: true}
+      oneOf:
+        - not:
+            anyOf:
+              - required: [referenceSpatialUnitId]
+              - required: [referenceFeatureId]
+              - required: [assignmentStatus]
+              - required: [assignmentComputedAt]
+              - required: [assignmentMessage]
+        - required: [referenceSpatialUnitId, referenceFeatureId, assignmentStatus, assignmentComputedAt, assignmentMessage]
+    SpatialAccessGrantEffectiveType:
+      x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
+      type: object
+      required: [resultType, contributingGrantIds]
+      properties:
+        resultType: {type: string, enum: [UNBESCHRAENKT, TEILMENGE, KEIN_LESERECHT]}
+        featureIds:
+          type: array
+          uniqueItems: true
+          items: {type: string}
+        contributingGrantIds:
+          type: array
+          uniqueItems: true
+          items: {type: string, format: uuid}
+      oneOf:
+        - required: [featureIds]
+          properties:
+            resultType: {enum: [TEILMENGE]}
+        - not: {required: [featureIds]}
+          properties:
+            resultType: {enum: [UNBESCHRAENKT, KEIN_LESERECHT]}
+    SpatialAccessGrantError:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string, description: Sichere Meldung ohne fremde Ressourcenangaben}
     CommonMetadataType:
       title: CommonMetadataType
       required:
