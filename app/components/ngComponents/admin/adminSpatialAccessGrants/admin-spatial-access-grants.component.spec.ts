@@ -53,7 +53,11 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
         { provide: SPATIAL_ACCESS_GRANTS, useValue: port },
         { provide: AdminModalService, useValue: modals },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(AdminSpatialAccessGrantsComponent, {
+        set: { providers: [{ provide: SPATIAL_ACCESS_GRANTS, useValue: port }] },
+      })
+      .compileComponents();
     fixture = TestBed.createComponent(AdminSpatialAccessGrantsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

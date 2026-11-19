@@ -19,6 +19,7 @@ import { GrantDeleteModalComponent } from './grant-delete-modal.component';
 import { groupOptions } from './grant-options';
 import { GrantOverview, SPATIAL_ACCESS_GRANTS } from './spatial-access-grants.port';
 import { GrantAssignmentStatusComponent } from './grant-assignment-status.component';
+import { SpatialAccessGrantsAdapter } from './spatial-access-grants.adapter';
 
 @Component({
   selector: 'app-admin-spatial-access-grants',
@@ -29,6 +30,7 @@ import { GrantAssignmentStatusComponent } from './grant-assignment-status.compon
     AdminContentViewComponent,
     GrantAssignmentStatusComponent,
   ],
+  providers: [{ provide: SPATIAL_ACCESS_GRANTS, useClass: SpatialAccessGrantsAdapter }],
   templateUrl: './admin-spatial-access-grants.component.html',
   styleUrls: ['./admin-spatial-access-grants.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

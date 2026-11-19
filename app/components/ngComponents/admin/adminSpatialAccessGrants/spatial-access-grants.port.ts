@@ -1,7 +1,7 @@
 import { InjectionToken, Signal } from '@angular/core';
 import { SpatialUnitOverviewType } from 'models/data-management-api';
 
-/** Structural r6 boundary until V1/V2 are integrated. No HTTP or permission logic here. */
+/** Structural r6 UI boundary, bound to V2 by SpatialAccessGrantsAdapter. */
 export interface GrantInput {
   spatialUnitId: string;
   organizationalUnitId: string;
