@@ -79,8 +79,9 @@ export class ExportingService {
   private readonly SPATIAL_UNIT_EXPORT_PATH = 'processes/SpatialUnitExport/execution';
   private readonly MULTIPLE_EXPORT_PATH = 'processes/MultipleExport/execution';
 
-  // TODO: get from config
-  private readonly url = 'https://demo.kommonitor.de.52north.org/processes-api/';
+  private get url(): string {
+    return this.envConfigService.targetUrlToProcessesApi;
+  }
 
   executeSingleExport(params: SingleExportParams): Observable<ExportResponse> {
     console.log(params);
