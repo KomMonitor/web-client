@@ -12,12 +12,26 @@
   width: auto;
   max-width: 100%;
 }
-.grant-actions {
-  display: flex;
-  gap: 0.5rem;
+.grant-table {
+  min-width: 48rem;
 }
 td {
   overflow-wrap: anywhere;
+}
+.grant-actions {
+  width: 1%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.grant-action-buttons {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+.grant-action-buttons .btn {
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.25rem;
 }
 @media (max-width: 640px) {
   .grant-filters {

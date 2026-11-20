@@ -110,6 +110,35 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
     expect(fixture.nativeElement.querySelector('#grant-spatial-filter').disabled).toBe(false);
   });
 
+  it('offers compact actions with translated accessible names and tooltips', async () => {
+    const buttons: HTMLButtonElement[] = [
+      ...fixture.nativeElement.querySelectorAll('tbody tr:first-child .grant-actions button'),
+    ];
+    const actions = ['EDIT', 'DELETE'];
+    expect(buttons).toHaveLength(2);
+    buttons.forEach((button, index) => {
+      const label = `ADMIN_SPATIAL_ACCESS_GRANTS.${actions[index]}`;
+      expect(button.getAttribute('aria-label')).toBe(label);
+      expect(button.title).toBe(label);
+      expect(button.textContent?.trim()).toBe('');
+      expect(button.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+    });
+    buttons[0].click();
+    await fixture.whenStable();
+    expect(modals.open).toHaveBeenLastCalledWith(
+      GrantEditModalComponent,
+      expect.anything(),
+      expect.objectContaining({ grant: port.grants()[0] })
+    );
+    buttons[1].click();
+    await fixture.whenStable();
+    expect(modals.open).toHaveBeenLastCalledWith(
+      GrantDeleteModalComponent,
+      expect.anything(),
+      expect.objectContaining({ grant: port.grants()[0] })
+    );
+  });
+
   it('only offers creator levels and disables edit/delete on viewer levels', async () => {
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows[0].querySelector('button').disabled).toBe(false);

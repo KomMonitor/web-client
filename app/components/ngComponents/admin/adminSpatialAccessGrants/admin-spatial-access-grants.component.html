@@ -62,7 +62,7 @@
     <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.LOADING' | translate }}</p>
   } @else {
     <div class="table-responsive">
-      <table class="table table-striped align-middle">
+      <table class="table table-striped align-middle grant-table">
         <caption class="visually-hidden">
           {{
             'ADMIN_SPATIAL_ACCESS_GRANTS.TITLE' | translate
@@ -76,7 +76,9 @@
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate }}</th>
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GEORESOURCES' | translate }}</th>
             <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.STATUS' | translate }}</th>
-            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ACTIONS' | translate }}</th>
+            <th scope="col" class="grant-actions">
+              {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ACTIONS' | translate }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -89,22 +91,28 @@
               <td>{{ grant.georesourceIds.length }}</td>
               <td><app-grant-assignment-status [grant]="grant" /></td>
               <td class="grant-actions">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-warning"
-                  [disabled]="!canManage(grant)"
-                  (click)="edit(grant)"
-                >
-                  {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' | translate }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger"
-                  [disabled]="!canManage(grant)"
-                  (click)="remove(grant)"
-                >
-                  {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate }}
-                </button>
+                <div class="grant-action-buttons">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning"
+                    [title]="'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' | translate"
+                    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' | translate"
+                    [disabled]="!canManage(grant)"
+                    (click)="edit(grant)"
+                  >
+                    <i class="fas fa-pencil-alt fa-fw" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    [title]="'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate"
+                    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate"
+                    [disabled]="!canManage(grant)"
+                    (click)="remove(grant)"
+                  >
+                    <i class="fas fa-trash fa-fw" aria-hidden="true"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           } @empty {
