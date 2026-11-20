@@ -134,17 +134,18 @@ describe('SpatialAccessGrantApiService', () => {
     const request = http.expectOne((r) => r.url === `${URL}/effective`);
     expect(request.request.params.get('spatialUnitId')).toBe('level');
     expect(request.request.params.get('organizationalUnitId')).toBe('group');
-    const result = { resultType: 'KEIN_LESERECHT' };
+    const result = { resultType: 'KEIN_LESERECHT', contributingGrantIds: [] };
     request.flush(result);
     await expect(pending).resolves.toEqual(result);
   });
 
-  it('returns null on preview read failure', async () => {
+  it.each([400, 403, 404, 500])('preserves preview HTTP error %s', async (status) => {
     const pending = api.getEffectiveGrant('level', 'group');
+    const assertion = expect(pending).rejects.toMatchObject({ status, error: { code: 'SAFE' } });
     http
       .expectOne((r) => r.url === `${URL}/effective`)
-      .flush({}, { status: 403, statusText: 'Forbidden' });
-    await expect(pending).resolves.toBeNull();
+      .flush({ code: 'SAFE' }, { status, statusText: 'Failure' });
+    await assertion;
   });
 
   it('loads all versions on the unchanged resource path and deduplicates configured IDs', async () => {

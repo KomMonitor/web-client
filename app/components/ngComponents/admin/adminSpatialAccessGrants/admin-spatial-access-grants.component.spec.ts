@@ -1,4 +1,6 @@
+import { SpatialAccessGrantApiService } from 'services/spatial-access-grant-service/spatial-access-grant-api.service';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { TranslateModule } from '@ngx-translate/core';
 import { AccessControlService } from 'services/access-control-service/access-control.service';
 import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-store-service/spatial-unit-metadata-store.service';
@@ -9,6 +11,7 @@ import { GrantEditModalComponent } from './grant-edit-modal.component';
 import { GrantDeleteModalComponent } from './grant-delete-modal.component';
 import { SPATIAL_ACCESS_GRANTS } from './spatial-access-grants.port';
 import { grant, portMock, units } from './spatial-access-grants.fixture';
+import { GrantPreviewComponent } from './grant-preview.component';
 
 export function metadataProviders() {
   return [
@@ -50,6 +53,7 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
       imports: [AdminSpatialAccessGrantsComponent, TranslateModule.forRoot()],
       providers: [
         ...metadataProviders(),
+        { provide: SpatialAccessGrantApiService, useValue: {} },
         { provide: SPATIAL_ACCESS_GRANTS, useValue: port },
         { provide: AdminModalService, useValue: modals },
       ],
@@ -83,6 +87,18 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
     await component.reload();
     fixture.detectChanges();
     expect(component.grants()).toHaveLength(0);
+  });
+
+  it('binds preview choices to manageable levels and the existing visible group paths', () => {
+    const preview = fixture.debugElement.query(
+      By.directive(GrantPreviewComponent)
+    ).componentInstance;
+    expect(preview.units).toEqual([units[0]]);
+    expect(preview.groups).toEqual([
+      { id: 'root', name: 'Mandant' },
+      { id: 'child', name: 'Mandant / Kommune' },
+    ]);
+    expect(preview.result()).toBeNull();
   });
 
   it('keeps the page usable after list read failure', async () => {

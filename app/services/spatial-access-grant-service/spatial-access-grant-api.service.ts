@@ -88,16 +88,12 @@ export class SpatialAccessGrantApiService {
   async getEffectiveGrant(
     spatialUnitId: string,
     organizationalUnitId: string
-  ): Promise<SpatialAccessGrantEffectiveType | null> {
-    try {
-      return await firstValueFrom(
-        this.http.get<SpatialAccessGrantEffectiveType>(`${this.baseUrl}/effective`, {
-          params: { spatialUnitId, organizationalUnitId },
-        })
-      );
-    } catch {
-      return null;
-    }
+  ): Promise<SpatialAccessGrantEffectiveType> {
+    return await firstValueFrom(
+      this.http.get<SpatialAccessGrantEffectiveType>(`${this.baseUrl}/effective`, {
+        params: { spatialUnitId, organizationalUnitId },
+      })
+    );
   }
 
   /** Display projection only. List IDs continue to come from the unchanged getAreas path. */

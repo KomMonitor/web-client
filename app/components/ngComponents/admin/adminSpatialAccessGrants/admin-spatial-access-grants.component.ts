@@ -20,6 +20,7 @@ import { groupOptions } from './grant-options';
 import { GrantOverview, SPATIAL_ACCESS_GRANTS } from './spatial-access-grants.port';
 import { GrantAssignmentStatusComponent } from './grant-assignment-status.component';
 import { SpatialAccessGrantsAdapter } from './spatial-access-grants.adapter';
+import { GrantPreviewComponent } from './grant-preview.component';
 
 @Component({
   selector: 'app-admin-spatial-access-grants',
@@ -29,6 +30,7 @@ import { SpatialAccessGrantsAdapter } from './spatial-access-grants.adapter';
     TranslateModule,
     AdminContentViewComponent,
     GrantAssignmentStatusComponent,
+    GrantPreviewComponent,
   ],
   providers: [{ provide: SPATIAL_ACCESS_GRANTS, useClass: SpatialAccessGrantsAdapter }],
   templateUrl: './admin-spatial-access-grants.component.html',

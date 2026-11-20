@@ -1,5 +1,5 @@
 <div class="grant-map">
-  <p>{{ readonly ? text('readonly') : text('hint') }}</p>
+  <p>{{ readonlyHint ?? (readonly ? text('readonly') : text('hint')) }}</p>
   <div #canvas class="grant-map-canvas" role="img" [attr.aria-label]="text('title')"></div>
   <div class="grant-map-legend" aria-live="polite">
     <span

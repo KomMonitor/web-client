@@ -28,6 +28,7 @@ export class SpatialAccessGrantMapComponent implements AfterViewInit, OnChanges,
   @Input() highlight: readonly string[] = [];
   @Input() reference: SpatialAccessGrantMapArea | null = null;
   @Input() readonly = false;
+  @Input() readonlyHint?: string;
   @Output() areaClick = new EventEmitter<string>();
   @ViewChild('canvas', { static: true }) canvas!: ElementRef<HTMLDivElement>;
   readonly text = useGrantMapText();
