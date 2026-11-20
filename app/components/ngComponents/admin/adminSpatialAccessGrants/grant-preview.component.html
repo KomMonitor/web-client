@@ -67,6 +67,11 @@
           }
         }
       </p>
+      @if (effective.resultType === 'UNBESCHRAENKT') {
+        <p role="note" class="alert alert-info preview-unrestricted-hint">
+          {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_UNRESTRICTED_HINT' | translate }}
+        </p>
+      }
       @if (effective.resultType !== 'KEIN_LESERECHT') {
         @if (mapError()) {
           <p role="alert" class="alert alert-warning">

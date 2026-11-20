@@ -224,6 +224,41 @@ describe('grant preview against the r6 HTTP contract', () => {
     expect(text()).toContain('Keine Gebietsgeometrien vorhanden.');
   });
 
+  it.each(['de', 'en'])(
+    'explains unrestricted owner and public access in the result without inferring a reason in %s',
+    async (lang) => {
+      translate.use(lang);
+      choose();
+      expect(fixture.nativeElement.querySelector('.preview-unrestricted-hint')).toBeNull();
+      const ids = Array.from({ length: 9 }, (_, index) => String(index + 1));
+      await respond({ resultType: 'UNBESCHRAENKT', contributingGrantIds: [] }, ids);
+      const hint = fixture.nativeElement.querySelector('.preview-unrestricted-hint');
+      expect(hint).not.toBeNull();
+      expect(hint.textContent).toContain(
+        lang === 'de' ? 'Öffentliche Raumebenen' : 'Public spatial units'
+      );
+      expect(hint.textContent).toContain(lang === 'de' ? 'Eigentümergruppe' : 'owner group');
+      expect(hint.textContent).toContain(
+        lang === 'de' ? 'ohne Administrationsrollen' : 'without administrator roles'
+      );
+      expect(hint.textContent).toContain(
+        lang === 'de'
+          ? 'gespeicherte Auswahl vom wirksamen Zugriff abweichen'
+          : 'saved selection may differ from effective access'
+      );
+      expect(text()).toContain(lang === 'de' ? '9 von 9' : '9 of 9');
+      expect(component.highlighted()).toEqual(ids);
+      await respond(
+        { resultType: 'TEILMENGE', featureIds: ['3', '7'], contributingGrantIds: [] },
+        ids
+      );
+      expect(fixture.nativeElement.querySelector('.preview-unrestricted-hint')).toBeNull();
+      expect(component.highlighted()).toEqual(['3', '7']);
+      await respond({ resultType: 'KEIN_LESERECHT', contributingGrantIds: [] });
+      expect(fixture.nativeElement.querySelector('.preview-unrestricted-hint')).toBeNull();
+    }
+  );
+
   it.each([400, 403, 404, 500])(
     'shows a safe distinct error for HTTP %s and permits retry',
     async (status) => {

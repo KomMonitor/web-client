@@ -30,4 +30,31 @@ describe('spatial access grants translations', () => {
       expect(block.SCOPE_HINT).not.toMatch(/Nullzugriff|anonymous access.*removed/i);
     }
   });
+  it.each([
+    [
+      german,
+      'Eigentümergruppe',
+      'ohne Administrationsrollen',
+      'Georessourcen',
+      'eigene Rechte',
+      'eigener Veröffentlichungsweg',
+    ],
+    [
+      english,
+      'owner group',
+      'without administrator roles',
+      'Georesources',
+      'own permissions',
+      'separate publication channel',
+    ],
+  ])(
+    'explains owner rights and the scope of the preview',
+    (block, owner, roles, resources, rights, ogc) => {
+      expect(block.PREVIEW_CONTEXT).toContain(owner);
+      expect(block.PREVIEW_CONTEXT).toContain(roles);
+      expect(block.PREVIEW_JOIN_HINT).toContain(resources);
+      expect(block.PREVIEW_JOIN_HINT).toContain(rights);
+      expect(block.SCOPE_HINT).toContain(ogc);
+    }
+  );
 });
