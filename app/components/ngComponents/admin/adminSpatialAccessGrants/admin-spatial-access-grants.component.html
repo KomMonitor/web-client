@@ -61,7 +61,12 @@
   @if (port?.loading()) {
     <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.LOADING' | translate }}</p>
   } @else {
-    <div class="table-responsive">
+    <div
+      class="table-responsive"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.TITLE' | translate"
+    >
       <table class="table table-striped align-middle grant-table">
         <caption class="visually-hidden">
           {{

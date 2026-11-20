@@ -9,7 +9,9 @@
   ></button>
 </div>
 <div class="modal-body">
-  <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE_CONFIRM' | translate: { name: grant.name } }}</p>
+  <p class="text-break">
+    {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE_CONFIRM' | translate: { name: grant.name } }}
+  </p>
   @if (error()) {
     <p class="alert alert-danger" role="alert">{{ error() }}</p>
   }
