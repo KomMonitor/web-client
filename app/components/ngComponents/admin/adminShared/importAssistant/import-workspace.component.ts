@@ -64,14 +64,24 @@ export class ImportWorkspaceComponent {
   private scrollEntry = '';
   // Run after the new step has rendered. Changes within that step keep the reader's scroll.
   private readonly scrollOnEntry = afterEveryRender(() => {
-    const entry = this.expert ? 'expert' : this.routeStep ? 'route' : [this.route, this.stage, this.activeId].join('/');
+    const entry = this.expert
+      ? 'expert'
+      : this.routeStep
+        ? 'route'
+        : [this.route, this.stage, this.activeId].join('/');
     if (entry === this.scrollEntry) return;
     const changed = !!this.scrollEntry;
     this.scrollEntry = entry;
     const host = this.host.nativeElement;
     const document = host.ownerDocument;
-    if (changed && (this.routeStep || this.stage < 2) && (host.contains(document.activeElement) || document.activeElement === document.body)) {
-      host.querySelector<HTMLElement>('nav.steps [aria-current="step"]')?.focus({ preventScroll: true });
+    if (
+      changed &&
+      (this.routeStep || this.stage < 2) &&
+      (host.contains(document.activeElement) || document.activeElement === document.body)
+    ) {
+      host
+        .querySelector<HTMLElement>('nav.steps [aria-current="step"]')
+        ?.focus({ preventScroll: true });
     }
     const body = host.closest<HTMLElement>('.modal-body');
     if (body) body.scrollTop = 0;

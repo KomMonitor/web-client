@@ -1,146 +1,155 @@
 <ng-container [formGroup]="form">
   <div [class.compact-metadata]="compactOptionalFields">
-  <div class="row vertical-align">
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED.DESCRIPTION' | translate }}*</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="description"
-          name="description"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.DESCRIPTION_PLACEHOLDER' | translate"
-          required
-        ></textarea>
-        <app-form-error [control]="form.controls.description" />
+    <div class="row vertical-align">
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED.DESCRIPTION' | translate }}*</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="description"
+            name="description"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.DESCRIPTION_PLACEHOLDER' | translate"
+            required
+          ></textarea>
+          <app-form-error [control]="form.controls.description" />
+        </div>
+      </div>
+      @if (!compactOptionalFields) {
+        <ng-container *ngTemplateOutlet="databasisField"></ng-container>
+      }
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED.DATASOURCE' | translate }}*</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="datasource"
+            name="datasource"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.DATASOURCE_PLACEHOLDER' | translate"
+            required
+          ></textarea>
+          <app-form-error [control]="form.controls.datasource" />
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED.DATA_HOLDER_CONTACT' | translate }}*</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="contact"
+            name="contact"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.CONTACT_PLACEHOLDER' | translate"
+            required
+          ></textarea>
+          <app-form-error [control]="form.controls.contact" />
+        </div>
       </div>
     </div>
-    @if (!compactOptionalFields) {
-      <ng-container *ngTemplateOutlet="databasisField"></ng-container>
-    }
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED.DATASOURCE' | translate }}*</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="datasource"
-          name="datasource"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.DATASOURCE_PLACEHOLDER' | translate"
-          required
-        ></textarea>
-        <app-form-error [control]="form.controls.datasource" />
-      </div>
-    </div>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED.DATA_HOLDER_CONTACT' | translate }}*</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="contact"
-          name="contact"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.CONTACT_PLACEHOLDER' | translate"
-          required
-        ></textarea>
-        <app-form-error [control]="form.controls.contact" />
-      </div>
-    </div>
-  </div>
-  <div class="row vertical-align">
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.UPDATE_INTERVAL' | translate }}*</label>
-        <!-- .form-select, not .form-control: it is the Bootstrap 5 class for a
+    <div class="row vertical-align">
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label"
+            >{{ 'ADMIN_SHARED_UI.FORM.UPDATE_INTERVAL' | translate }}*</label
+          >
+          <!-- .form-select, not .form-control: it is the Bootstrap 5 class for a
              <select>, and it puts this control at the same 38px height and caret
              as the selects in the other steps of the same dialogs. -->
-        <select formControlName="updateInterval" name="updateInterval" class="form-select" required>
-          <option [ngValue]="null">
-            {{ 'ADMIN_SHARED_UI.FORM.SELECT_UPDATE_INTERVAL' | translate }}
-          </option>
-          @for (value of updateIntervalOptions; track value.apiName) {
-            <option [ngValue]="value">
-              {{ value.displayName }}
+          <select
+            formControlName="updateInterval"
+            name="updateInterval"
+            class="form-select"
+            required
+          >
+            <option [ngValue]="null">
+              {{ 'ADMIN_SHARED_UI.FORM.SELECT_UPDATE_INTERVAL' | translate }}
             </option>
-          }
-        </select>
-        <app-form-error [control]="form.controls.updateInterval" />
+            @for (value of updateIntervalOptions; track value.apiName) {
+              <option [ngValue]="value">
+                {{ value.displayName }}
+              </option>
+            }
+          </select>
+          <app-form-error [control]="form.controls.updateInterval" />
+        </div>
       </div>
-    </div>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.LAST_UPDATE_DATE' | translate }}*</label>
-        <km-date-picker
-          name="lastUpdate"
-          placeholder="YYYY-MM-DD"
-          formControlName="lastUpdate"
-          [required]="true"
-          [showErrors]="false"
-        ></km-date-picker>
-        <app-form-error [control]="form.controls.lastUpdate" />
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label"
+            >{{ 'ADMIN_SHARED_UI.FORM.LAST_UPDATE_DATE' | translate }}*</label
+          >
+          <km-date-picker
+            name="lastUpdate"
+            placeholder="YYYY-MM-DD"
+            formControlName="lastUpdate"
+            [required]="true"
+            [showErrors]="false"
+          ></km-date-picker>
+          <app-form-error [control]="form.controls.lastUpdate" />
+        </div>
       </div>
-    </div>
-    @if (!compactOptionalFields) {
-      <ng-container *ngTemplateOutlet="literatureField"></ng-container>
-    }
-    @if (!compactOptionalFields) {
-      <ng-container *ngTemplateOutlet="noteField"></ng-container>
-    }
-  </div>
-  @if (compactOptionalFields) {
-    <details class="optional-metadata">
-      <summary>Weitere Metadaten (optional)</summary>
-      <div class="row">
-        <ng-container *ngTemplateOutlet="databasisField"></ng-container>
+      @if (!compactOptionalFields) {
         <ng-container *ngTemplateOutlet="literatureField"></ng-container>
+      }
+      @if (!compactOptionalFields) {
         <ng-container *ngTemplateOutlet="noteField"></ng-container>
-      </div>
-    </details>
-  }
-  <ng-template #databasisField>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.DATABASIS' | translate }}</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="databasis"
-          name="databasis"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.DATABASIS_PLACEHOLDER' | translate"
-        ></textarea>
-        <div class="help-block with-errors"></div>
-      </div>
+      }
     </div>
-  </ng-template>
-  <ng-template #literatureField>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.LITERATURE' | translate }}</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="literature"
-          name="literature"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.LITERATURE_PLACEHOLDER' | translate"
-        ></textarea>
-        <div class="help-block with-errors"></div>
+    @if (compactOptionalFields) {
+      <details class="optional-metadata">
+        <summary>Weitere Metadaten (optional)</summary>
+        <div class="row">
+          <ng-container *ngTemplateOutlet="databasisField"></ng-container>
+          <ng-container *ngTemplateOutlet="literatureField"></ng-container>
+          <ng-container *ngTemplateOutlet="noteField"></ng-container>
+        </div>
+      </details>
+    }
+    <ng-template #databasisField>
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.DATABASIS' | translate }}</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="databasis"
+            name="databasis"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.DATABASIS_PLACEHOLDER' | translate"
+          ></textarea>
+          <div class="help-block with-errors"></div>
+        </div>
       </div>
-    </div>
-  </ng-template>
-  <ng-template #noteField>
-    <div class="col-md-3 col-sm-6 col-12">
-      <div class="form-group">
-        <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.NOTE' | translate }}</label>
-        <textarea
-          rows="3"
-          class="form-control"
-          formControlName="note"
-          name="note"
-          [placeholder]="'ADMIN_SHARED_UI.FORM.NOTE_PLACEHOLDER' | translate"
-        ></textarea>
-        <div class="help-block with-errors"></div>
+    </ng-template>
+    <ng-template #literatureField>
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.LITERATURE' | translate }}</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="literature"
+            name="literature"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.LITERATURE_PLACEHOLDER' | translate"
+          ></textarea>
+          <div class="help-block with-errors"></div>
+        </div>
       </div>
-    </div>
-  </ng-template>
+    </ng-template>
+    <ng-template #noteField>
+      <div class="col-md-3 col-sm-6 col-12">
+        <div class="form-group">
+          <label class="form-label">{{ 'ADMIN_SHARED_UI.FORM.NOTE' | translate }}</label>
+          <textarea
+            rows="3"
+            class="form-control"
+            formControlName="note"
+            name="note"
+            [placeholder]="'ADMIN_SHARED_UI.FORM.NOTE_PLACEHOLDER' | translate"
+          ></textarea>
+          <div class="help-block with-errors"></div>
+        </div>
+      </div>
+    </ng-template>
   </div>
 </ng-container>

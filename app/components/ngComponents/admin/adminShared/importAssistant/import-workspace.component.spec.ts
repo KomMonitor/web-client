@@ -63,30 +63,34 @@ describe('Import workspace with real separate editor sessions', () => {
     add('a');
     expect(workspace.status(workspace.jobs[0])).toBe('Quelle noch offen');
   });
-  it.each(['single', 'aggregation'] as const)('explicitly replaces the %s draft target and its source session', async route => {
-    workspace.selectRoute(route);
-    add('a');
-    const previous = await analyse('a', 'old-target.csv');
-    previous.state.preview = preview;
-    workspace.go(0);
-    fixture.detectChanges();
-    const oldTarget = workspace.jobs[0].target;
-    add('b');
-    expect(workspace.jobs.map(job => job.choice.id)).toEqual(['b']);
-    expect(workspace.jobs[0].target).not.toBe(oldTarget);
-    expect(workspace.editor).not.toBe(previous);
-    expect(workspace.editor!.state.analysis).toBeUndefined();
-    expect(workspace.editor!.state.preview).toBeUndefined();
-    expect(workspace.editor!.file).toBeUndefined();
-    expect(workspace.activeId).toBe('b');
-  });
+  it.each(['single', 'aggregation'] as const)(
+    'explicitly replaces the %s draft target and its source session',
+    async (route) => {
+      workspace.selectRoute(route);
+      add('a');
+      const previous = await analyse('a', 'old-target.csv');
+      previous.state.preview = preview;
+      workspace.go(0);
+      fixture.detectChanges();
+      const oldTarget = workspace.jobs[0].target;
+      add('b');
+      expect(workspace.jobs.map((job) => job.choice.id)).toEqual(['b']);
+      expect(workspace.jobs[0].target).not.toBe(oldTarget);
+      expect(workspace.editor).not.toBe(previous);
+      expect(workspace.editor!.state.analysis).toBeUndefined();
+      expect(workspace.editor!.state.preview).toBeUndefined();
+      expect(workspace.editor!.file).toBeUndefined();
+      expect(workspace.activeId).toBe('b');
+    }
+  );
   it('keeps an attempted single import and its result when replacement is requested', () => {
-    workspace.selectRoute('single');add('a');
+    workspace.selectRoute('single');
+    add('a');
     workspace.editor!.state.attempted = true;
     workspace.editor!.state.outcome = 'unknown';
     workspace.previewId = 'b';
     workspace.add();
-    expect(workspace.jobs.map(job => job.choice.id)).toEqual(['a']);
+    expect(workspace.jobs.map((job) => job.choice.id)).toEqual(['a']);
     expect(workspace.editor!.state.outcome).toBe('unknown');
     expect(workspace.targetChangeLocked).toBe(true);
   });

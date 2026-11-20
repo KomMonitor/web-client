@@ -51,8 +51,12 @@ describe('TimeseriesMappingFormComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('input[formControlName="indicatorValueProperty"]')).toBeNull();
-    expect(el.querySelector('select[formControlName="indicatorValueProperty"]')?.textContent).toContain('value');
-    expect(el.querySelector('select[formControlName="useTimestampProperty"]')?.textContent).toContain('Fester Zeitpunkt');
+    expect(
+      el.querySelector('select[formControlName="indicatorValueProperty"]')?.textContent
+    ).toContain('value');
+    expect(
+      el.querySelector('select[formControlName="useTimestampProperty"]')?.textContent
+    ).toContain('Fester Zeitpunkt');
     expect(el.querySelector('table')).toBeNull();
     component.draft.patchValue({ indicatorValueProperty: 'foreign', timestamp: '2026-01-01' });
     component.onClickUpdateMapping();

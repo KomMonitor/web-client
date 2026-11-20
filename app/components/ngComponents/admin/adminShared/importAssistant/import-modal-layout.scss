@@ -382,36 +382,116 @@
 }
 
 /* Keep existing complete controls in the accepted two-column metadata rhythm. */
-:host ::ng-deep app-import-workspace [assistant-target-settings] .row { justify-content: flex-start; align-items: start; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .general-metadata > h2 { display: none; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata > .row { display: contents; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata > .row > [class*='col-'] { width: auto; max-width: none; padding: 0; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata .form-group { margin: 0; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata .optional-metadata { grid-column: 1 / -1; margin: 0; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata textarea { height: 68px; min-height: 40px; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata textarea[name='contact'] { height: 40px; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] fieldset { margin-bottom: 20px; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .fs-title { font-size: 19px; margin-bottom: 16px; }
-:host ::ng-deep app-import-workspace [assistant-target-settings] .metadata-tools .dialog-toolbar { padding: 12px 0 0; justify-content: flex-start; }
+:host ::ng-deep app-import-workspace [assistant-target-settings] .row {
+  justify-content: flex-start;
+  align-items: start;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .general-metadata > h2 {
+  display: none;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 20px;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata > .row {
+  display: contents;
+}
+:host
+  ::ng-deep
+  app-import-workspace
+  [assistant-target-settings]
+  .compact-metadata
+  > .row
+  > [class*='col-'] {
+  width: auto;
+  max-width: none;
+  padding: 0;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata .form-group {
+  margin: 0;
+}
+:host
+  ::ng-deep
+  app-import-workspace
+  [assistant-target-settings]
+  .compact-metadata
+  .optional-metadata {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata textarea {
+  height: 68px;
+  min-height: 40px;
+}
+:host
+  ::ng-deep
+  app-import-workspace
+  [assistant-target-settings]
+  .compact-metadata
+  textarea[name='contact'] {
+  height: 40px;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] fieldset {
+  margin-bottom: 20px;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .fs-title {
+  font-size: 19px;
+  margin-bottom: 16px;
+}
+:host ::ng-deep app-import-workspace [assistant-target-settings] .metadata-tools .dialog-toolbar {
+  padding: 12px 0 0;
+  justify-content: flex-start;
+}
 @media (max-width: 600px) {
-  :host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata { grid-template-columns: minmax(0, 1fr); }
+  :host ::ng-deep app-import-workspace [assistant-target-settings] .compact-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The existing overview action belongs to the dialog heading on update dialogs. */
-:host .import-dialog-header { flex-wrap: nowrap; padding-block: 12px; gap: 16px; }
-:host .import-dialog-header .import-back {
-  display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; min-width: 44px; min-height: 44px; padding: 3px 6px; border-radius: 4px;
-  text-decoration: none; font-size: 10px; line-height: 1.3;
+:host .import-dialog-header {
+  flex-wrap: nowrap;
+  padding-block: 12px;
+  gap: 16px;
 }
-:host .import-dialog-header .import-back[hidden] { display: none; }
-:host .import-dialog-header .import-back:focus-visible { outline: 3px solid #176d8d; outline-offset: 2px; }
-:host .import-dialog-body { overflow-anchor: none; }
+:host .import-dialog-header .import-back {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  text-decoration: none;
+  font-size: 10px;
+  line-height: 1.3;
+}
+:host .import-dialog-header .import-back[hidden] {
+  display: none;
+}
+:host .import-dialog-header .import-back:focus-visible {
+  outline: 3px solid #176d8d;
+  outline-offset: 2px;
+}
+:host .import-dialog-body {
+  overflow-anchor: none;
+}
 @media (max-width: 600px) {
-  :host .import-dialog-header { gap: 8px; padding: 8px 12px; align-items: flex-start; }
-  :host .import-dialog-header .import-back span { display: none; }
-  :host .import-dialog-header .modal-title { align-self: center; }
+  :host .import-dialog-header {
+    gap: 8px;
+    padding: 8px 12px;
+    align-items: flex-start;
+  }
+  :host .import-dialog-header .import-back span {
+    display: none;
+  }
+  :host .import-dialog-header .modal-title {
+    align-self: center;
+  }
 }
 
 :host .import-dialog-body .import-expert-form {
@@ -419,13 +499,27 @@
   min-width: 0;
   max-width: 100%;
   padding: 24px 28px;
-  font: 400 14px/1.6 'Segoe UI', Arial, sans-serif;
+  font:
+    400 14px/1.6 'Segoe UI',
+    Arial,
+    sans-serif;
 }
-:host .import-expert-form .row { margin-left: -8px; margin-right: -8px; }
-:host .import-expert-form .row > [class*='col-'] { min-width: 0; padding-left: 8px; padding-right: 8px; }
+:host .import-expert-form .row {
+  margin-left: -8px;
+  margin-right: -8px;
+}
+:host .import-expert-form .row > [class*='col-'] {
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
 :host .import-expert-form input,
 :host .import-expert-form select,
-:host .import-expert-form textarea { max-width: 100%; }
+:host .import-expert-form textarea {
+  max-width: 100%;
+}
 @media (max-width: 600px) {
-  :host .import-dialog-body .import-expert-form { padding: 16px; }
+  :host .import-dialog-body .import-expert-form {
+    padding: 16px;
+  }
 }

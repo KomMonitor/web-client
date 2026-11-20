@@ -325,9 +325,9 @@
                 </button>
                 @if (route !== 'batch' && jobs.length && !has(choice.id)) {
                   <p class="detail-note">
-                    Der Wechsel ersetzt den bisherigen Entwurf. Quelle, Zuordnung und Prüfung
-                    müssen für das neue Ziel erneut angegeben werden. Nach begonnenem verbindlichen
-                    Import bleibt das Ziel gesperrt.
+                    Der Wechsel ersetzt den bisherigen Entwurf. Quelle, Zuordnung und Prüfung müssen
+                    für das neue Ziel erneut angegeben werden. Nach begonnenem verbindlichen Import
+                    bleibt das Ziel gesperrt.
                   </p>
                 }
                 <p class="detail-note">
@@ -588,7 +588,13 @@
                     <dt>Zeichensatz</dt>
                     <dd>{{ sourceEditor.encoding || analysis.encoding || 'Automatisch' }}</dd>
                     <dt>Trennzeichen</dt>
-                    <dd>{{ sourceEditor.separator === '\t' ? 'Tabulator' : sourceEditor.separator || analysis.separator || 'Nicht zutreffend' }}</dd>
+                    <dd>
+                      {{
+                        sourceEditor.separator === '\t'
+                          ? 'Tabulator'
+                          : sourceEditor.separator || analysis.separator || 'Nicht zutreffend'
+                      }}
+                    </dd>
                     @if (sourceEditor.crs) {
                       <dt>Koordinatenreferenzsystem</dt>
                       <dd>{{ sourceEditor.crs }}</dd>
@@ -596,10 +602,10 @@
                   </dl>
                   @if (analysis.truncated) {
                     <p>
-                      Begrenzter Ausschnitt. Vollständige Datenqualität und Schreibrechte sind dadurch nicht nachgewiesen.
+                      Begrenzter Ausschnitt. Vollständige Datenqualität und Schreibrechte sind
+                      dadurch nicht nachgewiesen.
                     </p>
                   }
-
                 </div>
               }
             }
@@ -637,7 +643,11 @@
               : !route
                 ? 'Wählen Sie den passenden Importweg für Ihre Daten.'
                 : route === 'single'
-                  ? stage < 2 ? 'Danach folgen Quelle, Analyse und Zuordnung.' : editor?.state?.analysis?.truncated ? 'Prüfen Sie die ausgewiesenen Befunde vor dem Import.' : 'Die Analyse bestätigt keine vollständigen Schreibrechte.'
+                  ? stage < 2
+                    ? 'Danach folgen Quelle, Analyse und Zuordnung.'
+                    : editor?.state?.analysis?.truncated
+                      ? 'Prüfen Sie die ausgewiesenen Befunde vor dem Import.'
+                      : 'Die Analyse bestätigt keine vollständigen Schreibrechte.'
                   : route === 'batch'
                     ? 'Gemeinsamer Start über den bestehenden Sammeldienst. Jeder Auftrag erhält einen eigenen Probelauf und Commit.'
                     : 'Eine Quelle, eine Ausgangsebene und zusätzliche Aggregationsziele. Ein gemeinsamer Importaufruf, Teilübernahme ist möglich.'
@@ -717,8 +727,21 @@
             }}
           </button>
         }
-        @if (!routeStep && stage === 4 && route !== 'batch' && editor?.state?.preview && !editor?.state?.attempted) {
-          <button type="button" class="primary" (click)="editor?.import()" [disabled]="!editor?.canImport">Jetzt verbindlich importieren</button>
+        @if (
+          !routeStep &&
+          stage === 4 &&
+          route !== 'batch' &&
+          editor?.state?.preview &&
+          !editor?.state?.attempted
+        ) {
+          <button
+            type="button"
+            class="primary"
+            (click)="editor?.import()"
+            [disabled]="!editor?.canImport"
+          >
+            Jetzt verbindlich importieren
+          </button>
         }
       </div>
     </footer>

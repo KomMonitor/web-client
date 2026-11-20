@@ -72,14 +72,25 @@
   outline-offset: 3px;
 }
 
-.series-editor button, .series-actions button {
+.series-editor button,
+.series-actions button {
   border: 1px solid #b6ccd7;
   border-radius: 4px;
   padding: 9px 14px;
   background: #fff;
   color: #214b60;
-  font: 400 12px/1.5 'Segoe UI', Arial, sans-serif;
+  font:
+    400 12px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
   cursor: pointer;
 }
-.series-actions .btn-link { border-color: transparent; text-decoration: underline; }
-.series-editor button:disabled, .series-actions button:disabled { opacity: .65; cursor: default; }
+.series-actions .btn-link {
+  border-color: transparent;
+  text-decoration: underline;
+}
+.series-editor button:disabled,
+.series-actions button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}

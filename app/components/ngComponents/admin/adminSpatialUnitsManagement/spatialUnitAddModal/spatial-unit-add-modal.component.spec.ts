@@ -241,18 +241,35 @@ describe('SpatialUnitAddModalComponent', () => {
   });
 
   it('reviews the effective POST permissions and validity instead of metadata defaults', () => {
-    TestBed.inject(AccessControlService).accessControl = [{ organizationalUnitId: 'owner-review', name: 'Actual owner', permissions: [{ permissionId: 'role-review', permissionLevel: 'editor' }] }] as any;
-    component.addForm.controls.security.patchValue({ ownerOrganization: 'owner-review', isPublic: false });
-    component.addForm.controls.data.controls.periodOfValidity.patchValue({ startDate: '2026-02-01', endDate: '2026-12-31' });
+    TestBed.inject(AccessControlService).accessControl = [
+      {
+        organizationalUnitId: 'owner-review',
+        name: 'Actual owner',
+        permissions: [{ permissionId: 'role-review', permissionLevel: 'editor' }],
+      },
+    ] as any;
+    component.addForm.controls.security.patchValue({
+      ownerOrganization: 'owner-review',
+      isPublic: false,
+    });
+    component.addForm.controls.data.controls.periodOfValidity.patchValue({
+      startDate: '2026-02-01',
+      endDate: '2026-12-31',
+    });
     component.roleGrid = fakeRoleGrid(['role-review']) as any;
     const body = component.buildPostBody_spatialUnits();
     expect(body.permissions).toEqual(['role-review']);
-    expect(component.assistantTarget.reviewDetails?.()).toEqual(expect.arrayContaining([
-      { label: 'Eigentümer', value: 'Actual owner' },
-      { label: 'Öffentliche Lesefreigabe', value: 'Nein' },
-      { label: 'Zugeordnete Rechte', value: 'Actual owner / Editieren' },
-      { label: 'Gültigkeit', value: `${body.periodOfValidity.startDate} / ${body.periodOfValidity.endDate}` },
-    ]));
+    expect(component.assistantTarget.reviewDetails?.()).toEqual(
+      expect.arrayContaining([
+        { label: 'Eigentümer', value: 'Actual owner' },
+        { label: 'Öffentliche Lesefreigabe', value: 'Nein' },
+        { label: 'Zugeordnete Rechte', value: 'Actual owner / Editieren' },
+        {
+          label: 'Gültigkeit',
+          value: `${body.periodOfValidity.startDate} / ${body.periodOfValidity.endDate}`,
+        },
+      ])
+    );
   });
 
   // ---------------------------------------------------------------------------

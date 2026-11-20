@@ -7,10 +7,17 @@ import { ImportAnalysisService } from './import-analysis.service';
 describe('ImportAnalysisService additive contract', () => {
   let service: ImportAnalysisService;
   let http: HttpTestingController;
-  const request = { converter: { name: 'CSV', encoding: 'UTF-8', mimeType: 'text/csv', parameters: [] } };
+  const request = {
+    converter: { name: 'CSV', encoding: 'UTF-8', mimeType: 'text/csv', parameters: [] },
+  };
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
-      { provide: EnvConfigService, useValue: { targetUrlToImporterService: '/importer/' } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: EnvConfigService, useValue: { targetUrlToImporterService: '/importer/' } },
+      ],
+    });
     service = TestBed.inject(ImportAnalysisService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -26,16 +33,28 @@ describe('ImportAnalysisService additive contract', () => {
     call.flush({});
   });
   it('sends service definitions only to the configured importer', () => {
-    const dataSource = { type: 'HTTP', parameters: [{ name: 'URL', value: 'https://example.invalid/source' }] };
+    const dataSource = {
+      type: 'HTTP',
+      parameters: [{ name: 'URL', value: 'https://example.invalid/source' }],
+    };
     service.analyse({ ...request, dataSource }).subscribe();
     const call = http.expectOne('/importer/analysis');
     expect(call.request.body.dataSource).toEqual(dataSource);
     call.flush({});
   });
   it('uses the additive preview and scoped deletion endpoints', () => {
-    service.preview('a/b', { ...request, spatialPropertyMapping: {
-      identifierProperty: 'ID', nameProperty: 'Name', keepAttributes: true,
-      keepMissingOrNullValueAttributes: true, attributes: [] } }).subscribe();
+    service
+      .preview('a/b', {
+        ...request,
+        spatialPropertyMapping: {
+          identifierProperty: 'ID',
+          nameProperty: 'Name',
+          keepAttributes: true,
+          keepMissingOrNullValueAttributes: true,
+          attributes: [],
+        },
+      })
+      .subscribe();
     http.expectOne('/importer/analysis/a%2Fb/preview').flush({});
     service.remove('a/b').subscribe();
     const removal = http.expectOne('/importer/analysis/a%2Fb');

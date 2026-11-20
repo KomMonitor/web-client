@@ -104,7 +104,10 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true } },
+        {
+          provide: EnvConfigService,
+          useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true },
+        },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -164,22 +167,42 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
   });
 
   it('reviews unchanged target access and the effective PUT period and partial flag', () => {
-    TestBed.inject(AccessControlService).accessControl = [{ organizationalUnitId: 'existing-owner', name: 'Existing owner', permissions: [{ permissionId: 'existing-viewer', permissionLevel: 'viewer' }] }] as any;
-    component.currentSpatialUnitDataset = { spatialUnitId: 'su-1', spatialUnitLevel: 'Existing level', ownerId: 'existing-owner', permissions: ['existing-viewer'], isPublic: true } as any;
-    component.editForm.controls.periodOfValidity.patchValue({ startDate: '2026-03-01', endDate: '2026-06-30' });
+    TestBed.inject(AccessControlService).accessControl = [
+      {
+        organizationalUnitId: 'existing-owner',
+        name: 'Existing owner',
+        permissions: [{ permissionId: 'existing-viewer', permissionLevel: 'viewer' }],
+      },
+    ] as any;
+    component.currentSpatialUnitDataset = {
+      spatialUnitId: 'su-1',
+      spatialUnitLevel: 'Existing level',
+      ownerId: 'existing-owner',
+      permissions: ['existing-viewer'],
+      isPublic: true,
+    } as any;
+    component.editForm.controls.periodOfValidity.patchValue({
+      startDate: '2026-03-01',
+      endDate: '2026-06-30',
+    });
     component.editForm.controls.isPartialUpdate.setValue(true);
     const before = component.buildPutBody_spatialUnits();
-    expect(component.assistantTarget.reviewDetails?.()).toEqual(expect.arrayContaining([
-      { label: 'Eigentümer', value: 'Existing owner' },
-      { label: 'Öffentliche Lesefreigabe', value: 'Ja' },
-      { label: 'Zugeordnete Rechte', value: 'Existing owner / Lesen' },
-      { label: 'Gültigkeit', value: '2026-03-01 / 2026-06-30' },
-      { label: 'Teilaktualisierung', value: 'Ja' },
-    ]));
+    expect(component.assistantTarget.reviewDetails?.()).toEqual(
+      expect.arrayContaining([
+        { label: 'Eigentümer', value: 'Existing owner' },
+        { label: 'Öffentliche Lesefreigabe', value: 'Ja' },
+        { label: 'Zugeordnete Rechte', value: 'Existing owner / Lesen' },
+        { label: 'Gültigkeit', value: '2026-03-01 / 2026-06-30' },
+        { label: 'Teilaktualisierung', value: 'Ja' },
+      ])
+    );
     expect(component.buildPutBody_spatialUnits()).toEqual(before);
     expect(before).not.toHaveProperty('permissions');
     component.editForm.controls.isPartialUpdate.setValue(false);
-    expect(component.assistantTarget.reviewDetails?.()).toContainEqual({ label: 'Teilaktualisierung', value: 'Nein' });
+    expect(component.assistantTarget.reviewDetails?.()).toContainEqual({
+      label: 'Teilaktualisierung',
+      value: 'Nein',
+    });
   });
 
   // ---------------------------------------------------------------------------

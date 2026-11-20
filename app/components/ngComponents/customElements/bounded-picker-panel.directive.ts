@@ -1,7 +1,7 @@
 import { AfterViewInit, Directive, ElementRef, NgZone, OnDestroy, inject } from '@angular/core';
 import { bindPickerPanel } from './bounded-picker-panel';
 
-@Directive({ selector: '[kmBoundedPickerPanel]', standalone: true })
+@Directive({ selector: '[appBoundedPickerPanel]', standalone: true })
 export class BoundedPickerPanelDirective implements AfterViewInit, OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly zone = inject(NgZone);

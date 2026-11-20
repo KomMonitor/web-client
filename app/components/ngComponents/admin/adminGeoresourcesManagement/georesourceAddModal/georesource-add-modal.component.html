@@ -337,7 +337,7 @@
                               }}
                               <span class="caret"></span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-center" kmBoundedPickerPanel>
+                            <ul class="dropdown-menu dropdown-menu-center" appBoundedPickerPanel>
                               @for (markerColor of availablePoiMarkerColors; track markerColor) {
                                 <li (click)="onChangeMarkerColor(markerColor)">
                                   <a class="dropdown-item" style="cursor: pointer"
@@ -366,7 +366,7 @@
                               {{ markerStyle.charAt(0).toUpperCase() + markerStyle.slice(1) }}
                               <span class="caret"></span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-center" kmBoundedPickerPanel>
+                            <ul class="dropdown-menu dropdown-menu-center" appBoundedPickerPanel>
                               <li (click)="onChangeMarkerStyle('symbol')">
                                 <a class="dropdown-item" style="cursor: pointer">{{
                                   'ADMIN_GEORESOURCES.COMMON.SYMBOL' | translate
@@ -465,7 +465,7 @@
                               }}
                               <span class="caret"></span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-center" kmBoundedPickerPanel>
+                            <ul class="dropdown-menu dropdown-menu-center" appBoundedPickerPanel>
                               @for (symbolColor of availablePoiMarkerColors; track symbolColor) {
                                 <li (click)="onChangeSymbolColor(symbolColor)">
                                   <a class="dropdown-item" style="cursor: pointer"
