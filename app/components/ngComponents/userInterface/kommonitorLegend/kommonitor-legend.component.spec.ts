@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import $ from 'jquery';
+import { TranslateService } from '@ngx-translate/core';
 
 import { GuidedTourService } from 'services/guided-tour-service/guided-tour.service';
 import { KommonitorLegendComponent } from './kommonitor-legend.component';
@@ -25,6 +26,7 @@ describe('KommonitorLegendComponent', () => {
         // Avoids pulling in the real TranslateService/TranslateStore, which this
         // spec doesn't set up TranslateModule for.
         { provide: GuidedTourService, useValue: { activeStepId: () => null } },
+        { provide: TranslateService, useValue: { currentLang: 'de' } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });

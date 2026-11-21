@@ -244,10 +244,20 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
+    let metadataStateSeen = false;
     // after the initial bootstrap and after every reload (global filter change)
     this.metadataBootstrap.metadataLoading$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((state) => {
+        if (metadataStateSeen && state === MetadataLoadingState.NONE) {
+          this.clearIndicatorLayer();
+          if (this.map) {
+            this.mainMapLayers.registry.unregisterWhere(
+              (entry) => entry.groupId === 'outline' || entry.groupId.startsWith('georesource.')
+            );
+          }
+        }
+        metadataStateSeen = true;
         if (state === MetadataLoadingState.COMPLETE) this.onMetadataLoaded();
       });
 
@@ -256,13 +266,21 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.mapService.indicatorRenderRequest$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((request) => {
-        this._replaceIndicatorLayer(
-          request.indicator,
-          request.spatialUnitName,
-          request.date,
-          request.isCustomComputation,
-          request.justRestyling
-        );
+        try {
+          this._replaceIndicatorLayer(
+            request.indicator,
+            request.spatialUnitName,
+            request.date,
+            request.isCustomComputation,
+            request.justRestyling
+          );
+        } catch (error) {
+          this.clearIndicatorLayer();
+          this.selectionState.indicatorDataState.set('error');
+          this.mapErrorNotificationService.displayMapApplicationError(error);
+        } finally {
+          this.hideLoadingIconOnMap();
+        }
       });
 
     this.mapService.mapRecenter$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
@@ -413,6 +431,9 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
         break;
       case 'hideLoadingIcon':
         this.hideLoadingIconOnMap();
+        break;
+      case 'clearIndicator':
+        this.clearIndicatorLayer();
         break;
       case 'exportMap':
         this.exportMap();
@@ -1399,7 +1420,8 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     if (this.map && this.currentIndicatorLayer) {
       this.map.invalidateSize(true);
       // this.map.setView(L.latLng(this.latCenter, this.lonCenter), this.zoomLevel);
-      this.map.fitBounds(this.currentIndicatorLayer.getBounds());
+      const bounds = this.currentIndicatorLayer.getBounds();
+      if (bounds.isValid()) this.map.fitBounds(bounds);
     }
   }
 
@@ -1414,6 +1436,13 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     isCustomComputation,
     justRestyling = false
   ) {
+    if (indicatorMetadataAndGeoJSON.geoJSON?.features?.length === 0) {
+      this.clearIndicatorLayer();
+      this.selectionState.indicatorDataState.set('empty');
+      this.hideLoadingIconOnMap();
+      return;
+    }
+    this.selectionState.indicatorDataState.set('ready');
     this.classificationState.isCustomComputation = !!isCustomComputation;
     // the transparency is no longer reset: it lives on the indicator's pane and
     // survives a new indicator, spatial unit or date
@@ -1440,6 +1469,18 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     });
     this.adoptClassificationResult(result);
     this.currentGeoJSONOfCurrentLayer = this.currentIndicatorMetadataAndGeoJSON.geoJSON;
+
+    const currentFeatures = new Map<string, any>(
+      indicatorMetadataAndGeoJSON.geoJSON.features.map((feature) => [
+        String(feature.properties[this.envConfigService.FEATURE_ID_PROPERTY_NAME]),
+        feature,
+      ])
+    );
+    for (const id of this.filterHelperService.selectedIndicatorFeatureIds.keys()) {
+      const current = currentFeatures.get(String(id));
+      if (current) this.filterHelperService.selectedIndicatorFeatureIds.set(id, current);
+      else this.filterHelperService.selectedIndicatorFeatureIds.delete(id);
+    }
 
     // aggregate stats skip NoData features, so running this after the
     // pipeline's raster filter yields the same values as before
@@ -1524,6 +1565,28 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.preserveHighlightedFeatures();
 
     this.map.invalidateSize(true);
+    this.hideLoadingIconOnMap();
+  }
+
+  private clearIndicatorLayer(): void {
+    this.currentIndicatorLayer?.eachLayer((layer: L.Layer) => {
+      layer.closeTooltip();
+      layer.closePopup();
+    });
+    this.mainMapLayers.registry.unregister(INDICATOR_LAYER_ID);
+    this.map?.closePopup?.();
+    this.currentIndicatorLayer = undefined;
+    this.currentIndicatorMetadataAndGeoJSON = undefined;
+    this.currentGeoJSONOfCurrentLayer = undefined;
+    this.featuresWithValues = [];
+    this.featuresWithoutValues = [];
+    this.filterHelperService.clearSelectedFeatures();
+    this.selectionState.clearFeatureProperties();
+    this.classificationState.resetFeatureCounters();
+    this.defaultBrew = undefined;
+    this.manualBrew = undefined;
+    this.classificationState.manualBrew = undefined;
+    this.classificationState.dynamicBrew = undefined;
     this.hideLoadingIconOnMap();
   }
 

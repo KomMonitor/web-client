@@ -25,6 +25,35 @@ export class SelectionStateService {
   selectedIndicator: any;
   selectedSpatialUnit: any;
   selectedDate: any;
+  readonly indicatorDataState = signal<'ready' | 'empty' | 'error' | undefined>(undefined);
+
+  clearSelection(): void {
+    this.selectedIndicator = undefined;
+    this.selectedSpatialUnit = undefined;
+    this.selectedDate = undefined;
+    this.indicatorDataState.set(undefined);
+    this.clearFeatureProperties();
+    this.selectedDateSubject.next(undefined);
+  }
+
+  clearFeatureProperties(): void {
+    [
+      this.allFeaturesPropertyUnit,
+      this.allFeaturesNumberOfFeatures,
+      this.allFeaturesSum,
+      this.allFeaturesMean,
+      this.allFeaturesMin,
+      this.allFeaturesMax,
+      this.allFeaturesRegionalSum,
+      this.allFeaturesRegionalMean,
+      this.allFeaturesRegionalSpatiallyUnassignable,
+      this.selectedFeaturesNumberOfFeatures,
+      this.selectedFeaturesSum,
+      this.selectedFeaturesMean,
+      this.selectedFeaturesMin,
+      this.selectedFeaturesMax,
+    ].forEach((value) => value.set(undefined));
+  }
 
   /** Whether the indicator date picker is disabled (set when a balance is shown). */
   disableIndicatorDatePicker!: boolean;

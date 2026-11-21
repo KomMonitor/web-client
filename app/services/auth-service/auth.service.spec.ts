@@ -33,6 +33,72 @@ describe('AuthService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('separates people with identical roles and invalidates before logout redirects', () => {
+    const adapter = fakeAdapter({
+      authenticated: true,
+      tokenParsed: { iss: 'fixture', sub: 'P02', realm_access: { roles: ['viewer'] } },
+      logout: jest.fn(),
+    });
+    useAdapter(service, adapter);
+    const first = service.getAuthorizationContext();
+    (adapter as any).tokenParsed.sub = 'P05';
+    const next = service.getAuthorizationContext();
+    expect(next).not.toBe(first);
+    service.logout();
+    expect(service.getAuthorizationContext()).not.toBe(next);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.getToken()).toBeUndefined();
+    expect(adapter.logout).toHaveBeenCalled();
+  });
+
+  it('invalidates changed role/group claims but keeps ordinary token refresh stable', async () => {
+    const adapter = fakeAdapter({
+      authenticated: true,
+      token: 'synthetic',
+      tokenParsed: {
+        iss: 'fixture',
+        sub: 'P02',
+        realm_access: { roles: ['editor', 'viewer'] },
+        groups: ['a'],
+      },
+    });
+    useAdapter(service, adapter);
+    const first = service.getAuthorizationContext();
+    await service.ensureValidToken();
+    expect(service.getAuthorizationContext()).toBe(first);
+    (adapter as any).tokenParsed.realm_access.roles = ['viewer'];
+    expect(service.getAuthorizationContext()).not.toBe(first);
+  });
+
+  it('keeps logout anonymous during a late refresh callback, then accepts a fresh login', async () => {
+    const previous = window.__env.enableKeycloakSecurity;
+    window.__env.enableKeycloakSecurity = true;
+    const adapter: any = fakeAdapter({
+      authenticated: true,
+      token: 'synthetic',
+      tokenParsed: { iss: 'fixture', sub: 'P02' },
+      init: jest.fn().mockResolvedValue(true),
+      logout: jest.fn(),
+    });
+    jest.spyOn(service as any, 'createKeycloakAdapter').mockReturnValue(adapter);
+    jest.spyOn(service as any, 'startCheckSessionExpiration').mockImplementation(() => undefined);
+    try {
+      await service.initKeycloak();
+      service.logout();
+      const anonymous = service.getAuthorizationContext();
+      adapter.onAuthRefreshSuccess();
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.getAuthorizationContext()).toBe(anonymous);
+      adapter.tokenParsed.sub = 'P02';
+      adapter.onAuthSuccess();
+      expect(service.isAuthenticated()).toBe(true);
+      expect(service.getAuthorizationContext()).not.toBe(anonymous);
+    } finally {
+      window.__env.enableKeycloakSecurity = previous;
+      jest.restoreAllMocks();
+    }
+  });
+
   describe('ensureValidToken', () => {
     it('returns undefined without an adapter', async () => {
       await expect(service.ensureValidToken()).resolves.toBeUndefined();

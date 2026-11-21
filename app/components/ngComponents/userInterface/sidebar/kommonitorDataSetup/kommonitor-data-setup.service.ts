@@ -8,7 +8,8 @@ import {
 } from 'components/ngComponents/models/indicators.models';
 import { WmsDataset } from 'components/ngComponents/models/services.models';
 import { Indicator } from 'components/ngComponents/userInterface/exporting/models';
-import { Observable } from 'rxjs';
+import { Observable, filter, takeUntil, skip } from 'rxjs';
+import { AuthService } from 'services/auth-service/auth.service';
 import { BroadcastMessage } from 'services/broadcast-service/broadcast-message';
 import { BroadcastService } from 'services/broadcast-service/broadcast.service';
 import { CacheHelperServiceService } from 'services/cache-helper-service/cache-helper.service';
@@ -26,6 +27,7 @@ import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-
   providedIn: 'root',
 })
 export class KommonitorDataSetupService {
+  private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
   private geometrySimplification = inject(GeometrySimplificationService);
   private mapOverlayState = inject(MapOverlayStateService);
@@ -234,6 +236,9 @@ export class KommonitorDataSetupService {
   }
 
   fetchIndicatorGeoJson(date: string): Observable<any> {
+    const context = this.authService.getAuthorizationContext();
+    const selectedIndicator = this.selectionState.selectedIndicator;
+    const selectedSpatialUnit = this.selectionState.selectedSpatialUnit;
     const indicatorId = this.selectionState.selectedIndicator.indicatorId;
 
     if (!(date && this.selectionState.selectedSpatialUnit && indicatorId)) {
@@ -249,6 +254,14 @@ export class KommonitorDataSetupService {
     const simplify = `${this.geometrySimplification.simplifyGeometriesParameterName}=${this.geometrySimplification.simplifyGeometries}`;
     const url = `${base}/indicators/${indicatorId}/${spatialUnitId}/${year}/${month}/${day}?${simplify}`;
 
-    return this.http.get(url);
+    return this.http.get(url).pipe(
+      takeUntil(this.authService.authorizationContext$.pipe(skip(1))),
+      filter(
+        () =>
+          context === this.authService.getAuthorizationContext() &&
+          selectedIndicator === this.selectionState.selectedIndicator &&
+          selectedSpatialUnit === this.selectionState.selectedSpatialUnit
+      )
+    );
   }
 }

@@ -20,6 +20,21 @@ describe('AccessControlService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('clears inherited admin and group metadata on a narrower token or logout', () => {
+    (window as any).__env.keycloakKomMonitorAdminRoleName = 'kommonitor-creator';
+    service.applyLoginStateFromToken({
+      realm_access: { roles: ['kommonitor-creator'] },
+      groups: ['/Town'],
+    });
+    expect(service.isRealmAdmin).toBe(true);
+    service.applyLoginStateFromToken({ realm_access: { roles: ['viewer'] } });
+    expect(service.isRealmAdmin).toBe(false);
+    expect(service.currentKeycloakLoginGroups).toEqual([]);
+    expect(service.currentKeycloakLoginGroupNames).toEqual([]);
+    service.applyLoginStateFromToken(undefined);
+    expect(service.currentKeycloakLoginRoles).toEqual([]);
+  });
+
   describe('canManageSpatialAccessGrantsOf', () => {
     it('accepts creator permission on the target spatial unit without an admin role', () => {
       expect(

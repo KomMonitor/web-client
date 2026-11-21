@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { GeoresourcesDataset } from 'components/ngComponents/models/georesources.models';
 import { IndicatorsDataset } from 'components/ngComponents/models/indicators.models';
 import { WmsDataset } from 'components/ngComponents/models/services.models';
@@ -10,6 +10,7 @@ import {
   TopicOverviewType,
 } from 'models/data-management-api';
 import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from 'services/auth-service/auth.service';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
 
@@ -56,6 +57,39 @@ export class CacheHelperServiceService {
   servicesEndpoint = this.servicesProtectedEndpoint;
   spatialResourceGETUrlPath_forAuthentication = '/public';
 
+  private readonly metadataCache = new Map<string, { timestamp: string; value: unknown }>();
+
+  constructor() {
+    // Remove the old role-shared persistent cache, including private data left by
+    // previous versions. New metadata stays in memory, even for anonymous reads.
+    this.clearLegacyMetadata();
+    this.authService.authorizationContext$
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => {
+        this.metadataCache.clear();
+        this.lastDatabaseModificationInfo = undefined;
+        this.lastModificationRequest = null;
+        this.checkAuthentication();
+      });
+  }
+
+  private clearLegacyMetadata(): void {
+    [
+      this.localStorageKey_accessControl,
+      this.localStorageKey_topics,
+      this.localStorageKey_spatialUnits,
+      this.localStorageKey_georesources,
+      this.localStorageKey_indicators,
+      this.localStorageKey_services,
+    ].forEach((key) => this.invalidateCache(key));
+  }
+
+  private assertCurrent(context: number): void {
+    if (context !== this.authService.getAuthorizationContext()) {
+      throw new Error('Authorization context changed');
+    }
+  }
+
   checkAuthentication() {
     if (this.authService.isAuthenticated()) {
       this.georesourcesEndpoint = this.georesourcesProtectedEndpoint;
@@ -78,6 +112,8 @@ export class CacheHelperServiceService {
    * (`/public` vs ``). Owns this because the auth path lives here.
    */
   getBaseUrlToKomMonitorDataAPI_spatialResource(): string {
+    this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return (
       this.envConfigService.baseUrlToKomMonitorDataAPI +
       this.spatialResourceGETUrlPath_forAuthentication
@@ -92,21 +128,26 @@ export class CacheHelperServiceService {
    * of them revalidates its cache entry through this call.
    */
   fetchLastDatabaseModificationObject(): Promise<void> {
+    const context = this.authService.getAuthorizationContext();
     if (!this.lastModificationRequest) {
-      this.lastModificationRequest = firstValueFrom(
+      const request = firstValueFrom(
         this.http.get<LastModificationOverviewType>(
           this.baseUrlToKomMonitorDataAPI + '/public/database/last-modification'
         )
       )
         .then((info) => {
+          this.assertCurrent(context);
           this.lastDatabaseModificationInfo = info;
         })
         .catch(() => {
-          console.error('Unable to load las mod date');
+          if (context === this.authService.getAuthorizationContext())
+            this.lastDatabaseModificationInfo = undefined;
+          console.error('Unable to load last modification date');
         })
         .finally(() => {
-          this.lastModificationRequest = null;
+          if (this.lastModificationRequest === request) this.lastModificationRequest = null;
         });
+      this.lastModificationRequest = request;
     }
     return this.lastModificationRequest;
   }
@@ -118,91 +159,37 @@ export class CacheHelperServiceService {
     keycloakRolesArray: string[] | undefined,
     filter: any = undefined
   ): Promise<T> {
-    // check if the last modification date within local storage is the same as on the server
-
-    // if YES, then try to use data from cache
-
-    // else set new last modification date, fetch data from server and set that also within localStorage
-
-    // Revalidate on every call, as the AngularJS original did. With the value
-    // from startup only, a reload after an admin change compared against a
-    // stale timestamp and served the old list from localStorage — a newly
-    // registered spatial unit vanished from the overview table again.
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     await this.fetchLastDatabaseModificationObject();
+    this.assertCurrent(context);
 
-    let timestampKey = localStorageKey + '_timestamp';
-    let metadataKey = localStorageKey + '_metadata';
-
-    //TODO: why do we need this? There is ever only a single rolesArray why do we need to differentiate between different roles?
-
-    if (keycloakRolesArray && keycloakRolesArray.length > 0) {
-      // admin role is kommonitor-creator
-      if (keycloakRolesArray.includes(this.envConfigService.keycloakKomMonitorAdminRoleName)) {
-        metadataKey += '_' + this.envConfigService.keycloakKomMonitorAdminRoleName;
-        timestampKey += '_' + this.envConfigService.keycloakKomMonitorAdminRoleName;
-      } else {
-        metadataKey += '_' + JSON.stringify(keycloakRolesArray);
-        timestampKey += '_' + JSON.stringify(keycloakRolesArray);
-      }
-    } else {
-      metadataKey += '_public';
-      timestampKey += '_public';
+    // Roles alone cannot identify a person or a server-side grant. The context
+    // generation is memory-only, and access-control changes revalidate every list.
+    const key = localStorageKey + ':' + resourceEndpoint + ':' + JSON.stringify(keycloakRolesArray);
+    const timestamp = this.lastDatabaseModificationInfo
+      ? JSON.stringify([
+          this.lastDatabaseModificationInfo[lastModificationResourceName],
+          this.lastDatabaseModificationInfo['access-control'],
+        ])
+      : undefined;
+    const cached = this.metadataCache.get(key);
+    if (!filter && timestamp && cached?.timestamp === timestamp) {
+      return structuredClone(cached.value) as T;
     }
-
-    const lastModTimestamp_fromCache_string = localStorage.getItem(timestampKey);
-
-    // Without the server-side last-modification info (e.g. that request failed) we cannot
-    // validate the cached timestamp, so fall through to a fresh server fetch below.
-    if (lastModTimestamp_fromCache_string && !filter && this.lastDatabaseModificationInfo) {
-      const lastModTimestamp_fromCache = JSON.parse(lastModTimestamp_fromCache_string);
-
-      if (lastModTimestamp_fromCache) {
-        const lastModTimestamp_fromServer =
-          this.lastDatabaseModificationInfo[lastModificationResourceName];
-
-        if (lastModTimestamp_fromCache == lastModTimestamp_fromServer) {
-          const storageObject_string = localStorage.getItem(metadataKey);
-
-          if (storageObject_string) {
-            const storageObject = JSON.parse(storageObject_string);
-            return storageObject;
-          }
-        }
-      }
-    }
-
-    try {
-      if (filter) {
-        return await firstValueFrom(
-          this.http.post<T>(this.baseUrlToKomMonitorDataAPI + resourceEndpoint + '/filter', filter)
-        );
-      } else {
-        // when code reaches this place we must overwrite/set timestamp and actual metadata
-        const lastModification = this.lastDatabaseModificationInfo?.[lastModificationResourceName];
-
-        return await firstValueFrom(
-          this.http.get<T>(this.baseUrlToKomMonitorDataAPI + resourceEndpoint)
-        ).then((response) => {
-          localStorage.setItem(metadataKey, JSON.stringify(response));
-          // Persist the timestamp only together with the list it belongs to: written
-          // before a request that then fails, it would pair the new timestamp with the
-          // old list, and the next call would serve that old list as current. Without
-          // the server-side modification info there is no timestamp to persist, which
-          // leaves the cache to be revalidated on the next successful load.
-          if (this.lastDatabaseModificationInfo) {
-            localStorage.setItem(timestampKey, JSON.stringify(lastModification));
-          }
-
-          return response;
-        });
-      }
-    } catch (error) {
-      console.error('Unable to read OrgainzationalUnit data', error);
-      throw error;
-    }
+    const response = await firstValueFrom(
+      filter
+        ? this.http.post<T>(this.baseUrlToKomMonitorDataAPI + resourceEndpoint + '/filter', filter)
+        : this.http.get<T>(this.baseUrlToKomMonitorDataAPI + resourceEndpoint)
+    );
+    this.assertCurrent(context);
+    if (!filter && timestamp)
+      this.metadataCache.set(key, { timestamp, value: structuredClone(response) });
+    return response;
   }
 
   async fetchServices(keycloakRolesArray: string[] | undefined, _filter): Promise<WmsDataset[]> {
+    this.checkAuthentication();
     /*  if (filter) {
       const filterBody = {
         topicIds: filter.indicatorTopics + geores,
@@ -221,6 +208,7 @@ export class CacheHelperServiceService {
   async fetchAccessControlMetadata(
     keycloakRolesArray: string[] | undefined
   ): Promise<OrganizationalUnitOverviewType[]> {
+    this.checkAuthentication();
     return await this.fetchResource_fromCacheOrServer<OrganizationalUnitOverviewType[]>(
       this.localStorageKey_accessControl,
       this.accessControlEndpoint,
@@ -232,6 +220,7 @@ export class CacheHelperServiceService {
   async fetchTopicsMetadata(
     keycloakRolesArray: string[] | undefined
   ): Promise<TopicOverviewType[]> {
+    this.checkAuthentication();
     return await this.fetchResource_fromCacheOrServer<TopicOverviewType[]>(
       this.localStorageKey_topics,
       this.topicsPublicEndpoint,
@@ -252,6 +241,7 @@ export class CacheHelperServiceService {
   async fetchSpatialUnitsMetadata(
     keycloakRolesArray: string[] | undefined
   ): Promise<SpatialUnitOverviewType[]> {
+    this.checkAuthentication();
     return await this.fetchResource_fromCacheOrServer<SpatialUnitOverviewType[]>(
       this.localStorageKey_spatialUnits,
       this.spatialUnitsEndpoint,
@@ -272,6 +262,9 @@ export class CacheHelperServiceService {
 
   /** Removes every cached entry (timestamp and metadata, for all role variants) under the key. */
   private invalidateCache(localStorageKey: string): void {
+    for (const key of this.metadataCache.keys()) {
+      if (key.startsWith(localStorageKey + ':')) this.metadataCache.delete(key);
+    }
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -286,6 +279,7 @@ export class CacheHelperServiceService {
     keycloakRolesArray: string[] | undefined,
     filter: any = undefined
   ): Promise<IndicatorsDataset[]> {
+    this.checkAuthentication();
     if (filter) {
       const filterBody = {
         topicIds: filter.indicatorTopics,
@@ -312,6 +306,7 @@ export class CacheHelperServiceService {
     keycloakRolesArray: string[] | undefined,
     filter: any = undefined
   ): Promise<GeoresourcesDataset[]> {
+    this.checkAuthentication();
     if (filter) {
       const filterBody = {
         topicIds: filter.georesourceTopics,
@@ -341,38 +336,60 @@ export class CacheHelperServiceService {
   // They now resolve with the fetched resource and nothing else.
 
   fetchSingleAccessControlMetadata(targetId: string): Promise<OrganizationalUnitOverviewType> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get<OrganizationalUnitOverviewType>(
         this.baseUrlToKomMonitorDataAPI + this.accessControlEndpoint + '/' + targetId
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   fetchSingleSpatialUnitMetadata(targetSpatialUnitId: string): Promise<SpatialUnitOverviewType> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get<SpatialUnitOverviewType>(
         this.baseUrlToKomMonitorDataAPI + this.spatialUnitsEndpoint + '/' + targetSpatialUnitId
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   fetchSingleGeoresourceMetadata(targetGeoresourceId: string): Promise<GeoresourcesDataset> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get<GeoresourcesDataset>(
         this.baseUrlToKomMonitorDataAPI + this.georesourcesEndpoint + '/' + targetGeoresourceId
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   fetchSingleIndicatorMetadata(targetIndicatorId: string): Promise<IndicatorsDataset> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get<IndicatorsDataset>(
         this.baseUrlToKomMonitorDataAPI + this.indicatorsEndpoint + '/' + targetIndicatorId
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   fetchSingleGeoresourceSchema(targetGeoresourceId: string): Promise<unknown> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get(
         this.baseUrlToKomMonitorDataAPI +
@@ -381,10 +398,15 @@ export class CacheHelperServiceService {
           targetGeoresourceId +
           '/schema'
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   fetchSingleGeoresourceWithoutGeometry(targetGeoresourceId: string): Promise<unknown> {
+    const context = this.authService.getAuthorizationContext();
+    this.checkAuthentication();
     return firstValueFrom(
       this.http.get(
         this.baseUrlToKomMonitorDataAPI +
@@ -393,7 +415,10 @@ export class CacheHelperServiceService {
           targetGeoresourceId +
           '/allFeatures/without-geometry'
       )
-    );
+    ).then((response) => {
+      this.assertCurrent(context);
+      return response;
+    });
   }
 
   async init() {

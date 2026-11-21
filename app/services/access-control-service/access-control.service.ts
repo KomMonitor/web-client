@@ -111,6 +111,11 @@ export class AccessControlService {
    * bootstrap should not own auth state derivation).
    */
   applyLoginStateFromToken(tokenParsed: KeycloakTokenParsed | undefined) {
+    this.isRealmAdmin = false;
+    this.currentKeycloakLoginGroups = [];
+    this.currentKeycloakLoginGroupNames = [];
+    this.currentKomMonitorLoginRoleNames = [];
+    this.currentKomMonitorLoginOrganizationalUnits = [];
     if (tokenParsed && tokenParsed.realm_access && tokenParsed.realm_access.roles) {
       this.currentKeycloakLoginRoles = tokenParsed.realm_access.roles;
       if (

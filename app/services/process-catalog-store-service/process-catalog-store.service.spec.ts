@@ -99,4 +99,14 @@ describe('ProcessCatalogStoreService', () => {
     expect(service.processes()).toEqual([]);
     expect(service.getProcessTitleByApiName('km_indicator_multiply')).toBe('km_indicator_multiply');
   });
+
+  it('does not repopulate an invalidated catalogue with a late response', async () => {
+    let resolve!: (value: any[]) => void;
+    fetchProcesses.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const old = service.loadCatalogue();
+    service.invalidate();
+    resolve([{ id: 'KmIndicatorMultiply' }]);
+    await old;
+    expect(service.processes()).toEqual([]);
+  });
 });

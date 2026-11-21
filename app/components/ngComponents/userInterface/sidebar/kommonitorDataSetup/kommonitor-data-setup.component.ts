@@ -51,7 +51,7 @@ import { TopicElementComponent } from 'components/ngComponents/common/topic-elem
   ],
 })
 export class KommonitorDataSetupComponent implements OnInit {
-  selectedIndicatorBackup!: IndicatorsDataset;
+  selectedIndicatorBackup: IndicatorsDataset | undefined;
   private metadataBootstrap = inject(MetadataBootstrapService);
   private mapErrorNotificationService = inject(MapErrorNotificationService);
   protected readonly selectionState = inject(SelectionStateService);
@@ -113,6 +113,21 @@ export class KommonitorDataSetupComponent implements OnInit {
     this.metadataBootstrap.metadataLoading$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
+        if (value === MetadataLoadingState.NONE) {
+          this.selectedIndicatorBackup = undefined;
+          this.preppedIndicatorTopics = [];
+          this.preppedKeywordList = [];
+          this.headlineTopicsCollapsed = [];
+          this.favStateService.indicatorFavTopicsTree = [];
+          this.favStateService.indicatorFavItems = [];
+          this.favStateService.indicatorTopicFavItems = [];
+          this.favStateService.wmsFavItems = [];
+          this.favStateService.showFavSelection = false;
+          this.exportModeService.exportMode.set(false);
+          this.date = undefined;
+          this.selectedDate = undefined;
+          this.loadingData = false;
+        }
         if (value == MetadataLoadingState.COMPLETE) this.onInitialMetadataLoadingComplete();
       });
 
@@ -354,7 +369,6 @@ export class KommonitorDataSetupComponent implements OnInit {
 
     try {
       this.tryUpdateMeasureOfValueBarForIndicator();
-      this.mapService.changeDate(this.selectionState.selectedDate);
     } catch (error) {
       console.error(error);
       this.loadingData = false;
@@ -369,15 +383,24 @@ export class KommonitorDataSetupComponent implements OnInit {
       this.broadcastService.broadcast(BroadcastMessage.ApplyNoDataDisplay);
     }
 
-    this.loadingData = false;
-    this.mapService.hideLoadingIcon();
     return true;
   }
 
   tryUpdateMeasureOfValueBarForIndicator() {
     this.dataSetupService.fetchIndicatorGeoJson(this.date).subscribe({
       next: (response: any) => {
-        this.mergeFetchedIndicatorGeoJson(response);
+        if (
+          this.mergeFetchedIndicatorGeoJson(response) ||
+          this.selectionState.indicatorDataState() !== 'ready'
+        ) {
+          this.mapService.setMapRefreshValues({
+            indicator: this.selectionState.selectedIndicator,
+            spatialUnit: this.selectionState.selectedSpatialUnit.spatialUnitLevel,
+            date: this.selectionState.selectedDate,
+          });
+        } else {
+          this.mapService.changeDate(this.selectionState.selectedDate);
+        }
         this.broadcastService.broadcast(BroadcastMessage.UpdateMeasureOfValueBar, [
           this.date,
           this.selectionState.selectedIndicator,
@@ -386,9 +409,13 @@ export class KommonitorDataSetupComponent implements OnInit {
           this.selectionState.selectedDate,
           this.selectionState.selectedIndicator,
         ]);
+        this.loadingData = false;
+        this.mapService.hideLoadingIcon();
       },
       error: (error) => {
         this.loadingData = false;
+        this.selectionState.indicatorDataState.set('error');
+        this.mapService.command({ type: 'clearIndicator' });
         this.mapErrorNotificationService.displayMapApplicationError(error);
         this.mapService.hideLoadingIcon();
       },
@@ -408,27 +435,29 @@ export class KommonitorDataSetupComponent implements OnInit {
    * at whatever outlier state they had the very first time - the outlier striping
    * then never updates again, no matter how often the date changes.
    */
-  private mergeFetchedIndicatorGeoJson(response: any): void {
+  private mergeFetchedIndicatorGeoJson(response: any): boolean {
     const indicator = this.selectionState.selectedIndicator;
-    const existingFeatures = indicator.geoJSON?.features;
-
-    if (!existingFeatures?.length) {
-      // nothing rendered yet to preserve identity with - safe to adopt as-is
-      indicator.geoJSON = response;
-      return;
-    }
+    const existingFeatures = indicator.geoJSON?.features ?? [];
 
     const idProperty = this.envConfigService.FEATURE_ID_PROPERTY_NAME;
     const existingFeatureById = new Map<any, any>(
       existingFeatures.map((feature: any) => [feature.properties[idProperty], feature])
     );
 
-    for (const fetchedFeature of response.features ?? []) {
+    let membershipChanged = existingFeatures.length !== response.features.length;
+    const features = response.features.map((fetchedFeature) => {
       const existingFeature = existingFeatureById.get(fetchedFeature.properties[idProperty]);
       if (existingFeature) {
         Object.assign(existingFeature.properties, fetchedFeature.properties);
+        return existingFeature;
       }
-    }
+      membershipChanged = true;
+      return fetchedFeature;
+    });
+    // Retain matching Leaflet feature objects, but the current server response
+    // owns membership. Removed IDs and an empty collection must discard old data.
+    indicator.geoJSON = { ...response, features };
+    return membershipChanged || features.length === 0;
   }
 
   changeIndicatorDate() {
@@ -507,6 +536,8 @@ export class KommonitorDataSetupComponent implements OnInit {
       },
       error: (error) => {
         this.loadingData = false;
+        this.selectionState.indicatorDataState.set('error');
+        this.mapService.command({ type: 'clearIndicator' });
         // Hide the map's loading overlay too; onChangeSelectedIndicator showed it
         // via "showLoadingIconOnMap" and the success path only clears it after the
         // map renders, so without this the overlay stays stuck on a load failure.
