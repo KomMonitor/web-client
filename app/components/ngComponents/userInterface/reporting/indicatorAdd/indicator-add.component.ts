@@ -1,4 +1,5 @@
-﻿import { CommonModule } from '@angular/common';
+﻿import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -74,6 +75,7 @@ import { VisualStyleHelperServiceNew } from 'services/visual-style-helper-servic
 })
 export class IndicatorAddComponent implements OnInit {
   protected mapOverlayState = inject(MapOverlayStateService);
+  private privateAccess = inject(PrivateResultAccessService);
   private mapErrorNotificationService = inject(MapErrorNotificationService);
   private cacheHelperService = inject(CacheHelperServiceService);
   private indicatorValueService = inject(IndicatorValueService);
@@ -241,6 +243,17 @@ export class IndicatorAddComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.privateAccess.invalidated$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((id) => {
+      if (this.selectedIndicator?.indicatorId !== id) return;
+      this.onAbortPreparationClicked();
+      this.geoJsonForSelectedIndicator_byFeatureName = undefined;
+      this.availableFeaturesBySpatialUnit = {};
+      this.echartsOptions = { map: {}, bar: {}, line: {} };
+      this.diagramsPrepared = false;
+      for (const name of this.echartsRegisteredMapNames)
+        echarts.registerMap(name, { type: 'FeatureCollection', features: [] } as any);
+      this.echartsRegisteredMapNames = [];
+    });
     // originally called by "reportingConfigureNewIndicatorShown" when +Indicator clicked
     this.initialize();
 
@@ -1288,7 +1301,7 @@ export class IndicatorAddComponent implements OnInit {
         spatialUnit.spatialUnitId;
     }
     // send request
-    return this.httpClient.get(url);
+    return this.privateAccess.read(indicatorId, this.httpClient.get(url));
   }
 
   onUpdatedManualSelectedAreas(event: any) {
@@ -2184,8 +2197,14 @@ export class IndicatorAddComponent implements OnInit {
     }
   }
 
-  onAddBtnClicked() {
+  async onAddBtnClicked() {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      this.selectedIndicator,
+      this.selectedSpatialUnit
+    );
+    assertCurrent();
     const templateSection = {
+      applicableSpatialUnits: this.selectedIndicator?.applicableSpatialUnits,
       indicatorName: this.selectedIndicator ? this.selectedIndicator.indicatorName : '',
       indicatorId: this.selectedIndicator ? this.selectedIndicator.indicatorId : '',
       poiLayerName: this.selectedPoiLayer ? this.selectedPoiLayer.datasetName : '',
@@ -3370,6 +3389,20 @@ export class IndicatorAddComponent implements OnInit {
 
   // async
   async initializeAllDiagrams() {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      this.selectedIndicator,
+      this.selectedSpatialUnit
+    );
+    try {
+      await this.initializeAuthorizedDiagrams();
+      assertCurrent();
+    } catch (error) {
+      this.onAbortPreparationClicked();
+      throw error;
+    }
+  }
+
+  private async initializeAuthorizedDiagrams() {
     if (!this.reportingService.clonedTemplate) return;
     if (
       this.reportingService.clonedTemplate.name.includes('timestamp') &&
@@ -3551,6 +3584,24 @@ export class IndicatorAddComponent implements OnInit {
   }
 
   async preparePageForIndicatorAdd(idx: number, page: any) {
+    page.templateSection = {
+      ...page.templateSection,
+      indicatorId: this.selectedIndicator?.indicatorId,
+      spatialUnitName:
+        this.selectedSpatialUnit?.spatialUnitName ?? this.selectedSpatialUnit?.spatialUnitLevel,
+      applicableSpatialUnits: this.selectedIndicator?.applicableSpatialUnits,
+    };
+    const assertCurrent = this.privateAccess.capture(this.selectedIndicator);
+    try {
+      await this.prepareAuthorizedPage(idx, page);
+      assertCurrent();
+    } catch (error) {
+      delete page.generatedData;
+      throw error;
+    }
+  }
+
+  private async prepareAuthorizedPage(idx: number, page: any) {
     const context = this.buildGenerationContext();
     const isPreview = this.isPageInPreview(page, idx);
     page.indexInConfigPages = idx;

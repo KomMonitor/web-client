@@ -58,6 +58,24 @@ export class CacheHelperServiceService {
   spatialResourceGETUrlPath_forAuthentication = '/public';
 
   private readonly metadataCache = new Map<string, { timestamp: string; value: unknown }>();
+  private readonly indicatorValueEpochs = new Map<string, number>();
+
+  /** Remove only values derived from this indicator, preserving independent cached metadata. */
+  discardIndicatorValues(indicatorId: string): void {
+    this.indicatorValueEpochs.set(
+      indicatorId,
+      (this.indicatorValueEpochs.get(indicatorId) ?? 0) + 1
+    );
+    for (const entry of this.metadataCache.values()) {
+      const resources = Array.isArray(entry.value) ? entry.value : [entry.value];
+      for (const resource of resources) {
+        if (resource?.indicatorId === indicatorId) {
+          delete resource.geoJSON;
+          delete resource.regionalReferenceValues;
+        }
+      }
+    }
+  }
 
   constructor() {
     // Remove the old role-shared persistent cache, including private data left by
@@ -160,6 +178,7 @@ export class CacheHelperServiceService {
     filter: any = undefined
   ): Promise<T> {
     const context = this.authService.getAuthorizationContext();
+    const indicatorEpochs = new Map(this.indicatorValueEpochs);
     this.checkAuthentication();
     await this.fetchLastDatabaseModificationObject();
     this.assertCurrent(context);
@@ -183,6 +202,13 @@ export class CacheHelperServiceService {
         : this.http.get<T>(this.baseUrlToKomMonitorDataAPI + resourceEndpoint)
     );
     this.assertCurrent(context);
+    for (const resource of Array.isArray(response) ? response : [response]) {
+      const id = resource?.indicatorId;
+      if (id && (indicatorEpochs.get(id) ?? 0) !== (this.indicatorValueEpochs.get(id) ?? 0)) {
+        delete resource.geoJSON;
+        delete resource.regionalReferenceValues;
+      }
+    }
     if (!filter && timestamp)
       this.metadataCache.set(key, { timestamp, value: structuredClone(response) });
     return response;
@@ -376,6 +402,7 @@ export class CacheHelperServiceService {
 
   fetchSingleIndicatorMetadata(targetIndicatorId: string): Promise<IndicatorsDataset> {
     const context = this.authService.getAuthorizationContext();
+    const epoch = this.indicatorValueEpochs.get(targetIndicatorId) ?? 0;
     this.checkAuthentication();
     return firstValueFrom(
       this.http.get<IndicatorsDataset>(
@@ -383,6 +410,10 @@ export class CacheHelperServiceService {
       )
     ).then((response) => {
       this.assertCurrent(context);
+      if (epoch !== (this.indicatorValueEpochs.get(targetIndicatorId) ?? 0)) {
+        delete response.geoJSON;
+        response.regionalReferenceValues = [];
+      }
       return response;
     });
   }

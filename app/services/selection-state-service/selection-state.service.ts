@@ -26,6 +26,7 @@ export class SelectionStateService {
   selectedSpatialUnit: any;
   selectedDate: any;
   readonly indicatorDataState = signal<'ready' | 'empty' | 'error' | undefined>(undefined);
+  private featureGeneration = 0;
 
   clearSelection(): void {
     this.selectedIndicator = undefined;
@@ -37,6 +38,7 @@ export class SelectionStateService {
   }
 
   clearFeatureProperties(): void {
+    this.featureGeneration++;
     [
       this.allFeaturesPropertyUnit,
       this.allFeaturesNumberOfFeatures,
@@ -186,8 +188,11 @@ export class SelectionStateService {
 
   onRemovedFeatureFromSelection([selectedIndicatorFeatureIds]) {
     const propertyName = this.buildIndicatorPropertyName();
+    const generation = this.featureGeneration;
+    const indicator = this.selectedIndicator;
 
     setTimeout(() => {
+      if (generation !== this.featureGeneration || indicator !== this.selectedIndicator) return;
       this.setSelectedFeatureProperty(selectedIndicatorFeatureIds, propertyName);
     });
   }

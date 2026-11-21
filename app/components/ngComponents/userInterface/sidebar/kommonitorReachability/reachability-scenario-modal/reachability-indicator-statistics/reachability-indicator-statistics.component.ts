@@ -1,3 +1,4 @@
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +25,7 @@ import { SpatialDataProcessorHelperService } from 'services/spatial-data-process
   imports: [FormsModule],
 })
 export class ReachabilityIndicatorStatisticsComponent implements OnInit {
+  private privateAccess = inject(PrivateResultAccessService);
   protected mapOverlayState = inject(MapOverlayStateService);
   private metadataBootstrap = inject(MetadataBootstrapService);
   private indicatorValueService = inject(IndicatorValueService);
@@ -224,7 +226,16 @@ export class ReachabilityIndicatorStatisticsComponent implements OnInit {
   }
 
   async retrieveJobResult(jobId) {
+    const candidate = this.reachabilityStateService.indicatorStatistics.find(
+      (entry) => entry.jobId === jobId
+    );
+    if (!candidate) return;
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      candidate.indicator,
+      candidate.spatialUnit
+    );
     const response: any = await this.spatialDataProcessorHelperService.getJobResult(jobId);
+    assertCurrent();
 
     for (const indicatorStatisticsEntry of this.reachabilityStateService.indicatorStatistics) {
       indicatorStatisticsEntry.active = false;
@@ -280,7 +291,12 @@ export class ReachabilityIndicatorStatisticsComponent implements OnInit {
     }
   }
 
-  displayIndicatorStatisticOnMap(indicatorStatisticsCandidate) {
+  async displayIndicatorStatisticOnMap(indicatorStatisticsCandidate) {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      indicatorStatisticsCandidate.indicator,
+      indicatorStatisticsCandidate.spatialUnit
+    );
+    assertCurrent();
     // property coverageResult stores isochrone prune result
 
     // mark active list element
@@ -303,6 +319,10 @@ export class ReachabilityIndicatorStatisticsComponent implements OnInit {
   }
 
   async computeReachabilityIndicatorStatistic() {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      this.selectedIndicatorForStatistics,
+      this.selectedSpatialUnit
+    );
     // query spatial data processor in order to compute indicator statistics
     const indicatorIdArray = [this.selectedIndicatorForStatistics.indicatorId];
     // weighting options: residential_areas, simple
@@ -320,6 +340,7 @@ export class ReachabilityIndicatorStatisticsComponent implements OnInit {
       weight
     );
 
+    assertCurrent();
     this.appendNewIsochroneStatistic(jobId);
   }
 

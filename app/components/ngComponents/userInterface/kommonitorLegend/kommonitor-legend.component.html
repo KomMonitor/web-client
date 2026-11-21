@@ -1,7 +1,7 @@
 <button
   type="button"
   id="sidebarLegendCollapse"
-  (click)="legendVisible = !legendVisible"
+  (click)="toggleLegend()"
   class="buttonLegendClass"
   title="Legenden- und Informationsfenster"
   [attr.aria-expanded]="legendVisible"
@@ -1106,7 +1106,8 @@
     }
     <expandable-box
       [title]="'Indikatoren-Statistik'"
-      [(collapsed)]="isStatisticCollapsed"
+      [collapsed]="isStatisticCollapsed"
+      (collapsedChange)="changeStatisticsVisibility($event)"
       [hidden]="
         selectionState.indicatorDataState() === 'empty' ||
         selectionState.indicatorDataState() === 'error'

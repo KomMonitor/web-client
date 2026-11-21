@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from 'services/auth-service/auth.service';
 import { Component, DestroyRef, effect, inject, OnInit, untracked } from '@angular/core';
@@ -60,6 +61,44 @@ import { SpatialUnitNotificationModalComponent } from '../spatialUnitNotificatio
   ],
 })
 export class KommonitorLegendComponent implements OnInit {
+  private privateAccess = inject(PrivateResultAccessService);
+
+  toggleLegend(): void {
+    if (this.legendVisible || !this.privateAccess.isMarked(this.selectionState.selectedIndicator)) {
+      this.legendVisible = !this.legendVisible;
+      return;
+    }
+    this.privateAccess
+      .ensureAvailable(
+        this.selectionState.selectedIndicator,
+        this.selectionState.selectedSpatialUnit
+      )
+      .then((assertCurrent) => {
+        assertCurrent();
+        this.legendVisible = true;
+      })
+      .catch(() => {
+        this.legendVisible = true;
+      });
+  }
+
+  changeStatisticsVisibility(collapsed: boolean): void {
+    if (collapsed || !this.privateAccess.isMarked(this.selectionState.selectedIndicator)) {
+      this.isStatisticCollapsed = collapsed;
+      return;
+    }
+    this.isStatisticCollapsed = true;
+    this.privateAccess
+      .ensureAvailable(
+        this.selectionState.selectedIndicator,
+        this.selectionState.selectedSpatialUnit
+      )
+      .then((assertCurrent) => {
+        assertCurrent();
+        this.isStatisticCollapsed = false;
+      })
+      .catch(() => undefined);
+  }
   private authService = inject(AuthService);
   private translate = inject(TranslateService, { optional: true });
   protected get dataStatusText(): string {

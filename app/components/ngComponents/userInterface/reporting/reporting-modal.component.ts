@@ -37,8 +37,11 @@ export class ReportingModalComponent implements OnInit, OnDestroy {
   activeModal = inject(NgbActiveModal);
 
   workflowState = WorkflowState;
+  privateAccessReady = false;
 
-  ngOnInit() {
+  async ngOnInit() {
+    await this.reportingService.validateForDisplay();
+    this.privateAccessReady = true;
     this.reportGenerationProgressService.reportingModalOpen = true;
 
     // While a report is actively being prepared/generated in the background, reopening the

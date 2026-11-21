@@ -1,3 +1,4 @@
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, DestroyRef, effect, inject, OnInit } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -66,6 +67,7 @@ const LIVE_ISOCHRONES_LAYER_ID = 'reachability:live:isochrones';
   imports: [NgClass],
 })
 export class KommonitorMapComponent implements OnInit, AfterViewInit {
+  private privateAccess = inject(PrivateResultAccessService);
   private mapOverlayState = inject(MapOverlayStateService);
   private chartDisplayState = inject(ChartDisplayStateService);
   private mapErrorNotificationService = inject(MapErrorNotificationService);
@@ -243,6 +245,26 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.mouseY = event.clientY;
   }
 
+  private privateRenderSequence = 0;
+
+  private renderIndicatorRequest(request): void {
+    try {
+      this._replaceIndicatorLayer(
+        request.indicator,
+        request.spatialUnitName,
+        request.date,
+        request.isCustomComputation,
+        request.justRestyling
+      );
+    } catch (error) {
+      this.clearIndicatorLayer();
+      this.selectionState.indicatorDataState.set('error');
+      this.mapErrorNotificationService.displayMapApplicationError(error);
+    } finally {
+      this.hideLoadingIconOnMap();
+    }
+  }
+
   ngOnInit(): void {
     let metadataStateSeen = false;
     // after the initial bootstrap and after every reload (global filter change)
@@ -266,21 +288,20 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.mapService.indicatorRenderRequest$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((request) => {
-        try {
-          this._replaceIndicatorLayer(
-            request.indicator,
-            request.spatialUnitName,
-            request.date,
-            request.isCustomComputation,
-            request.justRestyling
-          );
-        } catch (error) {
-          this.clearIndicatorLayer();
-          this.selectionState.indicatorDataState.set('error');
-          this.mapErrorNotificationService.displayMapApplicationError(error);
-        } finally {
-          this.hideLoadingIconOnMap();
+        if (this.privateAccess.isMarked(request.indicator)) {
+          const sequence = ++this.privateRenderSequence;
+          this.privateAccess
+            .ensureAvailable(request.indicator, request.spatialUnitName)
+            .then((assertCurrent) => {
+              assertCurrent();
+              if (sequence !== this.privateRenderSequence) return;
+              this.renderIndicatorRequest(request);
+            })
+            .catch((error) => this.mapErrorNotificationService.displayMapApplicationError(error));
+          return;
         }
+        ++this.privateRenderSequence;
+        this.renderIndicatorRequest(request);
       });
 
     this.mapService.mapRecenter$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
@@ -864,6 +885,17 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
   }
 
   exportMap() {
+    if (this.privateAccess.isMarked(this.currentIndicatorMetadataAndGeoJSON)) {
+      return this.privateAccess
+        .ensureAvailable(this.currentIndicatorMetadataAndGeoJSON)
+        .then((assertCurrent) => this.captureMap(assertCurrent))
+        .catch((error) => this.mapErrorNotificationService.displayMapApplicationError(error));
+    }
+    return this.captureMap(() => undefined);
+  }
+
+  private captureMap(assertCurrent: () => void) {
+    assertCurrent();
     // The overlay sits outside #ngMap in the template, so it is never part of
     // what dom-to-image captures below - showing it here does not leak into
     // the exported image.
@@ -880,6 +912,7 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
       })
       .then((blob) => {
         // FileSaver saveAs method
+        assertCurrent();
         saveAs(blob, 'KomMonitor-Screenshot.png');
       })
       .catch((error) => {
@@ -1059,6 +1092,11 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
   }
 
   onEachFeatureIndicator(feature, layer) {
+    const indicator = this.currentIndicatorMetadataAndGeoJSON;
+    let hoverCheck: Promise<() => void> | undefined;
+    let hovered = false;
+    let tooltipAuthorized = false;
+    const checkHover = () => (hoverCheck ??= this.privateAccess.ensureAvailable(indicator));
     let label = undefined;
     if (this.showClassLabels()) {
       label = this.getLabelForFeature(
@@ -1079,12 +1117,49 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     });
 
     layer.on({
-      mouseover: (l) => this.highlightFeature(l),
-      mouseout: (l) => this.resetHighlight(l),
-      click: (e) => this.switchHighlightFeature(e.target),
+      mouseover: (l) => {
+        hovered = true;
+        if (!this.privateAccess.isMarked(indicator)) this.highlightFeature(l);
+        else
+          checkHover()
+            .then((assertCurrent) => {
+              assertCurrent();
+              if (hovered) this.highlightFeature(l);
+            })
+            .catch(() => undefined);
+      },
+      mouseout: (l) => {
+        hovered = false;
+        hoverCheck = undefined;
+        tooltipAuthorized = false;
+        this.resetHighlight(l);
+      },
+      click: (e) => {
+        if (!this.privateAccess.isMarked(indicator)) this.switchHighlightFeature(e.target);
+        else
+          this.privateAccess
+            .ensureAvailable(indicator)
+            .then((assertCurrent) => {
+              assertCurrent();
+              this.switchHighlightFeature(e.target);
+            })
+            .catch(() => undefined);
+      },
       // while picking a single point for reachability analysis, hovering the map
       // must not also reveal the indicator area's label tooltip
       tooltipopen: () => {
+        if (this.privateAccess.isMarked(indicator) && !tooltipAuthorized) {
+          layer.closeTooltip();
+          checkHover()
+            .then((assertCurrent) => {
+              assertCurrent();
+              if (!hovered) return;
+              tooltipAuthorized = true;
+              layer.openTooltip();
+            })
+            .catch(() => undefined);
+          return;
+        }
         if (this.reachabilityStateService.manualMapSelectionMode) {
           layer.closeTooltip();
         }

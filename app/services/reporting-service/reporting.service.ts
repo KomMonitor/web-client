@@ -1,6 +1,9 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
+import * as echarts from 'echarts';
 import {
   availableTemplateCategories,
   availableTemplates,
@@ -85,6 +88,84 @@ export interface ImportData {
 })
 export class ReportingService {
   private envConfigService = inject(EnvConfigService);
+  private privateAccess = inject(PrivateResultAccessService);
+
+  /** Revalidate before reusing baked pages as a new preview or download. */
+  async validateForDisplay(): Promise<() => void> {
+    const sections = [
+      ...this.getSectionsAsArray(),
+      ...(this.selectedTemplate?.pages ?? []).map((page) => page.templateSection),
+      ...(this.tempTemplate?.pages ?? []).map((page) => page.templateSection),
+    ].filter((section) => section?.indicatorId);
+    const unique = sections.filter(
+      (section, i) =>
+        sections.findIndex(
+          (other) =>
+            other.indicatorId === section.indicatorId &&
+            other.spatialUnitName === section.spatialUnitName
+        ) === i
+    );
+    const checked = await Promise.allSettled(
+      unique.map((section) => this.privateAccess.ensureAvailable(section, section.spatialUnitName))
+    );
+    const current = checked
+      .filter((result) => result.status === 'fulfilled')
+      .map((result) => result.value);
+    // Denied sections have been removed by discardPrivateIndicator. Other report sections remain usable.
+    return () => current.forEach((assertCurrent) => assertCurrent());
+  }
+
+  private discardPrivateIndicator(id: string): void {
+    const clearSection = (section) => {
+      if (section?.indicatorId !== id) return;
+      const names = [
+        ...(section.echartsRegisteredMapNames ?? []),
+        ...(section.echartsMaps ?? []).map((map) => map.name),
+      ];
+      for (const name of names)
+        echarts.registerMap(name, { type: 'FeatureCollection', features: [] } as any);
+      delete section.echartsMaps;
+      delete section.geoJSON;
+      delete section.regionalReferenceValues;
+    };
+    this.getSectionsAsArray().forEach(clearSection);
+    const discardPages = (template) => {
+      if (!template?.pages) return;
+      for (let i = template.pages.length - 1; i >= 0; i--) {
+        const page = template.pages[i];
+        if (page.templateSection?.indicatorId !== id) continue;
+        clearSection(page.templateSection);
+        delete page.generatedData;
+        for (const element of page.pageElements ?? []) {
+          element.leafletMap?.remove?.();
+          delete element.tableData;
+          delete element.echartsOptions;
+          delete element.echartsMaps;
+          delete element.src;
+        }
+        template.pages.splice(i, 1);
+      }
+    };
+    discardPages(this.selectedTemplate);
+    discardPages(this.tempTemplate);
+    if (this.importConfig) {
+      discardPages(this.importConfig);
+      this.importConfig.templateSections = this.importConfig.templateSections.filter(
+        (section: any) => section.indicatorId !== id
+      );
+    }
+    this.setValue({
+      ...this.currentValue,
+      sections: {
+        indicators: this.templateSections.indicators.filter(
+          (section) => section.indicatorId !== id
+        ),
+        georesources: this.templateSections.georesources.filter(
+          (section) => section.indicatorId !== id
+        ),
+      },
+    });
+  }
 
   importConfig!: ImportData | undefined;
   workflowStateOptions = WorkflowState;
@@ -129,6 +210,9 @@ export class ReportingService {
   private _pausedWorkflowState: WorkflowState | null = null;
 
   constructor() {
+    this.privateAccess.invalidated$
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe((id) => this.discardPrivateIndicator(id));
     this.config = {
       sectionContentControl: {
         baseMapSelect: {
@@ -521,6 +605,13 @@ export class ReportingService {
   }
 
   addIndicatorSection(indicatorData) {
+    // Preserve the actual DM markers alongside cached/importable report pages.
+    // No client provenance or permission decision is synthesized here.
+    const selected = this.clonedTemplate?.pages?.find(
+      (page) => page.templateSection?.indicatorId === indicatorData.indicatorId
+    )?.templateSection;
+    if (selected?.applicableSpatialUnits)
+      indicatorData.applicableSpatialUnits = selected.applicableSpatialUnits;
     const newSectionVal: SectionData = {
       indicators: [...this._reportingData$.value.sections.indicators, indicatorData],
       georesources: this._reportingData$.value.sections.georesources,

@@ -448,6 +448,19 @@ export class KommonitorDataSetupComponent implements OnInit {
     const features = response.features.map((fetchedFeature) => {
       const existingFeature = existingFeatureById.get(fetchedFeature.properties[idProperty]);
       if (existingFeature) {
+        if (JSON.stringify(existingFeature.geometry) !== JSON.stringify(fetchedFeature.geometry)) {
+          membershipChanged = true;
+          delete existingFeature.properties.bbox;
+        }
+        // The dated response owns geometry and record identity, including null.
+        // Keep the feature object for selections and same-geometry restyles.
+        existingFeature.geometry = fetchedFeature.geometry ?? null;
+        if (Object.prototype.hasOwnProperty.call(fetchedFeature, 'id'))
+          existingFeature.id = fetchedFeature.id;
+        else delete existingFeature.id;
+        if (Object.prototype.hasOwnProperty.call(fetchedFeature, 'bbox'))
+          existingFeature.bbox = fetchedFeature.bbox;
+        else delete existingFeature.bbox;
         Object.assign(existingFeature.properties, fetchedFeature.properties);
         return existingFeature;
       }

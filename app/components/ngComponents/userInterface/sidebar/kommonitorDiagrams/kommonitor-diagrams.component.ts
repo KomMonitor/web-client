@@ -11,6 +11,7 @@ import { IndicatorValueService } from 'services/indicator-value-service/indicato
 import { LabelService } from 'services/label-service/label.service';
 import { DiagramsUpdate, MapService } from 'services/map-service/map.service';
 import { SelectionStateService } from 'services/selection-state-service/selection-state.service';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 
 import { FormsModule } from '@angular/forms';
 import { ExpandableBoxComponent } from 'components/ngComponents/common/expandable-box/expandable-box.component';
@@ -23,6 +24,7 @@ import { ExpandableBoxComponent } from 'components/ngComponents/common/expandabl
   imports: [FormsModule, ExpandableBoxComponent],
 })
 export class KommonitorDiagramsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private privateAccess = inject(PrivateResultAccessService);
   protected chartDisplayState = inject(ChartDisplayStateService);
   private indicatorValueService = inject(IndicatorValueService);
   protected selectionState = inject(SelectionStateService);
@@ -64,6 +66,17 @@ export class KommonitorDiagramsComponent implements OnInit, AfterViewInit, OnDes
   private subscriptions = new Subscription();
 
   ngOnInit(): void {
+    this.subscriptions.add(
+      this.privateAccess.invalidated$.subscribe((id) => {
+        if (this.selectionState.selectedIndicator?.indicatorId !== id) return;
+        this.histogramChart?.clear();
+        this.barChart?.clear();
+        this.lineChart?.clear();
+        this.histogramOption = undefined;
+        this.barOption = undefined;
+        this.lineOption = undefined;
+      })
+    );
     this.subscriptions.add(
       this.mapService.mapEvent$.subscribe((event) => {
         switch (event.type) {

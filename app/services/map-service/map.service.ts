@@ -237,6 +237,7 @@ export class MapService {
   }
 
   resetMapRefreshState() {
+    this._latestDiagramsUpdate = null;
     this.indicatorRenderRequestSubject.next(null);
     this.mapRefreshStateSubject.next({
       values: {
