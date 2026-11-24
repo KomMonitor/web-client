@@ -288,19 +288,24 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.mapService.indicatorRenderRequest$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((request) => {
+        const sequence = ++this.privateRenderSequence;
         if (this.privateAccess.isMarked(request.indicator)) {
-          const sequence = ++this.privateRenderSequence;
+          // A date change may only restyle a layer after its replacement has rendered.
+          this.selectionState.indicatorDataState.set(undefined);
           this.privateAccess
             .ensureAvailable(request.indicator, request.spatialUnitName)
             .then((assertCurrent) => {
-              assertCurrent();
               if (sequence !== this.privateRenderSequence) return;
+              assertCurrent();
               this.renderIndicatorRequest(request);
             })
-            .catch((error) => this.mapErrorNotificationService.displayMapApplicationError(error));
+            .catch((error) => {
+              if (sequence === this.privateRenderSequence) {
+                this.mapErrorNotificationService.displayMapApplicationError(error);
+              }
+            });
           return;
         }
-        ++this.privateRenderSequence;
         this.renderIndicatorRequest(request);
       });
 

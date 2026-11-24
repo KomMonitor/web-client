@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { MapService } from 'services/map-service/map.service';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { SelectionStateService } from 'services/selection-state-service/selection-state.service';
+import { KommonitorMapComponent } from '../../kommonitorMap/kommonitor-map.component';
 import { KommonitorDataSetupComponent } from './kommonitor-data-setup.component';
 import { KommonitorDataSetupService } from './kommonitor-data-setup.service';
 
@@ -90,5 +92,45 @@ describe('KommonitorDataSetupComponent personal date responses', () => {
       .mockReturnValue(of({ type: 'FeatureCollection', features: [feature('1'), feature('2')] }));
     component.tryUpdateMeasureOfValueBarForIndicator();
     expect(map.setMapRefreshValues).toHaveBeenCalled();
+  });
+
+  it('renders the latest date when a private layer replacement is still pending', async () => {
+    const access = TestBed.inject(PrivateResultAccessService);
+    jest.spyOn(access, 'isMarked').mockReturnValue(true);
+    let finishFirstCheck: (assertCurrent: () => void) => void;
+    jest
+      .spyOn(access, 'ensureAvailable')
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirstCheck = resolve)))
+      .mockResolvedValue(() => undefined);
+    const mapComponent = TestBed.runInInjectionContext(() => new KommonitorMapComponent());
+    const render = jest
+      .spyOn(mapComponent, '_replaceIndicatorLayer' as never)
+      .mockImplementation(() => undefined);
+    mapComponent.ngOnInit();
+
+    const collection = () => ({
+      type: 'FeatureCollection',
+      features: [{ ...feature('1'), geometry: null }],
+    });
+    jest
+      .spyOn(TestBed.inject(KommonitorDataSetupService), 'fetchIndicatorGeoJson')
+      .mockImplementation(() => of(collection()));
+
+    component.tryUpdateMeasureOfValueBarForIndicator();
+    selection.selectedDate = '2024-01-01';
+    component.date = selection.selectedDate;
+    component.tryUpdateMeasureOfValueBarForIndicator();
+    finishFirstCheck!(() => undefined);
+    await Promise.resolve();
+
+    expect(map.changeDate).not.toHaveBeenCalled();
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(render).toHaveBeenCalledWith(
+      selection.selectedIndicator,
+      'Test',
+      '2024-01-01',
+      false,
+      false
+    );
   });
 });
