@@ -944,6 +944,34 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     expect(fixture.nativeElement.textContent).toContain('Kein Wert');
     expect(fixture.nativeElement.querySelector('td.numeric')?.textContent.trim()).toBe('3,4');
   });
+  it('shows only meaningful upper area references in the indicator preview and row details', async () => {
+    fixture.componentRef.setInput('target', { ...target, resourceType: 'indicator' });
+    await analyseSource();
+    const indicatorRows = [false, true].map((withReferences, index) => ({
+      sourcePosition: { structure: 'Daten', row: index + 2 },
+      converted: {
+        spatialReferenceKey: '00' + (index + 1),
+        timeSeriesValueList: [{ timestamp: '2026-01-01', value: 3.4 }],
+        upperSpatialUnitReferences: withReferences ? { Stadtbezirk: 'IV' } : {},
+      },
+    }));
+    createPreview({ ...preview, rows: indicatorRows.slice(0, 1) });
+    expect(component.previewColumns).not.toContain('Raumbezüge');
+    expect(fixture.nativeElement.querySelector('.converted-values').textContent).not.toContain(
+      '{}'
+    );
+
+    createPreview({ ...preview, rows: indicatorRows });
+    expect(component.previewColumns).toContain('Raumbezüge');
+    const table = fixture.nativeElement.querySelector('.converted-values table');
+    expect(table.textContent).toContain('Stadtbezirk: IV');
+    expect(table.textContent).not.toContain('{}');
+    table.querySelector('tbody button').click();
+    fixture.detectChanges();
+    const rowDetail = fixture.nativeElement.querySelector('.converted-values details[open]');
+    expect(rowDetail.textContent).toContain('Kein Wert');
+    expect(rowDetail.textContent).not.toContain('{}');
+  });
   it('binds the real target and imports only the successful preview staging source', async () => {
     await analyseSource();
     component.preview();

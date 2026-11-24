@@ -527,13 +527,21 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       row = { ...row, sourcePosition: row.sourcePosition ?? row.sourcePositions?.[0] };
       const series = row.converted['timeSeriesValueList'];
       if (!Array.isArray(series)) return [row];
+      const references = row.converted['upperSpatialUnitReferences'];
+      const areaReferences =
+        references && typeof references === 'object' && !Array.isArray(references)
+          ? Object.entries(references)
+              .filter(([, value]) => typeof value === 'string' && value.trim())
+              .map(([area, value]) => `${area}: ${value}`)
+              .join(', ')
+          : '';
       return series.map((value) => ({
         ...row,
         converted: {
           Gebietsschlüssel: row.converted['spatialReferenceKey'],
           Zeitpunkt: value.timestamp,
           Wert: value.value,
-          Raumbezüge: row.converted['upperSpatialUnitReferences'],
+          ...(areaReferences ? { Raumbezüge: areaReferences } : {}),
         },
       }));
     });
