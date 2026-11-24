@@ -48,7 +48,14 @@
   </div>
   <div class="series-list" aria-label="Zusätzliche Zeitpunkte">
     @for (entry of mapping; track entry.indicatorValueProperty) {
-      <article class="series-entry">
+      <article
+        class="series-entry"
+        role="group"
+        [attr.aria-label]="entry.indicatorValueProperty"
+        [appImportAutofill]="autofill"
+        [autofillField]="timeseriesMappingAutofillField(entry.indicatorValueProperty)"
+        [autofillValue]="entry"
+      >
         <div>
           <strong>{{ entry.indicatorValueProperty }}</strong
           ><span>{{

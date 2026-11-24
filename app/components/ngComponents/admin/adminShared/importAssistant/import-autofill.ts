@@ -1,3 +1,7 @@
+export function timeseriesMappingAutofillField(column: string): string {
+  return 'timeseriesMappings.' + column;
+}
+
 /** Explicit provenance of values written by the assistant or catalog defaults. */
 export class ImportAutofill {
   private manualFields = new Set<string>();
@@ -40,9 +44,14 @@ export class ImportAutofill {
     this.entries.set(field, { value: this.signature(value), source });
   }
   label(field: string, value: unknown): string {
+    const source = this.source(field, value);
+    if (!source) return '';
+    return source === 'analysis' ? 'Automatisch erkannt' : 'Automatisch vorbelegt';
+  }
+  source(field: string, value: unknown): 'analysis' | 'system' | undefined {
     const entry = this.entries.get(field);
-    if (!entry || entry.value !== this.signature(value)) return '';
-    return entry.source === 'analysis' ? 'Automatisch erkannt' : 'Automatisch vorbelegt';
+    if (entry && entry.value === this.signature(value)) return entry.source;
+    return undefined;
   }
   clear(field?: string): void {
     if (field === undefined) this.entries.clear();

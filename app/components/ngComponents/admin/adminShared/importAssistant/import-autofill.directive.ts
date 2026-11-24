@@ -18,13 +18,15 @@ let nextHint = 0;
 /** Adds a visible, associated provenance hint without changing labels or validation. */
 @Directive({ selector: '[appImportAutofill]', standalone: true })
 export class ImportAutofillDirective implements DoCheck, OnInit, OnDestroy {
-  @Input({ required: true }) appImportAutofill!: ImportAutofill;
+  @Input({ required: true }) appImportAutofill?: ImportAutofill;
   @Input({ required: true }) autofillField = '';
   @Input() autofillValue?: unknown;
   private readonly control = inject(NgControl, { self: true, optional: true });
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly renderer = inject(Renderer2);
   private hint?: HTMLElement;
+  private icon?: HTMLElement;
+  private hintText?: HTMLElement;
   private readonly hintId = `import-autofill-${++nextHint}`;
   private changes?: Subscription;
 
@@ -39,34 +41,47 @@ export class ImportAutofillDirective implements DoCheck, OnInit, OnDestroy {
   @HostListener('input')
   @HostListener('change')
   manual(): void {
-    this.appImportAutofill.touch(this.autofillField);
+    this.appImportAutofill?.touch(this.autofillField);
     this.render('');
   }
   ngDoCheck(): void {
     this.renderer.setAttribute(this.host, 'data-autofill-field', this.autofillField);
+    const value = this.control ? this.control.value : this.autofillValue;
     this.render(
-      this.appImportAutofill.label(
-        this.autofillField,
-        this.control ? this.control.value : this.autofillValue
-      )
+      this.appImportAutofill?.label(this.autofillField, value) ?? '',
+      this.appImportAutofill?.source(this.autofillField, value) === 'analysis'
     );
   }
-  private render(label: string): void {
+  private render(label: string, recognized = false): void {
     if (label) {
       if (!this.hint && this.host.parentNode) {
         this.hint = this.renderer.createElement('small');
+        this.icon = this.renderer.createElement('span');
+        this.hintText = this.renderer.createElement('span');
+        this.renderer.setAttribute(this.icon, 'aria-hidden', 'true');
+        this.renderer.setStyle(this.icon, 'margin-inline-end', '0.35em');
+        this.renderer.setProperty(this.icon, 'textContent', '✓');
+        this.renderer.setAttribute(this.hintText, 'class', 'import-autofill-label');
+        this.renderer.appendChild(this.hint, this.icon);
+        this.renderer.appendChild(this.hint, this.hintText);
         this.renderer.setAttribute(this.hint, 'id', this.hintId);
         this.renderer.setAttribute(this.hint, 'class', 'import-autofill-hint');
         this.renderer.setStyle(this.hint, 'display', 'block');
-        this.renderer.setStyle(this.hint, 'color', '#176d8d');
         this.renderer.setStyle(this.hint, 'font-size', '12px');
         this.renderer.setStyle(this.hint, 'font-weight', '400');
         this.renderer.setStyle(this.hint, 'line-height', '1.5');
         this.renderer.insertBefore(this.host.parentNode, this.hint, this.host.nextSibling);
       }
-      this.renderer.setProperty(this.hint, 'textContent', label);
+      if (!this.hint) return;
+      this.renderer.setProperty(this.hintText, 'textContent', label);
+      this.renderer.setProperty(this.icon, 'hidden', !recognized);
+      this.renderer.setStyle(this.hint, 'color', recognized ? '#24683d' : '#176d8d');
       this.renderer.addClass(this.host, 'import-autofill');
-      // Preserve validation borders and the existing keyboard focus ring.
+      if (recognized) {
+        this.renderer.addClass(this.host, 'import-autofill-recognized');
+      } else {
+        this.renderer.removeClass(this.host, 'import-autofill-recognized');
+      }
       this.renderer.setStyle(this.host, 'background-color', '#edf6f9');
       const descriptions = new Set(
         (this.host.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
@@ -75,9 +90,12 @@ export class ImportAutofillDirective implements DoCheck, OnInit, OnDestroy {
       this.renderer.setAttribute(this.host, 'aria-describedby', [...descriptions].join(' '));
     } else {
       this.renderer.removeClass(this.host, 'import-autofill');
+      this.renderer.removeClass(this.host, 'import-autofill-recognized');
       this.renderer.removeStyle(this.host, 'background-color');
       if (this.hint?.parentNode) this.renderer.removeChild(this.hint.parentNode, this.hint);
       this.hint = undefined;
+      this.icon = undefined;
+      this.hintText = undefined;
       const descriptions = (this.host.getAttribute('aria-describedby') ?? '')
         .split(' ')
         .filter((id) => id && id !== this.hintId);

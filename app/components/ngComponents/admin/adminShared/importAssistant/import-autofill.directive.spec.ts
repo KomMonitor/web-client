@@ -61,12 +61,16 @@ describe('ImportAutofillDirective provenance and accessibility', () => {
     const hint = fixture.nativeElement.querySelector('.import-autofill-hint');
     expect(input.classList.contains('import-autofill')).toBe(true);
     expect(input.classList.contains('is-invalid')).toBe(true);
-    expect(hint.textContent).toBe('Automatisch erkannt');
+    expect(input.classList.contains('import-autofill-recognized')).toBe(true);
+    expect(input.style.outline).toBe('');
+    expect(hint.querySelector('[aria-hidden="true"]')?.textContent).toBe('✓');
+    expect(hint.querySelector('.import-autofill-label')?.textContent).toBe('Automatisch erkannt');
     expect(input.getAttribute('aria-describedby')).toContain(hint.id);
     expect(input.getAttribute('aria-describedby')).toContain('existing-error');
     input.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
     expect(input.classList.contains('import-autofill')).toBe(false);
+    expect(input.classList.contains('import-autofill-recognized')).toBe(false);
     expect(input.getAttribute('aria-describedby')).toBe('existing-error');
     expect(fixture.nativeElement.querySelector('.import-autofill-hint')).toBeNull();
     fixture.destroy();

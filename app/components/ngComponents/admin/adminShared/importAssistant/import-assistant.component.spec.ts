@@ -166,6 +166,15 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     const field = fixture.nativeElement.querySelector('[data-autofill-field="keyColumn"]');
     expect(field?.classList.contains('import-autofill')).toBe(true);
     expect(field?.parentElement.textContent).toContain('Automatisch erkannt');
+    const summary = fixture.nativeElement.querySelector('.mapping-autofill-summary');
+    expect(summary?.textContent.trim()).toBe('2 Felder automatisch erkannt. Bitte kurz prüfen.');
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(summary?.textContent.trim()).toBe('1 Feld automatisch erkannt. Bitte kurz prüfen.');
+    const nameField = fixture.nativeElement.querySelector('[data-autofill-field="nameColumn"]');
+    nameField.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(summary?.textContent.trim()).toBe('');
   });
   it('removes provenance on an equal manual change and restores it only when suggestions are reapplied', async () => {
     await analyseSource();
@@ -1475,6 +1484,62 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     expect(report.sourceAttributeMappings[0].sourceName).toBe('NAME');
     expect(report.indicatorAttributePurpose).toContain('keine Speicherung');
   });
+  it.each(['edit', 'delete'] as const)(
+    'keeps the other automatic additional DATE mapping after manual %s',
+    async (action) => {
+      fixture.componentRef.setInput('target', { ...target, resourceType: 'indicator' });
+      const input = structuredClone(analysis);
+      const dates = ['2024-12-31', '2025-12-31', '2026-12-31'];
+      const suggestions = dates.map((timestamp) => ({
+        indicatorValueProperty: 'DATE_' + timestamp,
+        timestamp,
+      }));
+      input.structures[0].columns.push(
+        ...suggestions.map(({ indicatorValueProperty }) => ({
+          name: indicatorValueProperty,
+          type: 'number',
+          nullable: false,
+          examples: [2],
+        }))
+      );
+      input.timeseriesSuggestions = suggestions;
+      await analyseSource(input);
+      component.step = 2;
+      component.acceptTimeseriesSuggestions();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const editor = fixture.nativeElement.querySelector(
+        'app-timeseries-mapping-form'
+      ) as HTMLElement;
+      const affected = editor.querySelector('.series-entry')!;
+      const count = () =>
+        fixture.nativeElement.querySelector('.mapping-autofill-summary').textContent.trim();
+      expect(count()).toBe('5 Felder automatisch erkannt. Bitte kurz prüfen.');
+      const getMarkedRows = () =>
+        Array.from(editor.querySelectorAll('.series-entry.import-autofill-recognized'));
+      expect(getMarkedRows()).toHaveLength(2);
+      const rowHint = editor.querySelector('#' + affected.getAttribute('aria-describedby'));
+      expect(rowHint?.textContent).toContain('Automatisch erkannt');
+      expect(affected.getAttribute('aria-label')).toContain('DATE_2025-12-31');
+
+      const [edit, remove] = affected.querySelectorAll('button');
+      if (action === 'edit') {
+        edit.click();
+        fixture.detectChanges();
+        (editor.querySelector('.series-editor button') as HTMLButtonElement).click();
+      } else {
+        remove.click();
+      }
+      fixture.detectChanges();
+      expect(count()).toBe('4 Felder automatisch erkannt. Bitte kurz prüfen.');
+      expect(getMarkedRows().map((item) => item.getAttribute('aria-label'))).toEqual([
+        expect.stringContaining('DATE_2026-12-31'),
+      ]);
+      expect(component.additionalTimeseries).toHaveLength(action === 'edit' ? 2 : 1);
+    }
+  );
   it.each([true, false])(
     'replaces prior decoder options with loaded mapping values through the actual analysis, preview and executions (parameters present %s)',
     async (withParameters) => {

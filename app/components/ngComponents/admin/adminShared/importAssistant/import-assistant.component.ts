@@ -1,4 +1,4 @@
-import { ImportAutofill } from './import-autofill';
+import { ImportAutofill, timeseriesMappingAutofillField } from './import-autofill';
 import { ImportAutofillDirective } from './import-autofill.directive';
 import { CommonModule } from '@angular/common';
 import {
@@ -60,7 +60,7 @@ import { ogcSourceError } from 'services/import-analysis/source-profile.model';
   standalone: true,
   imports: [CommonModule, FormsModule, TimeseriesMappingFormComponent, ImportAutofillDirective],
   templateUrl: './import-assistant.component.html',
-  styleUrl: './import-assistant.component.scss',
+  styleUrls: ['./import-assistant.component.scss', './import-assistant-feedback.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportAssistantComponent implements DoCheck, OnDestroy {
@@ -489,6 +489,36 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       (item) => !this.categoryFilter || item.category === this.categoryFilter
     );
   }
+  get recognizedMappingFieldCount(): number {
+    const fields: Array<[string, unknown]> = [['keyColumn', this.keyColumn]];
+    if (this.compatibleConverters.length > 1) fields.push(['converter', this.converter]);
+    if (this.converter?.schemas?.length) fields.push(['schema', this.schema]);
+    for (const { name } of this.converter?.parameters ?? []) {
+      if (!['CRS', 'Arbeitsblatt', 'Trennzeichen'].includes(name)) {
+        fields.push(['parameter.' + name, this.converterParameters[name]]);
+      }
+    }
+    if (this.isIndicator) {
+      fields.push(
+        ['valueColumn', this.valueColumn],
+        this.timeColumn ? ['timeColumn', this.timeColumn] : ['timestamp', this.timestamp],
+        ...this.additionalTimeseries.map((entry): [string, TimeseriesMapping] => [
+          timeseriesMappingAutofillField(entry.indicatorValueProperty),
+          entry,
+        ])
+      );
+    } else {
+      fields.push(
+        ['nameColumn', this.nameColumn],
+        ['validStartColumn', this.validStartColumn],
+        ['validEndColumn', this.validEndColumn]
+      );
+    }
+    if (this.requiresCrsConfirmation) fields.push(['crs', this.crs]);
+    return fields.filter(([field, value]) => this.autofill.source(field, value) === 'analysis')
+      .length;
+  }
+
   get convertedRows() {
     return (this.state.preview?.rows ?? []).flatMap((row) => {
       row = { ...row, sourcePosition: row.sourcePosition ?? row.sourcePositions?.[0] };
@@ -865,11 +895,16 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.valueColumn = first.indicatorValueProperty;
     this.timestamp = first.timestamp ?? '';
     this.timeColumn = first.timestampProperty ?? '';
+    for (const entry of this.additionalTimeseries) {
+      this.autofill.clear(timeseriesMappingAutofillField(entry.indicatorValueProperty));
+    }
     this.additionalTimeseries = structuredClone(others);
     this.mark('valueColumn', this.valueColumn);
     this.mark('timeColumn', this.timeColumn);
     this.mark('timestamp', this.timestamp);
-    this.mark('additionalTimeseries', this.additionalTimeseries);
+    for (const entry of this.additionalTimeseries) {
+      this.mark(timeseriesMappingAutofillField(entry.indicatorValueProperty), entry);
+    }
     this.mark('timeseriesMappings', this.exportDraft().timeseriesMappings);
     this.dateMappingChanged();
   }
@@ -915,8 +950,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
         (this.timeColumn
           ? this.autofill.label('timeColumn', this.timeColumn)
           : this.autofill.label('timestamp', this.timestamp)) &&
-        (!this.additionalTimeseries.length ||
-          this.autofill.label('additionalTimeseries', this.additionalTimeseries))
+        this.additionalTimeseries.every(
+          (entry) =>
+            this.autofill.source(
+              timeseriesMappingAutofillField(entry.indicatorValueProperty),
+              entry
+            ) === 'analysis'
+        )
       )
         this.mark('timeseriesMappings', this.expertBaseline.timeseriesMappings);
       this.expertSeriesAutomatic = !!this.autofill.label(
@@ -930,8 +970,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
         this.expertSeriesAutomatic &&
         !this.autofill.label('timeseriesMappings', draft.timeseriesMappings)
       ) {
-        for (const field of ['valueColumn', 'timeColumn', 'timestamp', 'additionalTimeseries'])
-          this.autofill.touch(field);
+        for (const field of ['valueColumn', 'timeColumn', 'timestamp']) this.autofill.touch(field);
       }
       if (draft.converter?.name === this.expertBaseline?.converter?.name)
         draft.converterParameterValues = {

@@ -12,7 +12,8 @@ import { KmDatePickerComponent } from 'components/ngComponents/customElements/da
 import type { TimeseriesMapping } from 'services/resource-import-service/resource-import.model';
 import { FormErrorComponent } from '../formError/form-error.component';
 import { FormControlAriaDirective } from '../formError/form-control-aria.directive';
-import { ImportAutofill } from '../importAssistant/import-autofill';
+import { ImportAutofill, timeseriesMappingAutofillField } from '../importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../importAssistant/import-autofill.directive';
 import {
   TimeseriesMappingDraftFormGroup,
   addOrUpdateTimeseriesMapping,
@@ -53,6 +54,7 @@ import {
     KmDatePickerComponent,
     FormErrorComponent,
     FormControlAriaDirective,
+    ImportAutofillDirective,
   ],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +69,7 @@ import {
 export class TimeseriesMappingFormComponent implements ControlValueAccessor {
   @Input() autofill?: ImportAutofill;
   @Input() autofillField = 'timeseriesMappings';
+  protected readonly timeseriesMappingAutofillField = timeseriesMappingAutofillField;
   private cdr = inject(ChangeDetectorRef);
   @Input() columns?: string[];
   get draftColumnsValid(): boolean {
@@ -110,9 +113,8 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
       return;
     }
 
-    this.setMapping(
-      addOrUpdateTimeseriesMapping(this.mapping, timeseriesMappingDraftToEntry(this.draft))
-    );
+    const entry = timeseriesMappingDraftToEntry(this.draft);
+    this.setMapping(addOrUpdateTimeseriesMapping(this.mapping, entry), entry);
     resetTimeseriesMappingDraft(this.draft);
   }
 
@@ -125,11 +127,12 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
     if (this.disabled) {
       return;
     }
-    this.setMapping(removeTimeseriesMapping(this.mapping, entry));
+    this.setMapping(removeTimeseriesMapping(this.mapping, entry), entry);
   }
 
-  private setMapping(next: TimeseriesMapping[]): void {
+  private setMapping(next: TimeseriesMapping[], entry: TimeseriesMapping): void {
     this.autofill?.touch(this.autofillField);
+    this.autofill?.clear(timeseriesMappingAutofillField(entry.indicatorValueProperty));
     this.mapping = next;
     this.onChange(next);
     this.onTouched();

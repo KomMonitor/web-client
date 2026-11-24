@@ -526,7 +526,25 @@
           </button>
         </nav>
       }
-      <div [hidden]="route === 'aggregation' && aggregationView !== 'base'">
+      <div
+        class="mapping-autofill-fields"
+        [hidden]="route === 'aggregation' && aggregationView !== 'base'"
+      >
+        <div class="mapping-autofill-summary" role="status">
+          @if (
+            step === 2 &&
+            !state.attempted &&
+            (route !== 'aggregation' || aggregationView === 'base')
+          ) {
+            @let recognized = recognizedMappingFieldCount;
+            @if (recognized > 0) {
+              <p>
+                {{ recognized }} {{ recognized === 1 ? 'Feld' : 'Felder' }} automatisch erkannt.
+                Bitte kurz prüfen.
+              </p>
+            }
+          }
+        </div>
         @if (!workspaceMode) {
           <p>Prüfen Sie die Zuordnung. Mit Weiter übernehmen Sie Ihre Angaben für die Prüfung.</p>
         }
@@ -727,11 +745,10 @@
               Indikatoren aktualisieren Sie über "Batch-Update" in der Indikatorverwaltung.
             </p>
             <app-timeseries-mapping-form
+              role="group"
+              aria-label="Weitere Zeitpunkte dieses Indikators"
               [autofill]="autofill"
-              autofillField="additionalTimeseries"
               [columns]="columns"
-              [appImportAutofill]="autofill"
-              autofillField="additionalTimeseries"
               [(ngModel)]="additionalTimeseries"
               [ngModelOptions]="{ standalone: true }"
               (ngModelChange)="dateMappingChanged()"
@@ -1443,26 +1460,60 @@
 
 <ng-template #columnBand>
   @if (state.analysis && !analysisStale && !state.expired) {
-    <section class="column-reference" aria-label="Erkannte Quellspalten">
+    @let sourceColumns = selectedStructure?.columns ?? [];
+    @let samples = sourceSamples;
+    <section class="column-reference">
       <h3>Spalten erkannt</h3>
-      <div class="analysis-columns">
-        @for (column of selectedStructure?.columns || []; track column.name) {
-          <article>
-            <strong>{{ column.name }}</strong
-            ><span>{{ column.type }}{{ column.nullable ? ' / fehlende Werte' : '' }}</span>
-            <ul>
-              @for (row of sourceSamples; track $index) {
-                <li>{{ display(row.values[column.name]) }}</li>
-              }
-              @if (!sourceSamples.length) {
-                @for (value of column.examples.slice(0, 4); track $index) {
-                  <li>{{ display(value) }}</li>
+      @if (sourceColumns.length) {
+        <div class="source-preview" role="region" aria-label="Erkannte Quellspalten" tabindex="0">
+          <table [attr.aria-label]="samples.length ? 'Vorschau der Quelldaten' : null">
+            @if (!samples.length) {
+              <caption>
+                Beispiele je Spalte
+              </caption>
+            }
+            <thead>
+              <tr>
+                @for (column of sourceColumns; track column.name) {
+                  <th scope="col">
+                    <strong>{{ column.name }}</strong>
+                    <span class="source-preview-type">
+                      {{ column.type }}{{ column.nullable ? ' / fehlende Werte' : '' }}
+                    </span>
+                  </th>
                 }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of samples; track $index) {
+                <tr>
+                  @for (column of sourceColumns; track column.name) {
+                    <td>{{ display(row.values[column.name]) }}</td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  @for (column of sourceColumns; track column.name) {
+                    <td>
+                      @if (column.examples.length) {
+                        <ul class="source-preview-examples">
+                          @for (value of column.examples.slice(0, 4); track $index) {
+                            <li>{{ display(value) }}</li>
+                          }
+                        </ul>
+                      } @else {
+                        Kein Beispiel
+                      }
+                    </td>
+                  }
+                </tr>
               }
-            </ul>
-          </article>
-        }
-      </div>
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>Keine Spalten erkannt.</p>
+      }
     </section>
   }
 </ng-template>

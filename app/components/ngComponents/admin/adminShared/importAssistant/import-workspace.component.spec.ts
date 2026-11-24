@@ -460,39 +460,64 @@ describe('Import workspace with real separate editor sessions', () => {
     await complete('b');
     expect(completed).toHaveBeenCalledTimes(1);
   });
-  it('shows four real sample rows aligned with recognized columns and removes them after a source change', async () => {
+  it('shows four aligned sample rows as a table in analysis and mapping, then clears them', async () => {
     const sampleRows = Array.from({ length: 5 }, (_, i) => ({
       sourcePosition: { structure: 'Daten', row: i + 2 },
-      values: { value: 100 + i, id: `Gebiet-${i}` },
+      values: i === 1 ? { id: 'Gebiet-' + i } : { value: 100 + i, id: 'Gebiet-' + i },
     }));
     api.analyse.mockReturnValue(of({ ...analysis, sampleRows }));
+    workspace.selectRoute('single');
     add('a');
     const editor = await analyse('a', 'samples.csv');
-    const columns = [
-      ...fixture.nativeElement.querySelectorAll('main .analysis-columns article'),
-    ] as HTMLElement[];
-    expect(columns.map((column) => column.querySelector('strong')?.textContent?.trim())).toEqual([
-      'id',
-      'value',
-    ]);
-    expect([...columns[0].querySelectorAll('li')].map((cell) => cell.textContent?.trim())).toEqual([
-      'Gebiet-0',
-      'Gebiet-1',
-      'Gebiet-2',
-      'Gebiet-3',
-    ]);
-    expect([...columns[1].querySelectorAll('li')].map((cell) => cell.textContent?.trim())).toEqual([
-      '100',
-      '101',
-      '102',
-      '103',
-    ]);
+    const element = fixture.nativeElement as HTMLElement;
+
+    const expectAlignedSamples = () => {
+      fixture.detectChanges();
+      const table = element.querySelector('main .column-reference table');
+      expect(table).not.toBeNull();
+      expect(
+        [...table!.querySelectorAll('thead th[scope="col"] strong')].map((cell) =>
+          cell.textContent?.trim()
+        )
+      ).toEqual(['id', 'value']);
+      expect(
+        [...table!.querySelectorAll('tbody tr')].map((row) =>
+          [...row.querySelectorAll('td')].map((cell) => cell.textContent?.trim())
+        )
+      ).toEqual([
+        ['Gebiet-0', '100'],
+        ['Gebiet-1', 'Kein Wert'],
+        ['Gebiet-2', '102'],
+        ['Gebiet-3', '103'],
+      ]);
+    };
+    expect(workspace.stage).toBe(2);
+    expectAlignedSamples();
+    workspace.continue();
+    expect(workspace.stage).toBe(3);
+    expectAlignedSamples();
+
     editor.optionChanged();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('main .column-reference')).toBeNull();
+    expect(element.querySelector('main .column-reference')).toBeNull();
     editor.sourceChanged();
     fixture.detectChanges();
     expect(editor.sourceSamples).toEqual([]);
+  });
+  it('labels column examples separately when the analysis contains no source rows', async () => {
+    workspace.selectRoute('single');
+    add('a');
+    await analyse('a', 'examples.csv');
+    const element = fixture.nativeElement as HTMLElement;
+    const table = element.querySelector('main .column-reference table');
+    expect(table).not.toBeNull();
+    expect([...table!.querySelectorAll('tbody tr')]).toHaveLength(1);
+    expect(table!.querySelector('caption')?.textContent?.trim()).toBe('Beispiele je Spalte');
+    expect(
+      [...table!.querySelectorAll('tbody td')].map((cell) =>
+        [...cell.querySelectorAll('li')].map((example) => example.textContent?.trim())
+      )
+    ).toEqual([['1'], ['2']]);
   });
   it('synchronizes file and HTTP source cards with expert edits without changing another job', async () => {
     workspace.selectRoute('single');
