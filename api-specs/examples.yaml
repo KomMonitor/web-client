@@ -1008,3 +1008,239 @@ components:
         spatial-units: '2024-05-01T07:20:00Z'
         topics: '2024-04-30T16:10:00Z'
         web-services: '2024-05-02T11:05:00Z'
+
+    # Synthetische Grantbeispiele für die beiden disjunkten Eingabemodi.
+    SpatialAccessGrantListInput:
+      summary: Listenfreigabe für eine synthetische Raumebene
+      value:
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Gebietsauswahl
+        featureIds: [SR1, SR2]
+        georesourceIds: []
+    SpatialAccessGrantReferenceInput:
+      summary: Referenzfreigabe ohne explizite Kennungsmenge
+      value:
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Referenzgebiet
+        referenceSpatialUnitId: synthetic-regions
+        referenceFeatureId: REGION1
+    SpatialAccessGrantOverview:
+      summary: Gespeicherte synthetische Listenfreigabe
+      value:
+        id: 00000000-0000-4000-8000-000000000001
+        spatialUnitId: synthetic-districts
+        organizationalUnitId: synthetic-municipality
+        name: Gebietsauswahl
+        featureIds: [SR1, SR2]
+        georesourceIds: []
+        createdAt: '2026-01-01T00:00:00Z'
+        updatedAt: '2026-01-01T00:00:00Z'
+    SpatialAccessGrantEffectiveSubset:
+      summary: Wirksame Teilmenge im Ein-Gruppen-Kontext
+      value:
+        resultType: TEILMENGE
+        featureIds: [SR1, SR2]
+        contributingGrantIds: [00000000-0000-4000-8000-000000000001]
+    SpatialAccessGrantEffectiveUnrestricted:
+      summary: Unbeschränkter Ein-Gruppen-Kontext ohne featureIds
+      value:
+        resultType: UNBESCHRAENKT
+        contributingGrantIds: []
+    SpatialAccessGrantEffectiveNoReadAccess:
+      summary: Reguläres Vorschauergebnis ohne Leserecht
+      value:
+        resultType: KEIN_LESERECHT
+        contributingGrantIds: []
+
+    PrivateResultIndicatorPUTV1:
+      summary: Synthetic R7 v1 dated-indicator
+      value:
+        applicableSpatialUnit: K
+        indicatorValues:
+          - spatialReferenceKey: TR1
+            valueMapping:
+              - indicatorValue: 100
+                timestamp: '2020-01-01'
+            valueType: NUMERIC
+        isPublic: false
+        ownerId: test-owner
+        permissions:
+          - viewer
+        privateResult:
+          version: 1
+          policy: PRIVATE_SOURCE_BOUND
+          executionId: synthetic-job-1
+          executionType: PERSONAL
+          actorSubject: synthetic-person-A
+          producerId: kommonitor-private-result-pe
+          targetSpatialUnitId: K
+          expectedGeneration: 0
+          writeId: 00000000-0000-4000-8000-000000000001
+          outputDigest: bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2
+          codeBindings:
+            - resourceId: synthetic-script
+              sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          targetTimes:
+            - timestamp: '2020-01-01'
+              sources:
+                - resourceType: INDICATOR
+                  resourceId: Q
+                  sourceJoinId: Q-S
+                  spatialUnitId: S
+                  readMode: DATED
+                  date:
+                    year: 2020
+                    month: 1
+                    day: 1
+                  selector:
+                    type: FEATURE_COLLECTION
+                    parameters:
+                      simplifyGeometries: original
+                  usedRecords:
+                    - featureId: SR1
+                      recordId: synthetic-record-1
+                      validStartDate: '2019-01-01'
+                      validEndDate: null
+                      geometryDate: '2020-01-01'
+                      valueTimes:
+                        - '2020-01-01'
+                  privateResultGeneration: null
+                  privateResultRevision: null
+    PrivateResultEmptyInputsV1:
+      summary: Synthetic R7 v1 empty-inputs
+      value:
+        applicableSpatialUnit: K
+        indicatorValues:
+          - spatialReferenceKey: TR1
+            valueMapping:
+              - indicatorValue: 100
+                timestamp: '2020-01-01'
+            valueType: NUMERIC
+        isPublic: false
+        ownerId: test-owner
+        permissions:
+          - viewer
+        privateResult:
+          version: 1
+          policy: PRIVATE_SOURCE_BOUND
+          executionId: synthetic-job-1
+          executionType: PERSONAL
+          actorSubject: synthetic-person-A
+          producerId: kommonitor-private-result-pe
+          targetSpatialUnitId: K
+          expectedGeneration: 0
+          writeId: 00000000-0000-4000-8000-000000000001
+          outputDigest: bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2
+          codeBindings:
+            - resourceId: synthetic-script
+              sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          targetTimes:
+            - timestamp: '2020-01-01'
+              sources: []
+    PrivateResultUndatedV1:
+      summary: Synthetic R7 v1 undated-indicator
+      value:
+        applicableSpatialUnit: K
+        indicatorValues:
+          - spatialReferenceKey: TR1
+            valueMapping:
+              - indicatorValue: 100
+                timestamp: '2020-01-01'
+            valueType: NUMERIC
+        isPublic: false
+        ownerId: test-owner
+        permissions:
+          - viewer
+        privateResult:
+          version: 1
+          policy: PRIVATE_SOURCE_BOUND
+          executionId: synthetic-job-1
+          executionType: PERSONAL
+          actorSubject: synthetic-person-A
+          producerId: kommonitor-private-result-pe
+          targetSpatialUnitId: K
+          expectedGeneration: 0
+          writeId: 00000000-0000-4000-8000-000000000001
+          outputDigest: bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2
+          codeBindings:
+            - resourceId: synthetic-script
+              sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          targetTimes:
+            - timestamp: '2020-01-01'
+              sources:
+                - resourceType: INDICATOR
+                  resourceId: Q
+                  sourceJoinId: Q-S
+                  spatialUnitId: S
+                  readMode: UNDATED
+                  date: null
+                  selector:
+                    type: FEATURE_COLLECTION
+                    parameters:
+                      simplifyGeometries: original
+                  usedRecords:
+                    - featureId: SR1
+                      recordId: synthetic-record-1
+                      validStartDate: '2019-01-01'
+                      validEndDate: null
+                      geometryDate: '2020-01-01'
+                      valueTimes:
+                        - '2020-01-01'
+                  privateResultGeneration: null
+                  privateResultRevision: null
+    PrivateResultTechnicalPAV1:
+      summary: Synthetic R7 v1 technical-pa
+      value:
+        applicableSpatialUnit: K
+        indicatorValues:
+          - spatialReferenceKey: TR1
+            valueMapping:
+              - indicatorValue: 100
+                timestamp: '2020-01-01'
+            valueType: NUMERIC
+        isPublic: false
+        ownerId: test-owner
+        permissions:
+          - viewer
+        privateResult:
+          version: 1
+          policy: PRIVATE_SOURCE_BOUND
+          executionId: synthetic-job-1
+          executionType: TECHNICAL
+          actorSubject: synthetic-limited-scheduler
+          producerId: kommonitor-private-result-pa
+          targetSpatialUnitId: K
+          expectedGeneration: 0
+          writeId: 00000000-0000-4000-8000-000000000001
+          outputDigest: bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2
+          codeBindings:
+            - resourceId: synthetic-script
+              sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          targetTimes:
+            - timestamp: '2020-01-01'
+              sources:
+                - resourceType: INDICATOR
+                  resourceId: Q
+                  sourceJoinId: Q-S
+                  spatialUnitId: S
+                  readMode: DATED
+                  date:
+                    year: 2020
+                    month: 1
+                    day: 1
+                  selector:
+                    type: FEATURE_COLLECTION
+                    parameters:
+                      simplifyGeometries: original
+                  usedRecords:
+                    - featureId: SR1
+                      recordId: synthetic-record-1
+                      validStartDate: '2019-01-01'
+                      validEndDate: null
+                      geometryDate: '2020-01-01'
+                      valueTimes:
+                        - '2020-01-01'
+                  privateResultGeneration: null
+                  privateResultRevision: null
