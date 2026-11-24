@@ -171,13 +171,16 @@ describe('base-layer-factory', () => {
       expect(layer.options.attribution).toBe('Map data © RVR');
     });
 
-    it('returns null for an unknown layer type', () => {
-      const unknown = { ...tileConfig, name: 'Vektor', layerType: 'VECTOR_TILES' };
+    it.each(['VECTOR_TILES', 'constructor', 'toString'])(
+      'returns null for unsupported %s',
+      (layerType) => {
+        const unknown = { ...tileConfig, name: 'Vektor', layerType };
 
-      expect(createBaseLayer(unknown)).toBeNull();
-      expect(isSupportedBaseLayer(unknown)).toBe(false);
-      expect(isSupportedBaseLayer(wmsConfig)).toBe(true);
-    });
+        expect(createBaseLayer(unknown)).toBeNull();
+        expect(isSupportedBaseLayer(unknown)).toBe(false);
+        expect(isSupportedBaseLayer(wmsConfig)).toBe(true);
+      }
+    );
   });
 
   describe('createBaseLayerRegistrations', () => {

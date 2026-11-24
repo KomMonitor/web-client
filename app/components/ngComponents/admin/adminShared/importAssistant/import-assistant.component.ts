@@ -19,6 +19,13 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Subscription, firstValueFrom } from 'rxjs';
 import * as L from 'leaflet';
+import type { Feature } from 'geojson';
+import { EnvConfigService } from 'services/env-config-service/env-config.service';
+import {
+  createBaseLayer,
+  isSupportedBaseLayer,
+  type BaseLayerConfig,
+} from 'services/map-layer-registry-service/base-layer-factory';
 import { KommonitorImporterHelperService } from 'services/adminSpatialUnit/kommonitor-importer-helper.service';
 import type {
   Converter,
@@ -94,6 +101,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   @Output() completed = new EventEmitter<ImporterResponse>();
   @ViewChild('heading') heading?: ElementRef<HTMLElement>;
   private readonly api = inject(ImportAnalysisService);
+  private readonly envConfig = inject(EnvConfigService);
   readonly importer = inject(KommonitorImporterHelperService);
   private readonly downloads = inject(ResourceImportService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -1596,15 +1604,67 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.removeMap();
     const preview = this.state.preview;
     if (!preview?.featureCollection?.features.length || preview.outputCrs !== 'EPSG:4326') return;
-    this.map = L.map(element, { attributionControl: false, zoomControl: true });
+    const baseLayers: BaseLayerConfig[] | undefined = this.envConfig.baseLayers;
+    const base = Array.isArray(baseLayers)
+      ? baseLayers.find((config) => config?.url && isSupportedBaseLayer(config))
+      : undefined;
+    this.map = L.map(element, { attributionControl: !!base, zoomControl: true });
+    if (base) createBaseLayer(base)?.addTo(this.map);
     const layer = L.geoJSON(preview.featureCollection, {
       style: { color: '#176d8d', weight: 2, fillOpacity: 0.18 },
       pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 5, color: '#176d8d' }),
+      onEachFeature: (feature, item) =>
+        this.identifyPreviewFeature(element.ownerDocument, feature, item),
     }).addTo(this.map);
     if (layer.getBounds().isValid())
       this.map.fitBounds(layer.getBounds(), { padding: [16, 16], maxZoom: 15 });
     setTimeout(() => this.map?.invalidateSize());
   }
+  private identifyPreviewFeature(document: Document, feature: Feature, layer: L.Layer): void {
+    const propertyName = feature.properties?.['name'];
+    const name = typeof propertyName === 'string' && propertyName.trim() ? propertyName : undefined;
+    const id = feature.id === undefined ? undefined : String(feature.id);
+    const label = name ?? id;
+    if (!label) return;
+
+    const distinctId = name && id && id !== name ? id : undefined;
+    const bind = (item: L.Layer): void => {
+      if (item instanceof L.LayerGroup) {
+        item.eachLayer(bind);
+        return;
+      }
+
+      const tooltip = document.createElement('span');
+      tooltip.textContent = label;
+      const popup = document.createElement('div');
+      popup.textContent = label;
+      if (distinctId) {
+        const identifier = document.createElement('div');
+        identifier.textContent = `ID ${distinctId}`;
+        popup.append(identifier);
+      }
+      item.bindTooltip(tooltip).bindPopup(popup);
+      item.on('popupopen', () => item.closeTooltip());
+
+      if (!(item instanceof L.Path)) return;
+      item.on('add', () => {
+        const path = item.getElement();
+        if (!path) return;
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'button');
+        path.setAttribute('aria-label', distinctId ? `${label}, ID ${distinctId}` : label);
+        path.addEventListener('keydown', (event) => {
+          if (!(event instanceof KeyboardEvent) || (event.key !== 'Enter' && event.key !== ' '))
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          item.openPopup();
+        });
+      });
+    };
+    bind(layer);
+  }
+
   private removeMap(): void {
     this.map?.remove();
     this.map = undefined;

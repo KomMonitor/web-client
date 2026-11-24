@@ -3,6 +3,11 @@
   outline-offset: -2px;
 }
 
+:host ::ng-deep .assistant-map .leaflet-interactive[role='button']:focus-visible {
+  stroke: #183b4e;
+  stroke-width: 4px;
+}
+
 .finding > p {
   margin-bottom: 4px;
 }

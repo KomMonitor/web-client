@@ -1,5 +1,6 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
+import * as L from 'leaflet';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { KommonitorImporterHelperService } from 'services/adminSpatialUnit/kommonitor-importer-helper.service';
@@ -1501,6 +1502,142 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     )!;
     button.click();
     expect(showMap).toHaveBeenCalledWith(converted!.querySelector('.assistant-map'));
+  });
+
+  it.each([
+    { kind: 'indicator', layerType: 'TILE_LAYER' },
+    { kind: 'georesource', layerType: 'WMS' },
+  ])(
+    'identifies $kind preview features above its configured $layerType base map',
+    async ({ kind, layerType }) => {
+      if (kind === 'indicator') await analyseIndicatorMap();
+      else await analyseSource();
+      const name = '<img src=x> Nord';
+      const area = geographicPreview.featureCollection.features[0];
+      Object.assign(TestBed.inject(EnvConfigService), {
+        baseLayers: [
+          { layerType: 'constructor', url: '/ignored' },
+          {
+            name: 'Hintergrundkarte',
+            layerType,
+            url: layerType === 'WMS' ? '/test-wms' : '/tiles/{z}/{x}/{y}.png',
+            layerName_WMS: 'districts',
+            attribution_html: 'Hintergrundquelle',
+            minZoomLevel: 3,
+            maxZoomLevel: 12,
+          },
+        ],
+      });
+      createPreview({
+        ...geographicPreview,
+        featureCollection: {
+          type: 'FeatureCollection',
+          features: [
+            { ...area, id: '001', properties: { name } },
+            {
+              type: 'Feature',
+              id: 0,
+              properties: null,
+              geometry: { type: 'Point', coordinates: [7.05, 51.2] },
+            },
+          ],
+        },
+      });
+      const host = fixture.nativeElement as HTMLElement;
+      const container = host.querySelector<HTMLElement>('.assistant-map')!;
+      const converted = container.closest('details');
+      if (converted) converted.open = true;
+      Object.defineProperty(container, 'clientWidth', { value: 640 });
+      Object.defineProperty(container, 'clientHeight', { value: 300 });
+
+      const svgSupported = L.Browser.svg;
+      L.Browser.svg = true;
+      try {
+        container.previousElementSibling?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const named = container.querySelector<SVGElement>(
+          'path[role="button"][aria-label$="ID 001"]'
+        )!;
+        const fallback = container.querySelector<SVGElement>(
+          'path[role="button"][aria-label="0"]'
+        )!;
+        expect(named.getAttribute('tabindex')).toBe('0');
+        expect(fallback.getAttribute('tabindex')).toBe('0');
+        expect(container.querySelector('.leaflet-control-attribution')?.textContent).toContain(
+          'Hintergrundquelle'
+        );
+        const tile = container.querySelector<HTMLImageElement>('.leaflet-tile-pane img')!;
+        expect(tile.src).toContain(layerType === 'WMS' ? 'layers=districts' : '/tiles/');
+        let baseLayer: L.TileLayer | undefined;
+        component['map']?.eachLayer((item) => {
+          if (item instanceof L.TileLayer) baseLayer = item;
+        });
+        expect(baseLayer?.options).toMatchObject({ minZoom: 3, maxZoom: 12 });
+
+        named.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        const tooltip = container.querySelector('.leaflet-tooltip')!;
+        expect(tooltip.textContent).toBe(name);
+        expect(tooltip.querySelector('img')).toBeNull();
+
+        named.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const content = () => container.querySelector('.leaflet-popup-content')!;
+        expect(content().textContent).toBe(name + 'ID 001');
+        expect(content().querySelector('img')).toBeNull();
+        expect(container.querySelector('.leaflet-tooltip')).toBeNull();
+
+        for (const key of ['Enter', ' ']) {
+          const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+          fallback.dispatchEvent(event);
+          expect(event.defaultPrevented).toBe(true);
+          expect(content().textContent).toBe('0');
+        }
+      } finally {
+        L.Browser.svg = svgSupported;
+      }
+    }
+  );
+
+  it('identifies every part of a geometry collection without a usable base map', async () => {
+    await analyseSource();
+    Object.assign(TestBed.inject(EnvConfigService), { baseLayers: { invalid: true } });
+    createPreview({
+      ...geographicPreview,
+      featureCollection: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            id: 'mixed-geometry',
+            properties: null,
+            geometry: {
+              type: 'GeometryCollection',
+              geometries: [
+                { type: 'Point', coordinates: [7.05, 51.2] },
+                {
+                  type: 'LineString',
+                  coordinates: [
+                    [7, 51],
+                    [7.1, 51.1],
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    const container = fixture.nativeElement.querySelector('.assistant-map') as HTMLElement;
+    const svgSupported = L.Browser.svg;
+    L.Browser.svg = true;
+    try {
+      component.showMap(container);
+      expect(
+        container.querySelectorAll('path[tabindex="0"][aria-label="mixed-geometry"]')
+      ).toHaveLength(2);
+      expect(container.querySelector('.leaflet-tile-pane img')).toBeNull();
+      expect(container.querySelector('.leaflet-control-attribution')).toBeNull();
+    } finally {
+      L.Browser.svg = svgSupported;
+    }
   });
 
   it('retains stable feature provenance and suppresses maps in unknown output CRS', async () => {

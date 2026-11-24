@@ -1154,7 +1154,8 @@
             @if (preview.featureCollection.features.length && preview.outputCrs === 'EPSG:4326') {
               <p>
                 Blaue Konturen markieren betroffene Gebiete. Grenzen aus verschiedenen Zeitständen
-                können sich überlagern. Hinweise zu Gebietsschlüsseln stehen im Prüfbericht.
+                können sich überlagern. Hinweise zu Gebietsschlüsseln stehen im Prüfbericht. Beim
+                Darüberfahren erscheint der Name oder die ID. Ein Klick oder Tippen öffnet Details.
               </p>
               <button
                 type="button"
@@ -1306,7 +1307,8 @@
             <p>
               {{ preview.featureCollection.features.length }} konvertierte Geometrien, Ausgabe-KRS
               EPSG:4326. Blaue Konturen markieren die konvertierten Objekte. Die Tabelle bietet die
-              zugehörigen Werte.
+              zugehörigen Werte. Beim Darüberfahren erscheint der Name oder die ID. Ein Klick oder
+              Tippen öffnet Details.
             </p>
             <button type="button" class="btn btn-outline-secondary" (click)="showMap(mapElement)">
               Geometrien anzeigen
