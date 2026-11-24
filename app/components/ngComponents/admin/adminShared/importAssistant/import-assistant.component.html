@@ -1148,6 +1148,35 @@
           {{ preview.checkedRows }} Datensätze geprüft. {{ preview.rows.length }} Vorschauzeilen.
           {{ preview.truncated ? 'Begrenzter Vorschauumfang.' : '' }}
         </p>
+        @if (isIndicator) {
+          <section aria-label="Kartenvorschau der Indikatorwerte">
+            <h4>Betroffene Gebiete auf der Karte</h4>
+            @if (preview.featureCollection.features.length && preview.outputCrs === 'EPSG:4326') {
+              <p>
+                Blaue Konturen markieren betroffene Gebiete. Grenzen aus verschiedenen Zeitständen
+                können sich überlagern. Hinweise zu Gebietsschlüsseln stehen im Prüfbericht.
+              </p>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="showMap(indicatorMap)"
+              >
+                Betroffene Gebiete anzeigen
+              </button>
+              <div
+                #indicatorMap
+                class="assistant-map"
+                role="region"
+                aria-label="Karte der betroffenen Gebiete"
+              ></div>
+            } @else {
+              <p>
+                Keine Karte der betroffenen Gebiete verfügbar. Die Werte stehen in der
+                Vorschautabelle.
+              </p>
+            }
+          </section>
+        }
         <div class="finding-summary">
           @for (category of categories; track category.key) {
             <button
@@ -1268,7 +1297,11 @@
               </dl>
             </details>
           }
-          @if (preview.featureCollection.features.length && preview.outputCrs === 'EPSG:4326') {
+          @if (
+            !isIndicator &&
+            preview.featureCollection.features.length &&
+            preview.outputCrs === 'EPSG:4326'
+          ) {
             <h4>Kartenpreview</h4>
             <p>
               {{ preview.featureCollection.features.length }} konvertierte Geometrien, Ausgabe-KRS
@@ -1284,7 +1317,7 @@
               role="region"
               aria-label="Konvertierte Geometrien, Werte in der Vorschautabelle"
             ></div>
-          } @else {
+          } @else if (!isIndicator) {
             <p>
               Keine Kartenpreview verfügbar. Es liegen keine konvertierten Geometrien im Ausgabe-KRS
               EPSG:4326 vor.

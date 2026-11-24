@@ -1383,6 +1383,126 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
       value: 'Daten',
     });
   });
+  const geographicPreview: PreviewResponse = {
+    ...preview,
+    featureCollection: {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: { ID: '001' },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [7, 51],
+                [7.1, 51],
+                [7.1, 51.1],
+                [7, 51],
+              ],
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  async function analyseIndicatorMap() {
+    fixture.componentRef.setInput('target', {
+      ...target,
+      resourceType: 'indicator',
+      operation: 'update',
+      analysisTarget: () => ({
+        resourceType: 'INDICATOR',
+        resourceId: 'indicator',
+        spatialUnitId: 'districts',
+      }),
+    });
+    await analyseSource();
+  }
+
+  it('opens the indicator area map above findings without opening the converted values', async () => {
+    await analyseIndicatorMap();
+    const showMap = jest.spyOn(component, 'showMap').mockImplementation(() => undefined);
+    createPreview({
+      ...geographicPreview,
+      findings: [
+        {
+          severity: 'WARNING',
+          category: 'KEY',
+          code: 'UNKNOWN_KEY',
+          message: 'Unbekannte Gebietsschlüssel 1.',
+          count: 1,
+        },
+        {
+          severity: 'NOTE',
+          category: 'MAP',
+          code: 'INDICATOR_MAP_INCOMPLETE',
+          message: 'Technischer Befund zur Geometrie.',
+        },
+        {
+          severity: 'NOTE',
+          category: 'MAP',
+          code: 'INDICATOR_MAP_TRUNCATED',
+          message: 'Technischer Befund zum Kartenumfang.',
+        },
+      ],
+    });
+
+    const host = fixture.nativeElement as HTMLElement;
+    const mapSection = host.querySelector(
+      'section[aria-label="Kartenvorschau der Indikatorwerte"]'
+    );
+    const findings = host.querySelector('.assistant-findings');
+    const converted = host.querySelector<HTMLDetailsElement>('.converted-values');
+    expect(mapSection).not.toBeNull();
+    expect(
+      mapSection!.compareDocumentPosition(findings!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(findings?.textContent).toContain('Ein Datensatz passt zu keinem Gebiet');
+    expect(findings?.textContent).toContain('keine darstellbaren Umrisse verfügbar');
+    expect(findings?.textContent).toContain('einen Ausschnitt der verfügbaren Gebietsgrenzen');
+    expect(mapSection?.textContent).toContain('Zeitständen können sich überlagern');
+    expect(converted?.open).toBe(false);
+    expect(converted?.querySelector('.assistant-map')).toBeNull();
+
+    const button = mapSection!.querySelector('button')!;
+    expect(button.textContent?.trim()).toBe('Betroffene Gebiete anzeigen');
+    button.click();
+    expect(showMap).toHaveBeenCalledWith(mapSection!.querySelector('.assistant-map'));
+    expect(converted?.open).toBe(false);
+  });
+
+  it.each([
+    { scenario: 'empty geometries', result: preview },
+    { scenario: 'unsupported CRS', result: { ...geographicPreview, outputCrs: 'EPSG:25832' } },
+  ])('shows an indicator-specific map status with $scenario', async ({ result }) => {
+    await analyseIndicatorMap();
+    createPreview(result);
+    const mapSection = fixture.nativeElement.querySelector(
+      'section[aria-label="Kartenvorschau der Indikatorwerte"]'
+    );
+    expect(mapSection?.querySelector('button')).toBeNull();
+    expect(mapSection?.textContent).toContain('Keine Karte der betroffenen Gebiete verfügbar');
+  });
+
+  it('keeps the georesource map inside the converted values', async () => {
+    await analyseSource();
+    const showMap = jest.spyOn(component, 'showMap').mockImplementation(() => undefined);
+    createPreview(geographicPreview);
+    const host = fixture.nativeElement as HTMLElement;
+    const converted = host.querySelector<HTMLDetailsElement>('.converted-values');
+    expect(
+      host.querySelector('section[aria-label="Kartenvorschau der Indikatorwerte"]')
+    ).toBeNull();
+    expect(converted?.open).toBe(false);
+    const button = [...converted!.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === 'Geometrien anzeigen'
+    )!;
+    button.click();
+    expect(showMap).toHaveBeenCalledWith(converted!.querySelector('.assistant-map'));
+  });
+
   it('retains stable feature provenance and suppresses maps in unknown output CRS', async () => {
     await analyseSource();
     createPreview({

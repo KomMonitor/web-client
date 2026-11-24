@@ -29,6 +29,11 @@ const notCheckable = new Map([
 const summaries = new Map([
   ['SOURCE_SNAPSHOT', 'Die Prüfung verwendet eine Kopie der gewählten Quelle.'],
   [
+    'INDICATOR_MAP_INCOMPLETE',
+    'Für einige betroffene Gebiete sind keine darstellbaren Umrisse verfügbar.',
+  ],
+  ['INDICATOR_MAP_TRUNCATED', 'Die Karte zeigt einen Ausschnitt der verfügbaren Gebietsgrenzen.'],
+  [
     'SEPARATOR_DETECTED',
     'Aus den ersten Datensätzen wurde ein Trennzeichen für die Spalten ermittelt.',
   ],
