@@ -1111,26 +1111,10 @@
                 </p>
               }
             }
-            @if (dryrun.warnings?.length) {
-              <div class="alert alert-warning">
-                <p>Hinweise aus dem Probelauf</p>
-                <ul>
-                  @for (item of dryrun.warnings; track $index) {
-                    <li>{{ display(item) }}</li>
-                  }
-                </ul>
-              </div>
-            }
-            @if (dryrun.errors?.length) {
-              <div class="alert alert-danger" role="alert">
-                <p>Der Probelauf enthält Fehler.</p>
-                <ul>
-                  @for (item of dryrun.errors; track $index) {
-                    <li>{{ display(item) }}</li>
-                  }
-                </ul>
-              </div>
-            } @else {
+            <ng-container
+              *ngTemplateOutlet="importerFeedback; context: { $implicit: dryrun, dryRun: true }"
+            ></ng-container>
+            @if (!dryrun.errors?.length) {
               <div class="assistant-confirm">
                 <p>
                   Importziel {{ target.label }}. Die aktuelle Zuordnung, Zielangaben und angezeigten
@@ -1183,22 +1167,9 @@
             </p>
           }
           @for (finding of visibleFindings; track $index) {
-            <article [class]="'finding finding-' + finding.severity">
-              <strong>{{ severityLabel(finding.severity) }}</strong> {{ finding.message
-              }}<small
-                >{{ position(finding.sourcePosition)
-                }}{{ finding.method ? ' / ' + finding.method : '' }}</small
-              >
-              @if (finding.scope) {
-                <small>Prüfumfang {{ finding.scope }} / Anzahl {{ finding.count ?? 0 }}</small>
-              }
-              @if (finding.reference) {
-                <small>Referenz {{ finding.reference }}</small>
-              }
-              @if (finding.thresholdNote) {
-                <p>{{ finding.thresholdNote }}</p>
-              }
-            </article>
+            <ng-container
+              *ngTemplateOutlet="reportFinding; context: { $implicit: finding }"
+            ></ng-container>
           }
         </div>
         <details class="converted-values">
@@ -1342,11 +1313,9 @@
                     Sollreferenzen bleiben nicht prüfbar.
                   </p>
                   @for (finding of aggregate.findings; track $index) {
-                    <p>
-                      <strong>{{ severityLabel(finding.severity) }}</strong> {{ finding.message }} /
-                      {{ finding.method }} / {{ finding.scope }} / {{ finding.count }} /
-                      {{ finding.reference }} {{ finding.thresholdNote }}
-                    </p>
+                    <ng-container
+                      *ngTemplateOutlet="reportFinding; context: { $implicit: finding }"
+                    ></ng-container>
                   }
                   <div
                     class="assistant-table"
@@ -1435,19 +1404,10 @@
               Importerfehler verhindern die Aussage einer vollständigen Übernahme.
             </p>
           }
-          @if (state.result?.errors?.length) {
-            <ul>
-              @for (item of state.result?.errors; track $index) {
-                <li>{{ display(item) }}</li>
-              }
-            </ul>
-          }
-          @if (state.result?.warnings?.length) {
-            <ul>
-              @for (item of state.result?.warnings; track $index) {
-                <li>{{ display(item) }}</li>
-              }
-            </ul>
+          @if (state.result; as result) {
+            <ng-container
+              *ngTemplateOutlet="importerFeedback; context: { $implicit: result, dryRun: false }"
+            ></ng-container>
           }
           <button type="button" class="btn btn-outline-secondary" (click)="report()">
             Ergebnisbericht herunterladen
@@ -1457,6 +1417,95 @@
     </div>
   }
 </section>
+
+<ng-template #importerFeedback let-result let-dryRun="dryRun">
+  @if (result.errors?.length || result.warnings?.length) {
+    <div
+      class="alert importer-feedback"
+      [class.alert-danger]="result.errors?.length"
+      [class.alert-warning]="!result.errors?.length"
+    >
+      @if (result.errors?.length) {
+        <p role="alert">
+          <strong>Fehler.</strong>
+          {{
+            dryRun
+              ? 'Der Probelauf ist fehlgeschlagen, prüfen Sie Quelle und Zuordnung vor einem neuen Probelauf.'
+              : 'Beim Import wurden Fehler gemeldet, prüfen Sie den Zielbestand vor einem weiteren Import.'
+          }}
+        </p>
+      }
+      @if (result.warnings?.length) {
+        <p>
+          <strong>Warnung.</strong>
+          {{
+            dryRun
+              ? 'Der Probelauf meldet Auffälligkeiten, prüfen Sie die Angaben vor Ihrer Bestätigung.'
+              : 'Der Import meldet Auffälligkeiten, prüfen Sie die übernommenen Daten im Zielbestand.'
+          }}
+        </p>
+      }
+      <details>
+        <summary>Technische Details</summary>
+        @if (result.errors?.length) {
+          <strong>Fehler</strong>
+          <ul>
+            @for (item of result.errors; track $index) {
+              <li>{{ display(item) }}</li>
+            }
+          </ul>
+        }
+        @if (result.warnings?.length) {
+          <strong>Warnungen</strong>
+          <ul>
+            @for (item of result.warnings; track $index) {
+              <li>{{ display(item) }}</li>
+            }
+          </ul>
+        }
+      </details>
+    </div>
+  }
+</ng-template>
+
+<ng-template #reportFinding let-finding>
+  <article [class]="'finding finding-' + finding.severity">
+    <p>
+      <strong>{{ findingStatus(finding) }}.</strong>
+      {{ findingSummary(finding) }}
+    </p>
+    @if (finding.sourcePosition; as source) {
+      <small>Zeile {{ source.row }} in {{ source.structure }}</small>
+    }
+    <details>
+      <summary>Technische Details</summary>
+      <small>{{ finding.message }}</small>
+      <small>{{ position(finding.sourcePosition) }}</small>
+      @if (finding.method) {
+        <small>Methode {{ finding.method }}</small>
+      }
+      @if (finding.scope) {
+        <small>Prüfumfang {{ finding.scope }}</small>
+      }
+      @if (finding.count !== undefined && finding.count !== null) {
+        <small>Anzahl {{ finding.count }}</small>
+      }
+      @if (finding.reference) {
+        <small>Referenz {{ finding.reference }}</small>
+      }
+      @if (finding.thresholdNote) {
+        <small>{{ finding.thresholdNote }}</small>
+      }
+      @if (finding.examples?.length) {
+        <ul>
+          @for (example of finding.examples; track $index) {
+            <li>{{ position(example) }}</li>
+          }
+        </ul>
+      }
+    </details>
+  </article>
+</ng-template>
 
 <ng-template #columnBand>
   @if (state.analysis && !analysisStale && !state.expired) {

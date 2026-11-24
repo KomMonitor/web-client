@@ -1023,20 +1023,40 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
   it('blocks HTTP200 errors and retains known partial results', async () => {
     await analyseSource();
     createPreview();
-    execute.mockResolvedValueOnce({ errors: ['Wert ungültig'] });
+    const rawError = 'FeatureDecoder rejected field ISO_LOCAL_DATE at source position 4';
+    const rawWarning = 'JTS validation returned non-simple geometry';
+    function expectCollapsedFeedback(inScope: ParentNode) {
+      const feedback = inScope.querySelector('.importer-feedback');
+      expect(feedback).not.toBeNull();
+      const paragraphs = Array.from(feedback!.querySelectorAll('p')).map(
+        (item) => item.textContent
+      );
+      expect(paragraphs.join(' ')).toMatch(/Fehler.*Warnung|Warnung.*Fehler/);
+      expect(paragraphs.join()).not.toMatch(/FeatureDecoder|ISO_LOCAL_DATE|JTS/);
+      const details = feedback!.querySelector('details');
+      expect(details?.open).toBe(false);
+      expect(details?.textContent).toContain(rawError);
+      expect(details?.textContent).toContain(rawWarning);
+    }
+    execute.mockResolvedValueOnce({ errors: [rawError], warnings: [rawWarning] });
     await component.dryRun();
+    fixture.detectChanges();
+    expectCollapsedFeedback(fixture.nativeElement);
     component.state.confirmed = true;
     expect(component.canImport).toBe(false);
     execute.mockResolvedValueOnce({ errors: [] });
     await component.dryRun();
     component.state.confirmed = true;
     execute.mockResolvedValueOnce({
-      errors: ['Aggregation fehlgeschlagen'],
+      errors: [rawError],
+      warnings: [rawWarning],
       importedFeatures: ['001'],
     });
     await component.import();
+    fixture.detectChanges();
     expect(component.state.outcome).toBe('partial');
-    expect(component.state.result?.errors).toContain('Aggregation fehlgeschlagen');
+    expect(component.state.result?.errors).toContain(rawError);
+    expectCollapsedFeedback(fixture.nativeElement.querySelector('.assistant-result'));
   });
   it('offers only the effective caller expectation and preserves server reference findings in the UI and report', async () => {
     await analyseSource();
@@ -1073,6 +1093,14 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
         count: 0,
         reference: 'Bestandsreihe je Feature-ID aus Data Management, Intervall 12 Monate',
       },
+      {
+        severity: 'NOTE' as const,
+        category: 'GEOMETRY_COUNT',
+        code: 'CHECKED_OK',
+        message: 'Nichtleere konvertierte Geometrien 2.',
+        scope: 'SAMPLE',
+        count: 0,
+      },
     ];
     const request = createPreview({ ...preview, findings });
     expect(request.checks).toEqual({
@@ -1094,9 +1122,24 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     component.step = 2;
     fixture.detectChanges();
     expect(component.categoryStatus('KEY')).toBe('Nicht prüfbar');
-    expect(fixture.nativeElement.textContent).toContain('Bestandsspannweite [1, 9], Toleranz 2');
-    expect(fixture.nativeElement.textContent).toContain('Intervall 12 Monate');
-    expect(fixture.nativeElement.textContent).toContain('Prüfumfang FULL');
+    const findingsPanel = fixture.nativeElement.querySelector('.assistant-findings') as HTMLElement;
+    const summaries = Array.from(findingsPanel.querySelectorAll('.finding > p')).map(
+      (item) => item.textContent
+    );
+    expect(summaries[0]).toContain('Nicht prüfbar');
+    expect(summaries[0]).toContain('Gebietsschlüssel');
+    expect(summaries[0]).toContain('prüfen Sie');
+    expect(summaries[1]).toContain('Alle geprüften Zahlenwerte');
+    expect(summaries[3]).toContain('Stichprobe in Ordnung');
+    expect(summaries[3]).not.toContain('stimmt mit Ihrer Erwartung überein');
+    expect(component.categoryStatus('GEOMETRY_COUNT')).toBe('Stichprobe in Ordnung');
+    expect(summaries.join()).not.toMatch(/Bestandsspannweite|Data Management|Prüfumfang FULL/);
+    const details = Array.from(findingsPanel.querySelectorAll('details'));
+    expect(details).toHaveLength(4);
+    expect(details.every((item) => !item.open)).toBe(true);
+    expect(details[1].textContent).toContain('Bestandsspannweite [1, 9], Toleranz 2');
+    expect(details[2].textContent).toContain('Intervall 12 Monate');
+    expect(details[0].textContent).toContain('Prüfumfang FULL');
     component.report();
     const report = (TestBed.inject(ResourceImportService).downloadJson as jest.Mock).mock.calls.at(
       -1

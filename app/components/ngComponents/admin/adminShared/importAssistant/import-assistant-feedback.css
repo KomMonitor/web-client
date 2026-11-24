@@ -3,6 +3,19 @@
   outline-offset: -2px;
 }
 
+.finding > p {
+  margin-bottom: 4px;
+}
+
+.finding > details {
+  padding: 4px 0 0;
+  border-bottom: 0;
+}
+
+.finding small {
+  display: block;
+}
+
 .source-preview {
   max-width: 100%;
   overflow-x: auto;

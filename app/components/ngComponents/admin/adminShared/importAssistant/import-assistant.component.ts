@@ -1,5 +1,6 @@
 import { ImportAutofill, timeseriesMappingAutofillField } from './import-autofill';
 import { ImportAutofillDirective } from './import-autofill.directive';
+import { findingSummary } from './import-finding-summary';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -489,6 +490,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       (item) => !this.categoryFilter || item.category === this.categoryFilter
     );
   }
+  readonly findingSummary = findingSummary;
+
   get recognizedMappingFieldCount(): number {
     const fields: Array<[string, unknown]> = [['keyColumn', this.keyColumn]];
     if (this.compatibleConverters.length > 1) fields.push(['converter', this.converter]);
@@ -1382,11 +1385,22 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   categoryStatus(category: string): string {
     const findings = this.findings.filter((item) => item.category === category);
     if (!findings.length) return 'Nicht geprüft';
-    if (findings.some((item) => item.code.includes('NOT_CHECKABLE'))) return 'Nicht prüfbar';
     if (findings.some((item) => item.severity === 'ERROR')) return 'Sperrbefund';
     if (findings.some((item) => item.severity === 'WARNING' || item.severity === 'DECISION'))
       return 'Prüfen';
+    if (findings.some((item) => item.code.includes('NOT_CHECKABLE'))) return 'Nicht prüfbar';
+    const passed = findings.filter((item) => item.code === 'CHECKED_OK');
+    if (passed.some((item) => item.scope === 'FULL')) return 'In Ordnung';
+    if (passed.some((item) => item.scope === 'SAMPLE')) return 'Stichprobe in Ordnung';
     return 'Siehe Prüfhinweis';
+  }
+  findingStatus(finding: AnalysisFinding): string {
+    if (finding.code === 'NOT_CHECKABLE') return 'Nicht prüfbar';
+    if (finding.code === 'CHECKED_OK' && finding.scope === 'FULL') return 'In Ordnung';
+    if (finding.code === 'CHECKED_OK' && finding.scope === 'SAMPLE') {
+      return 'Stichprobe in Ordnung';
+    }
+    return this.severityLabel(finding.severity);
   }
   position(position?: SourcePosition): string {
     return position
