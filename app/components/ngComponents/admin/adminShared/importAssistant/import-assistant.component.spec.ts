@@ -177,6 +177,41 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
     fixture.detectChanges();
     expect(summary?.textContent.trim()).toBe('');
   });
+  it('highlights all automatically mapped indicator fields when the mapping first opens', async () => {
+    fixture.componentRef.setInput('target', { ...target, resourceType: 'indicator' });
+    fixture.componentRef.setInput('workspaceMode', true);
+    fixture.detectChanges();
+
+    component.acceptFiles([new File(['ID;VALUE;TIME\n001;3.4;2026-01-01'], 'werte.csv')]);
+    await component.analyse();
+    http.expectOne('/importer/analysis').flush(structuredClone(analysis));
+    component.go(2);
+    fixture.detectChanges();
+
+    expect(component.step).toBe(2);
+    expect([component.keyColumn, component.valueColumn, component.timeColumn]).toEqual([
+      'ID',
+      'VALUE',
+      'TIME',
+    ]);
+    const mapping = fixture.nativeElement.querySelector('.mapping-autofill-fields') as HTMLElement;
+    const fields = ['keyColumn', 'valueColumn', 'timeColumn'].map(
+      (field) => mapping.querySelector(`[data-autofill-field="${field}"]`) as HTMLSelectElement
+    );
+    expect(fields.map((field) => field.classList.contains('import-autofill-recognized'))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    for (const field of fields) {
+      expect(field.style.backgroundColor).toBeTruthy();
+      expect(field.parentElement?.querySelector('.import-autofill-label')?.textContent).toBe(
+        'Automatisch erkannt'
+      );
+    }
+    await fixture.whenStable();
+    expect(fields.map((field) => field.value)).toEqual(['ID', 'VALUE', 'TIME']);
+  });
   it('removes provenance on an equal manual change and restores it only when suggestions are reapplied', async () => {
     await analyseSource();
     component.step = 2;

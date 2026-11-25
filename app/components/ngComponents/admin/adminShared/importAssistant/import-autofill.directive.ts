@@ -46,10 +46,12 @@ export class ImportAutofillDirective implements DoCheck, OnInit, OnDestroy {
   }
   ngDoCheck(): void {
     this.renderer.setAttribute(this.host, 'data-autofill-field', this.autofillField);
+    // NgModel has the bound value before it updates its form control asynchronously.
     const value = this.control ? this.control.value : this.autofillValue;
+    const modelValue = this.control instanceof NgModel ? this.control.model : value;
     this.render(
-      this.appImportAutofill?.label(this.autofillField, value) ?? '',
-      this.appImportAutofill?.source(this.autofillField, value) === 'analysis'
+      this.appImportAutofill?.label(this.autofillField, modelValue) ?? '',
+      this.appImportAutofill?.source(this.autofillField, modelValue) === 'analysis'
     );
   }
   private render(label: string, recognized = false): void {
