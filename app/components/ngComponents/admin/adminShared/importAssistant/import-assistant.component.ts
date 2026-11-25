@@ -2,6 +2,7 @@ import { ImportAutofill, timeseriesMappingAutofillField } from './import-autofil
 import { ImportAutofillDirective } from './import-autofill.directive';
 import { findingSummary } from './import-finding-summary';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -1348,18 +1349,35 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       this.finalImportAnalysisId = this.state.analysis!.analysisId;
       const result = await this.target.execute(definitions, false);
       this.state.finishImport(this.aggregationResponse(result, definitions.aggregations));
-      const id = this.finalImportAnalysisId;
-      this.finalImportAnalysisId = undefined;
-      if (this.finalCleanupRequested) this.removeAnalysis(id);
+      this.releaseFinalAnalysis();
       if (!this.destroyed) this.completed.emit(result);
     } catch (error) {
-      if (this.state.attempted) {
+      if (!this.state.attempted) {
+        this.handleError(error);
+      } else if (
+        this.target.resourceType !== 'indicator' &&
+        error instanceof HttpErrorResponse &&
+        error.status === 503 &&
+        error.error?.code === 503 &&
+        typeof error.error.message === 'string' &&
+        // The Importer retains the fixed Data Management prefix in its existing error body.
+        error.error.message.startsWith('Data commit completed; OGC publication failed. ')
+      ) {
+        this.state.finishPublicationFailure();
+        this.releaseFinalAnalysis();
+      } else {
         this.state.failImport();
         this.error =
           'Der Importausgang ist unbekannt. Bitte prüfen Sie den Zielbestand mit Ihrer Administration, bevor Sie einen weiteren Import beginnen.';
-      } else this.handleError(error);
+      }
     }
     if (!this.destroyed) this.cdr.markForCheck();
+  }
+
+  private releaseFinalAnalysis(): void {
+    const id = this.finalImportAnalysisId;
+    this.finalImportAnalysisId = undefined;
+    if (this.finalCleanupRequested) this.removeAnalysis(id);
   }
 
   private handleError(error: any, webSource = false): void {

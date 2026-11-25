@@ -655,6 +655,8 @@ export class ImportWorkspaceComponent {
   status(job: PlannedImport): string {
     const editor = this.editorFor(job);
     if (!this.available(job)) return 'Ziel nicht mehr verfügbar';
+    if (editor?.state.outcome === 'publicationFailed')
+      return 'Daten gespeichert, Veröffentlichung fehlgeschlagen';
     if (editor?.state.attempted)
       return editor.state.outcome === 'success'
         ? 'Import abgeschlossen'

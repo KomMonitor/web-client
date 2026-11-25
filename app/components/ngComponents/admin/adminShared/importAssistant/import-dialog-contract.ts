@@ -294,6 +294,53 @@ export function importDialogContract(dialog: Dialog, getHost: () => any): void {
       }
     );
 
+    if (dialog !== 'indicator-update') {
+      const publicationMessage =
+        'Data commit completed; OGC publication failed. Do not repeat creation. Reconcile with PUT /private-catalog-path using the existing permissions and isPublic value.';
+      it.each([
+        { status: 503, code: 503, message: publicationMessage, outcome: 'publicationFailed' },
+        { status: 503, code: 503, message: 'Service unavailable', outcome: 'unknown' },
+        { status: 500, code: 500, message: publicationMessage, outcome: 'unknown' },
+      ])('describes the final publication response as $outcome', async (response) => {
+        await analyse();
+        preview();
+        const dryBody = await dryRun();
+        assistant.state.confirmed = true;
+        const completed = jest.spyOn(assistant.completed, 'emit');
+        const pending = assistant.import();
+        const final = http.expectOne('/importer/' + route);
+        expect(final.request.body).toEqual({ ...dryBody, dryRun: false });
+        final.flush(
+          { code: response.code, message: response.message },
+          { status: response.status, statusText: 'Import error' }
+        );
+        await pending;
+        fixture.detectChanges();
+
+        expect(assistant.state.outcome).toBe(response.outcome);
+        expect(assistant.canImport).toBe(false);
+        expect(completed).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.textContent).not.toContain('/private-catalog-path');
+        if (response.outcome === 'publicationFailed') {
+          expect(fixture.nativeElement.textContent).toContain(
+            'Daten gespeichert, Veröffentlichung fehlgeschlagen'
+          );
+          expect(fixture.nativeElement.textContent).not.toContain('Importausgang unbekannt');
+          expect(fixture.nativeElement.textContent).not.toContain('0 übernommene Objekte gemeldet');
+        } else {
+          expect(assistant.error).toContain('Importausgang ist unbekannt');
+        }
+        await assistant.import();
+        http.expectNone('/importer/' + route);
+        fixture.destroy();
+        if (response.outcome === 'publicationFailed') {
+          http.expectOne({ method: 'DELETE', url: '/importer/analysis/offline-session' }).flush(null);
+        } else {
+          http.expectNone((request) => request.method === 'DELETE');
+        }
+      });
+    }
+
     it('revokes the checked configuration when the existing target changes', async () => {
       await analyse();
       preview();

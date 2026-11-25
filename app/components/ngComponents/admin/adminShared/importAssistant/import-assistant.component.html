@@ -1419,14 +1419,23 @@
                   ? 'Teilübernahme gemeldet'
                   : state.outcome === 'failed'
                     ? 'Import meldet Fehler'
-                    : 'Importausgang unbekannt'
+                    : state.outcome === 'publicationFailed'
+                      ? 'Daten gespeichert, Veröffentlichung fehlgeschlagen'
+                      : 'Importausgang unbekannt'
             }}
           </h4>
-          <p>
-            {{ state.result?.importedFeatures?.length || 0 }} übernommene Objekte gemeldet. Prüfen
-            Sie den Zielbestand vor einem weiteren Import. Ein automatischer Wiederholungsimport
-            erfolgt nicht.
-          </p>
+          @if (state.outcome === 'publicationFailed') {
+            <p>
+              Wiederholen Sie den Import nicht. Bitten Sie Ihre Administration, die
+              GeoServer-Veröffentlichung für die vorhandene Ressource wiederherzustellen.
+            </p>
+          } @else {
+            <p>
+              {{ state.result?.importedFeatures?.length || 0 }} übernommene Objekte gemeldet. Prüfen
+              Sie den Zielbestand vor einem weiteren Import. Ein automatischer Wiederholungsimport
+              erfolgt nicht.
+            </p>
+          }
           @if (route === 'aggregation') {
             @for (aggregate of state.result?.importedAggregations; track $index) {
               <p>

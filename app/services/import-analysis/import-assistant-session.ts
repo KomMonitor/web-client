@@ -11,7 +11,7 @@ export class ImportAssistantSession {
   confirmed = false;
   busy = false;
   attempted = false;
-  outcome?: 'success' | 'partial' | 'failed' | 'unknown';
+  outcome?: 'success' | 'partial' | 'failed' | 'unknown' | 'publicationFailed';
   private checkedConfiguration?: string;
 
   invalidate(): void {
@@ -73,6 +73,12 @@ export class ImportAssistantSession {
   failImport(): void {
     this.busy = false;
     this.outcome = 'unknown';
+    this.confirmed = false;
+  }
+
+  finishPublicationFailure(): void {
+    this.busy = false;
+    this.outcome = 'publicationFailed';
     this.confirmed = false;
   }
 }

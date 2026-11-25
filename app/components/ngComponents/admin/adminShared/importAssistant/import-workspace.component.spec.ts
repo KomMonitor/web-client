@@ -83,17 +83,24 @@ describe('Import workspace with real separate editor sessions', () => {
       expect(workspace.activeId).toBe('b');
     }
   );
-  it('keeps an attempted single import and its result when replacement is requested', () => {
-    workspace.selectRoute('single');
-    add('a');
-    workspace.editor!.state.attempted = true;
-    workspace.editor!.state.outcome = 'unknown';
-    workspace.previewId = 'b';
-    workspace.add();
-    expect(workspace.jobs.map((job) => job.choice.id)).toEqual(['a']);
-    expect(workspace.editor!.state.outcome).toBe('unknown');
-    expect(workspace.targetChangeLocked).toBe(true);
-  });
+  it.each([
+    ['unknown', 'Ausgang unbekannt'],
+    ['publicationFailed', 'Daten gespeichert, Veröffentlichung fehlgeschlagen'],
+  ] as const)(
+    'keeps an attempted single import with outcome %s when replacement is requested',
+    (outcome, label) => {
+      workspace.selectRoute('single');
+      add('a');
+      workspace.editor!.state.attempted = true;
+      workspace.editor!.state.outcome = outcome;
+      workspace.previewId = 'b';
+      workspace.add();
+      expect(workspace.jobs.map((job) => job.choice.id)).toEqual(['a']);
+      expect(workspace.editor!.state.outcome).toBe(outcome);
+      expect(workspace.status(workspace.jobs[0])).toBe(label);
+      expect(workspace.targetChangeLocked).toBe(true);
+    }
+  );
   it('shows columns below the main source view and reading options in the overview', async () => {
     workspace.selectRoute('single');
     add('a');
