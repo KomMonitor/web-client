@@ -229,10 +229,14 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     return this.findings.some((finding) => finding.code === 'GEOCODING_SKIPPED');
   }
   get converters(): Converter[] {
-    const source = this.sourceType?.type ?? 'FILE';
+    return this.convertersForSource(this.sourceType?.type ?? 'FILE');
+  }
+  private convertersForSource(source: string): Converter[] {
     return (this.importer.availableConverters ?? [])
       .filter(this.importer.filterConverters(this.target?.resourceType ?? 'georesource'))
-      .filter((item) => !item.datasources || item.datasources.includes(source));
+      .filter((item) => !item.datasources || item.datasources.includes(source))
+      // The OGC converter accepts FILE for snapshots staged after service preview.
+      .filter((item) => source !== 'FILE' || item.name !== 'OGC API - Features');
   }
   get catalogReady(): boolean {
     return !this.importer.catalogState || this.importer.catalogState.value === 'ready';
@@ -687,9 +691,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       gml: ['application/xml', 'text/xml'],
     };
     const candidates = aliases[file.name.split('.').pop()?.toLowerCase() ?? ''] ?? [];
-    const available = (this.importer.availableConverters ?? [])
-      .filter(this.importer.filterConverters(this.target?.resourceType ?? 'georesource'))
-      .filter((item) => !item.datasources || item.datasources.includes('FILE'));
+    const available = this.convertersForSource('FILE');
     const format =
       candidates.find((mime) => available.some((item) => item.mimeTypes.includes(mime))) ??
       (file.type && available.some((item) => item.mimeTypes.includes(file.type))
@@ -848,7 +850,8 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (error) => {
-          if (this.state.isCurrent(revision) && !this.destroyed) this.handleError(error);
+          if (this.state.isCurrent(revision) && !this.destroyed)
+            this.handleError(error, dataSource !== undefined);
         },
       });
   }
@@ -1359,9 +1362,17 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     if (!this.destroyed) this.cdr.markForCheck();
   }
 
-  private handleError(error: any): void {
+  private handleError(error: any, webSource = false): void {
     this.invalidate();
     const status = error?.status;
+    let sourceError =
+      'Die Quelle oder ihre Parameter konnten nicht verarbeitet werden. Prüfen Sie Dateiformat, Zeichensatz, KRS und Dienstparameter. Dienstquellen müssen vom Betreiber zugelassen sein und eine fachlich lesbare Antwort liefern.';
+    if (webSource) {
+      sourceError =
+        error?.error?.code === 'WEB_SOURCE_FETCH_FAILED'
+          ? 'Der Webdienst konnte nicht abgerufen werden. Prüfen Sie Adresse, Erreichbarkeit und Freigabe durch den Betreiber.'
+          : 'Die Antwort des Webdienstes konnte nicht verarbeitet werden. Prüfen Sie Ebene, Format und Dienstparameter.';
+    }
     this.error =
       status === 401
         ? 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an und analysieren Sie die Quelle neu.'
@@ -1372,7 +1383,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
             : status === 413
               ? 'Die Quelle überschreitet eine Analysegrenze. Bitte verwenden Sie einen kleineren, fachlich zusammenhängenden Ausschnitt.'
               : status === 400 || status === 422
-                ? 'Die Quelle oder ihre Parameter konnten nicht verarbeitet werden. Prüfen Sie Dateiformat, Zeichensatz, KRS und Dienstparameter. Dienstquellen müssen vom Betreiber zugelassen sein und eine fachlich lesbare Antwort liefern.'
+                ? sourceError
                 : status
                   ? 'Die Anfrage ist fehlgeschlagen. Bitte prüfen Sie die Quelle und versuchen Sie die Analyse oder Vorschau erneut.'
                   : error instanceof Error

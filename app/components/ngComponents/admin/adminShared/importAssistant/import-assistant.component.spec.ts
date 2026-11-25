@@ -1276,10 +1276,38 @@ describe('ImportAssistantComponent integrated API and confirmation flow', () => 
       expect(component.converter?.name).toBe('OGC API - Features');
     }
   );
-  it('returns from the OGC service converter to the file converter for a GeoJSON upload', async () => {
-    component.converter = { ...geojson, name: 'OGC API - Features' };
+  it('uses the GeoJSON file converter even when OGC supports staged FILE snapshots', async () => {
+    const ogc = { ...geojson, name: 'OGC API - Features', datasources: ['OGCAPI_FEATURES', 'FILE'] };
+    TestBed.inject(KommonitorImporterHelperService).availableConverters.push(ogc);
+    component.converter = ogc;
     await analyseSource({ ...analysis, mimeType: 'application/geo+json' }, 'gebiete.geojson');
     expect(component.converter?.name).toBe('GeoJSON');
+    expect(component.compatibleConverters.map((converter) => converter.name)).toEqual(['GeoJSON']);
+  });
+  it.each([
+    ['WEB_SOURCE_FETCH_FAILED', 'Der Webdienst konnte nicht abgerufen werden.'],
+    ['ANALYSIS_FAILED', 'Die Antwort des Webdienstes konnte nicht verarbeitet werden.'],
+  ])('explains the web source failure %s before any import', async (code, expected) => {
+    const source = { type: 'HTTP', parameters: [{ name: 'URL', mandatory: true }] };
+    TestBed.inject(KommonitorImporterHelperService).availableDatasourceTypes.push(source);
+    component.sourceType = source;
+    component.sourceParameters = { URL: 'https://example.invalid/wfs' };
+    component.format = 'application/xml';
+    component.converter = wfs;
+    component.schema = wfs.schemas[0];
+
+    await component.analyse();
+    http
+      .expectOne('/importer/analysis')
+      .flush(
+        { code, message: 'transport detail should stay hidden' },
+        { status: 400, statusText: 'Bad Request' }
+      );
+
+    expect(component.error).toContain(expected);
+    expect(component.error).not.toContain('transport detail');
+    expect(component.canImport).toBe(false);
+    expect(execute).not.toHaveBeenCalled();
   });
   it('keeps the existing GeoPackage converter in the expert path instead of treating the file as CSV', async () => {
     component.selectFile({
