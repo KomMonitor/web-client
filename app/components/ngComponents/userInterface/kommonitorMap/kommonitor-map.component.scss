@@ -4,24 +4,31 @@
   --awesome-marker-default-background-width: 720px;
   --awesome-marker-default-background-height: 92px;
   --awesome-marker-default-icon-size: 14px;
-  --awesome-marker-default-color-offset: -36px;
-
-  --awesome-marker-color-index-red: 0;
-  --awesome-marker-color-index-orange: 1;
-  --awesome-marker-color-index-green: 2;
-  --awesome-marker-color-index-blue: 3;
-  --awesome-marker-color-index-purple: 4;
-  --awesome-marker-color-index-beige: 11;
-  --awesome-marker-color-index-pink: 14;
-  --awesome-marker-color-index-white: 16;
-  --awesome-marker-color-index-gray: 17;
-  --awesome-marker-color-index-black: 18;
+  /*
+   * Pixel offsets (at 1:1 scale) into the markers-soft sprite, from
+   * leaflet.awesome-markers.css. Not an even 36px grid for every color: white
+   * and black each sit a couple of px off their nominal slot, and gray's real
+   * slot is one further along than its neighbours suggest. A formula of
+   * index * -36px (plus a flat fudge factor to paper over the gap) put gray
+   * on lightgray's slot and left white/black visibly off, which showed as the
+   * marker's icon sitting off-center in its pin. Using the real per-color
+   * offsets removes the guesswork.
+   */
+  --awesome-marker-color-offset-red: 0px;
+  --awesome-marker-color-offset-orange: -36px;
+  --awesome-marker-color-offset-green: -72px;
+  --awesome-marker-color-offset-blue: -108px;
+  --awesome-marker-color-offset-purple: -144px;
+  --awesome-marker-color-offset-beige: -396px;
+  --awesome-marker-color-offset-pink: -504px;
+  --awesome-marker-color-offset-white: -574px;
+  --awesome-marker-color-offset-gray: -648px;
+  --awesome-marker-color-offset-black: -682px;
 
   --awesome-marker-scale-factor-extra-small: 0.75;
   --awesome-marker-scale-factor-small: 0.85;
   --awesome-marker-scale-factor-middlesized: 1;
   --awesome-marker-scale-factor-large: 1.1;
-  --awesome-marker-color-scale-additional-factor: 1.005;
 
   position: absolute !important;
 
@@ -76,96 +83,76 @@
 
       &:has(i.vector-marker-icon-color-red) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-red)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-red) * var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-orange) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-orange)
-              ) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-orange) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-green) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-green)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-green) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-blue) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-blue)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-blue) * var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-purple) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-purple)
-              ) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-purple) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-beige) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-beige)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-beige) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-pink) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-pink)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-pink) * var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-white) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-white)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-white) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-gray) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-gray)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-gray) * var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-black) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-black)) *
-              var(--awesome-marker-scale-factor-extra-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-black) *
+              var(--awesome-marker-scale-factor-extra-small)
           )
           0 !important;
       }
@@ -193,96 +180,70 @@
 
       &:has(i.vector-marker-icon-color-red) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-red)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-red) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-orange) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-orange)
-              ) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-orange) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-green) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-green)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-green) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-blue) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-blue)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-blue) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-purple) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-purple)
-              ) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-purple) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-beige) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-beige)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-beige) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-pink) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-pink)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-pink) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-white) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-white)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-white) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-gray) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-gray)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-gray) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-black) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-black)) *
-              var(--awesome-marker-scale-factor-small) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-black) * var(--awesome-marker-scale-factor-small)
           )
           0 !important;
       }
@@ -312,96 +273,76 @@
 
       &:has(i.vector-marker-icon-color-red) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-red)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-red) * var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-orange) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-orange)
-              ) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-orange) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-green) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-green)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-green) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-blue) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-blue)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-blue) * var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-purple) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-purple)
-              ) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-purple) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-beige) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-beige)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-beige) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-pink) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-pink)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-pink) * var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-white) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-white)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-white) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-gray) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-gray)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-gray) * var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-black) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-black)) *
-              var(--awesome-marker-scale-factor-middlesized) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-black) *
+              var(--awesome-marker-scale-factor-middlesized)
           )
           0 !important;
       }
@@ -429,96 +370,70 @@
 
       &:has(i.vector-marker-icon-color-red) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-red)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-red) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-orange) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-orange)
-              ) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-orange) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-green) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-green)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-green) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-blue) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-blue)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-blue) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-purple) {
         background-position: calc(
-            (
-                var(--awesome-marker-default-color-offset) *
-                  var(--awesome-marker-color-index-purple)
-              ) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-purple) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-beige) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-beige)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-beige) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-pink) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-pink)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-pink) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-white) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-white)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-white) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-gray) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-gray)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-gray) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }
 
       &:has(i.vector-marker-icon-color-black) {
         background-position: calc(
-            (var(--awesome-marker-default-color-offset) * var(--awesome-marker-color-index-black)) *
-              var(--awesome-marker-scale-factor-large) *
-              var(--awesome-marker-color-scale-additional-factor)
+            var(--awesome-marker-color-offset-black) * var(--awesome-marker-scale-factor-large)
           )
           0 !important;
       }

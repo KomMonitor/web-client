@@ -114,13 +114,21 @@ export class FileLayerManagerService {
     }
   }
 
-  /** Restyles the file's layer; its transparency lives on the pane and stays. */
+  /**
+   * Restyles the file's layer; its transparency lives on the pane and stays.
+   * Also updates the registry's symbol, so the panel's color swatch follows.
+   */
   adjustColor(dataset) {
-    (this.fileLayers.get(fileLayerId(dataset)) as L.GeoJSON | undefined)?.setStyle({
+    const id = fileLayerId(dataset);
+    (this.fileLayers.get(id) as L.GeoJSON | undefined)?.setStyle({
       weight: 1,
       color: this.envConfigService.defaultBorderColor,
       dashArray: '',
       fillColor: dataset.displayColor,
+    });
+    this.context.layers.setSymbol(id, {
+      kind: dataset.isLOI ? 'line' : 'fill',
+      color: dataset.displayColor,
     });
   }
 
@@ -128,6 +136,10 @@ export class FileLayerManagerService {
     const id = fileLayerId(dataset);
     this.context.layers.unregister(id);
     this.fileLayers.delete(id);
+  }
+
+  zoomToLayer(dataset) {
+    this.context.layers.zoomTo(fileLayerId(dataset));
   }
 }
 

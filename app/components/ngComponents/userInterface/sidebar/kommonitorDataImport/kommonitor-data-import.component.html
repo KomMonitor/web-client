@@ -1,471 +1,296 @@
-<!-- IDEA:
-
-two separated menues for spatial data (point, line, area) and indicators (areas)
-third submenu -> Geocoding from CSV/Excel -> make use of importer entries to create form
-
-
-drag and drop any file into drop zone
-try to auto guess it and understand format extension and/or coordinate system
-use filename as layer name
-
-maybe show guessed information
-
-then create a workflow where file is uploaded to spatial data processor service and returned as WGS84 GeoJSON
--> job based mechanism. Hence display progress bar and status information per uploaded item
-
-from the returned GeoJSON derive information about feature/geometry type and add layer into overview table(s)
-and make them available throughout the whole application
-
-keep required metainformation editable
-
-if CSV/Excel let user decide whether it is with coordinate colums (plus field for EPSG code) OR with address information
--> support both and
-
-OR as third submenu -> Geocoding from CSV/Excel -> make use of importer entries to create form
-
-
-
--->
-
-<expandable-box [title]="'Layer aus Datei importieren'" [collapsed]="false">
-  <div class="">
-    <div class="import-wrapper">
-      <div>
-        <div class="form-group">
-          <!-- DRAG/DROP Area to insert features from file  -->
-
-          <div
-            class="drop_zone"
-            (click)="fileInput.click()"
-            [class.dragover]="isDragging"
-            (dragover)="onDragOver($event)"
-            (dragleave)="onDragLeave($event)"
-            (drop)="onDrop($event)"
-          >
-            <input
-              type="file"
-              id="fileUploadInput"
-              type="file"
-              (change)="onFileSelected($event)"
-              hidden
-              accept=".json, .geojson, .zip, .csv"
-            />
-            <input type="file" (change)="onFileSelected($event)" hidden #fileInput />
-            <h4 style="vertical-align: middle; margin-bottom: 10px">
-              GeoJSON (.json oder .geojson) <br />Shapefile (ZIP-Archiv mit .shp, .dbf, ggf. .prj)
-              <br />CSV (lat, lon oder Adressbasiert)
-            </h4>
-            <p style="vertical-align: middle; margin-bottom: 5px">
-              Koordinatensystem muss WGS 84 sein (z.B. EPSG:4326)
-            </p>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="form-group">
-          <div class="form-group" style="text-align: center">
-            <label>Punktmarker-Farbe</label>
-
-            <div ngbDropdown class="d-inline-block" #poiColorDropdown="ngbDropdown">
-              <button
-                type="button"
-                class="btn btn-outline-primary"
-                [ngStyle]="{ background: customFileInputMarkerColor.colorValue }"
-                id="poiColorDropdown"
-                ngbDropdownToggle
-              >
-                <i
-                  class="fa-solid fa-thumbtack"
-                  style="
-                    margin-left: 3px;
-                    margin-right: 3px;
-                    margin-top: 2px;
-                    font-size: 1.2em;
-                    color: white;
-                  "
-                ></i>
-                <span class="caret"></span>
-              </button>
-              <div ngbDropdownMenu aria-labelledby="poiColorDropdown">
-                @for (markerColor of filteredPoiMarkerColors; track markerColor) {
-                  <button
-                    [ngStyle]="{ background: markerColor.colorValue }"
-                    (click)="onChangeCustomMarkerColor(markerColor)"
-                  >
-                    <i
-                      class="fa-solid fa-thumbtack"
-                      style="
-                        margin-left: 3px;
-                        margin-right: 3px;
-                        margin-top: 2px;
-                        font-size: 1.2em;
-                        color: white;
-                      "
-                    ></i>
-                  </button>
-                }
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="form-group">
-          <div class="form-group" style="text-align: center">
-            <label>Linien- oder Fl&auml;chen-Farbe</label>
-            <input
-              class="colorPickerSelection"
-              [(colorPicker)]="customFileInputColor"
-              [style.background]="customFileInputColor"
-              [cpPosition]="'bottom-left'"
-            />
-          </div>
-        </div>
-      </div>
+<expandable-box [title]="'Daten importieren'" [collapsed]="false">
+  <div
+    class="drop-box"
+    role="button"
+    tabindex="0"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="fileInput.click(); $event.preventDefault()"
+    [class.dragover]="isDragging"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      type="file"
+      (change)="onFileSelected($event)"
+      hidden
+      #fileInput
+      accept=".json, .geojson, .zip, .csv"
+    />
+    <i class="fa-solid fa-arrow-up-from-bracket"></i>
+    <div>
+      <b>Dateien ablegen oder <a>ausw&auml;hlen</a></b
+      ><br />
+      GeoJSON - Shapefile (ZIP) - CSV - erscheint sofort auf der Karte
     </div>
+  </div>
 
-    <br />
+  @if (fileLayerError) {
+    <div class="import-error">{{ fileLayerError }}</div>
+  }
 
-    @if (tmpKommonitorGeoresource_table?.type === 'CSV') {
-      <div>
-        <hr />
-        <h4>
-          CSV Datenquelle als Layer laden: <i>{{ tmpKommonitorGeoresource_table.datasetName }}</i>
-        </h4>
-        <div class="csv-import-wrapper">
+  @if (tmpKommonitorGeoresource_table) {
+    <div class="csv-config">
+      <p>
+        CSV-Datenquelle als Layer laden:
+        <b [innerHTML]="tmpKommonitorGeoresource_table.datasetName"></b>
+      </p>
+      <div class="margin-bottom">
+        <label>Import als</label><br />
+        <select class="form-control" required [(ngModel)]="tableProcessType">
+          @for (elem of tableProcessTypes; track elem.apiName) {
+            <option [ngValue]="elem.apiName">{{ elem.displayName }}</option>
+          }
+        </select>
+      </div>
+
+      @if (tableProcessType === 'latLon') {
+        <div class="margin-bottom v-align">
           <div>
-            <label>Import als</label
-            ><!-- [(ngModel)]="tableProcessType"  unten-->
+            <label>Spaltenname Longitude</label><br />
             <select
-              style="font-size: 11px"
               class="form-control"
               required
-              [(ngModel)]="tableProcessType"
+              [(ngModel)]="tmpKommonitorGeoresource_table.LON_ATTRIBUTE"
             >
-              @for (elem of tableProcessTypes; track elem) {
-                <option [ngValue]="elem.apiName">{{ elem.displayName }}</option>
+              @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
+                <option>{{ property }}</option>
               }
             </select>
           </div>
-          @if (tableProcessType === 'latLon') {
-            <div>
-              <label>Spaltenname Longitude</label>
-              <select
-                style="font-size: 11px"
-                [(ngModel)]="tmpKommonitorGeoresource_table.LON_ATTRIBUTE"
-                class="form-control"
-                required
-              >
-                @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
-                  <option>{{ property }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (tableProcessType === 'latLon') {
-            <div>
-              <label>Spaltenname Latitude</label>
-              <select
-                style="font-size: 11px"
-                [(ngModel)]="tmpKommonitorGeoresource_table.LAT_ATTRIBUTE"
-                class="form-control"
-                required
-              >
-                @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
-                  <option>{{ property }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (tableProcessType === 'latLon') {
-            <div>
-              <button type="button" class="btn btn-success" (click)="loadCSV_latLon()">
-                <i class="fa-solid fa-plus"></i>&nbsp;&nbsp;laden
-              </button>
-            </div>
-          }
-          @if (tableProcessType === 'address') {
-            <div>
-              <label>Spaltenname Stadt</label>
-              <select
-                style="font-size: 11px"
-                [(ngModel)]="tmpKommonitorGeoresource_table.CITY_ATTRIBUTE"
-                class="form-control"
-                required
-              >
-                @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
-                  <option>{{ property }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (tableProcessType === 'address') {
-            <div>
-              <label>Spaltenname Postleitzahl</label>
-              <select
-                style="font-size: 11px"
-                [(ngModel)]="tmpKommonitorGeoresource_table.POSTCODE_ATTRIBUTE"
-                class="form-control"
-                required
-              >
-                @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
-                  <option>{{ property }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (tableProcessType === 'address') {
-            <div>
-              <label>Spaltenname Strasse</label>
-              <select
-                style="font-size: 11px"
-                [(ngModel)]="tmpKommonitorGeoresource_table.STREET_ATTRIBUTE"
-                class="form-control"
-                required
-              >
-                @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
-                  <option>{{ property }}</option>
-                }
-              </select>
-            </div>
-          }
-          @if (tableProcessType === 'address') {
-            <div>
-              <button
-                type="button"
-                class="btn btn-success"
-                (click)="loadCSV_address_city_postcode_street()"
-                ng-disabled="loadingData"
-              >
-                <i class="fa-solid fa-plus"></i>&nbsp;&nbsp;laden
-                @if (loadingData) {
-                  <span class="fas fa-arrows-rotate icon-spin"></span>
-                }
-              </button>
-            </div>
-          }
-        </div>
-        <hr />
-      </div>
-    }
-
-    @if (fileDatasets.length > 0) {
-      <div>
-        <h4>Geladene Datenlayer</h4>
-        <div class="input-group">
-          <span class="input-group-text"><i class="fas fa-filter"></i></span>
-          <input
-            type="text"
-            class="form-control"
-            placeholder="Stichwortfilter"
-            [(ngModel)]="fileNameFilter"
-          />
-        </div>
-        <br />
-        <div class="fileInputForm">
-          <table class="table table-sm" style="margin-bottom: 0px">
-            <thead>
-              <tr>
-                <th>Dateiname</th>
-                <th>ID-Attribut</th>
-                <th>NAME-Attribut</th>
-                <th>Legende</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (dataset of filteredFileDatasets; track dataset) {
-                <tr>
-                  <td>
-                    <label class="checkbox-inline"
-                      ><input
-                        type="checkbox"
-                        value="dataset.datasetName"
-                        [(ngModel)]="dataset.isSelected"
-                        (change)="toggleDataLayer(dataset)"
-                      />
-                      <b [innerHTML]="dataset.datasetName"></b>
-                    </label>
-                    <br />
-                    <div class="datasetButtonForm">
-                      <i
-                        class="fa-solid fa-trash-can"
-                        style="cursor: pointer"
-                        title="Entfernen"
-                        (click)="removeDataLayer(dataset)"
-                      ></i>
-                      &nbsp;&nbsp;
-                      <i
-                        class="fa-solid fa-file-export"
-                        style="cursor: pointer"
-                        title="Download als GeoJSON"
-                        (click)="downloadDataLayer(dataset)"
-                      ></i>
-                      &nbsp;&nbsp;
-                      @if (dataset.isGeocodedDataset) {
-                        <i
-                          class="fa-solid fa-file-circle-check"
-                          style="cursor: pointer"
-                          title="Download nur der genauen geokodierten Daten als CSV"
-                          (click)="downloadGeocodedDataRowsAsGeoJSON_highAccuracy(dataset)"
-                        ></i>
-                      }
-                      &nbsp;&nbsp;
-                      @if (
-                        dataset.dataRows_notGeocoded && dataset.dataRows_notGeocoded.length > 0
-                      ) {
-                        <i
-                          class="fa-solid fa-file-circle-xmark"
-                          style="cursor: pointer"
-                          title="Download nicht geokodierter Datenzeilen als CSV"
-                          (click)="downloadNonGeocodedDataRowsAsCSV(dataset)"
-                        ></i>
-                      }
-                    </div>
-                  </td>
-                  <td>
-                    <div>
-                      <select
-                        style="font-size: 11px; width: 135px; padding: 0px"
-                        [(ngModel)]="dataset.ID_ATTRIBUTE"
-                        (change)="onIdAttributeChangedInTable(dataset)"
-                        class="form-control"
-                        required
-                      >
-                        @for (property of dataset.featureSchema; track property) {
-                          <option>{{ property }}</option>
-                        }
-                      </select>
-                    </div>
-                  </td>
-                  <td>
-                    <div>
-                      <select
-                        style="font-size: 11px; width: 135px; padding: 0px"
-                        [(ngModel)]="dataset.NAME_ATTRIBUTE"
-                        (change)="onNameAttributeChangedInTable(dataset)"
-                        class="form-control"
-                        required
-                      >
-                        @for (property of dataset.featureSchema; track property) {
-                          <option>{{ property }}</option>
-                        }
-                      </select>
-                    </div>
-                  </td>
-                  <td>
-                    @if (!dataset.isPOI) {
-                      <div>
-                        <!-- don´t user 2way binding for [colorPicker] as the change event laggs behind the binding. known problem. use $event as it is -->
-                        @if (dataset.displayColor) {
-                          <input
-                            class="colorPickerSelection"
-                            (colorPickerChange)="adjustFileLayerColor($event, dataset)"
-                            [colorPicker]="dataset.displayColor"
-                            [style.background]="dataset.displayColor"
-                            [cpPosition]="'bottom-left'"
-                          />
-                        }
-                      </div>
-                    }
-                    @if (dataset.isPOI) {
-                      <div>
-                        @if (!dataset.isGeocodedDataset) {
-                          <div style="text-align: center">
-                            <div
-                              ngbDropdown
-                              class="d-inline-block"
-                              #poiColorDropdown="ngbDropdown"
-                              container="body"
-                            >
-                              <button
-                                type="button"
-                                class="btn btn-outline-primary"
-                                [ngStyle]="{
-                                  background: translateColorName(dataset.poiMarkerColor),
-                                }"
-                                id="poiColorDropdown"
-                                ngbDropdownToggle
-                              >
-                                <i
-                                  class="fa-solid fa-thumbtack"
-                                  style="
-                                    margin-left: 3px;
-                                    margin-right: 3px;
-                                    margin-top: 2px;
-                                    font-size: 1.2em;
-                                    color: white;
-                                  "
-                                ></i>
-                                <span class="caret"></span>
-                              </button>
-                              <div ngbDropdownMenu aria-labelledby="poiColorDropdown">
-                                @for (markerColor of filteredPoiMarkerColors; track markerColor) {
-                                  <button
-                                    [ngStyle]="{ background: markerColor.colorValue }"
-                                    (click)="adjustFileLayerMarkerColor(dataset, markerColor)"
-                                  >
-                                    <i
-                                      class="fa-solid fa-thumbtack"
-                                      style="
-                                        margin-left: 3px;
-                                        margin-right: 3px;
-                                        margin-top: 2px;
-                                        font-size: 1.2em;
-                                        color: white;
-                                      "
-                                    ></i>
-                                  </button>
-                                }
-                              </div>
-                            </div>
-                          </div>
-                        }
-                        @if (dataset.isGeocodedDataset) {
-                          <div style="text-align: center">
-                            hohe Genauigkeit
-                            <div class="awesome-marker-legend awesome-marker-legend-icon-green">
-                              <span
-                                style="
-                                  margin-left: 3px;
-                                  margin-right: 3px;
-                                  margin-top: 2px;
-                                  font-size: 1.2em;
-                                "
-                                [ngStyle]="{ color: dataset.poiSymbolColor }"
-                                class="{{ dataset.poiSymbolBootstrap3Name | iconTranslate }}"
-                                aria-hidden="true"
-                              ></span>
-                            </div>
-                            <hr />
-                            Niedrige Genauigkeit
-                            <div
-                              class="awesome-marker-legend awesome-marker-legend-icon-{{
-                                dataset.poiMarkerColor
-                              }}"
-                            >
-                              <span
-                                style="
-                                  margin-left: 3px;
-                                  margin-right: 3px;
-                                  margin-top: 2px;
-                                  font-size: 1.2em;
-                                "
-                                [ngStyle]="{ color: dataset.poiSymbolColor }"
-                                class="{{ dataset.poiSymbolBootstrap3Name | iconTranslate }}"
-                                aria-hidden="true"
-                              ></span>
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    }
-                  </td>
-                </tr>
+          <div>
+            <label>Spaltenname Latitude</label><br />
+            <select
+              class="form-control"
+              required
+              [(ngModel)]="tmpKommonitorGeoresource_table.LAT_ATTRIBUTE"
+            >
+              @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
+                <option>{{ property }}</option>
               }
-            </tbody>
-          </table>
+            </select>
+          </div>
         </div>
-      </div>
-    }
-  </div>
+        <button type="button" class="btn btn-success" (click)="loadCSV_latLon()">
+          <i class="fa-solid fa-plus"></i>&nbsp;&nbsp;laden
+        </button>
+      }
+
+      @if (tableProcessType === 'address') {
+        <div class="margin-bottom v-align">
+          <div>
+            <label>Spaltenname Stadt</label><br />
+            <select
+              class="form-control"
+              required
+              [(ngModel)]="tmpKommonitorGeoresource_table.CITY_ATTRIBUTE"
+            >
+              @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
+                <option>{{ property }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label>Spaltenname Postleitzahl</label><br />
+            <select
+              class="form-control"
+              required
+              [(ngModel)]="tmpKommonitorGeoresource_table.POSTCODE_ATTRIBUTE"
+            >
+              @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
+                <option>{{ property }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label>Spaltenname Strasse</label><br />
+            <select
+              class="form-control"
+              required
+              [(ngModel)]="tmpKommonitorGeoresource_table.STREET_ATTRIBUTE"
+            >
+              @for (property of tmpKommonitorGeoresource_table.featureSchema; track property) {
+                <option>{{ property }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-success"
+          (click)="loadCSV_address_city_postcode_street()"
+          [disabled]="loadingData"
+        >
+          <i class="fa-solid fa-plus"></i>&nbsp;&nbsp;laden
+          @if (loadingData) {
+            <span class="fas fa-arrows-rotate icon-spin"></span>
+          }
+        </button>
+      }
+    </div>
+  }
+</expandable-box>
+
+<expandable-box [title]="'Geladene Layer'" [collapsed]="false" class="item-box">
+  @if (fileDatasets.length === 0) {
+    <p class="empty-hint">Noch keine Daten importiert.</p>
+  } @else {
+    <div class="layer-list-header">
+      <span>{{ fileDatasets.length }} Layer</span>
+      <button type="button" class="link-btn" (click)="removeAllDataLayers()">Alle entfernen</button>
+    </div>
+    <div ngbAccordion>
+      @for (dataset of fileDatasets; track dataset.datasetName) {
+        <div ngbAccordionItem [collapsed]="true" class="layer-item" #item="ngbAccordionItem">
+          <div class="header">
+            <h2 ngbAccordionHeader>
+              <button ngbAccordionButton class="header-toggle">
+                <app-layer-symbol [symbol]="getDatasetSymbol(dataset)" class="header-color-icon" />
+                <div class="title-wrapper">
+                  <div class="main" [innerHTML]="dataset.datasetName"></div>
+                  <div class="subtitle">
+                    {{ dataset.type }} &middot;
+                    {{ dataset.geoJSON?.features?.length ?? dataset.dataRows?.length ?? 0 }}
+                    Objekte
+                  </div>
+                </div>
+              </button>
+            </h2>
+            <button
+              type="button"
+              class="action-icon"
+              [class.disabled]="!dataset.isSelected"
+              [attr.aria-label]="'Auf Layer zoomen'"
+              title="Auf Layer zoomen"
+              (click)="zoomToFileLayer(dataset)"
+            >
+              <i class="fa-solid fa-magnifying-glass-location" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="action-icon"
+              [attr.aria-label]="'Ein-/Ausblenden'"
+              title="Ein-/Ausblenden"
+              (click)="toggleDataLayerVisibility(dataset)"
+            >
+              <i
+                class="fa-solid"
+                [class.fa-eye]="dataset.isSelected"
+                [class.fa-eye-slash]="!dataset.isSelected"
+                aria-hidden="true"
+              ></i>
+            </button>
+            <button
+              type="button"
+              class="action-icon"
+              [attr.aria-label]="item.collapsed ? 'Erweitern' : 'Einklappen'"
+              [attr.aria-expanded]="!item.collapsed"
+              (click)="item.toggle()"
+            >
+              <i
+                class="fa-solid"
+                [class.fa-plus]="item.collapsed"
+                [class.fa-minus]="!item.collapsed"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </div>
+          <div ngbAccordionCollapse>
+            <div ngbAccordionBody class="content">
+              <ng-template>
+                <div class="margin-bottom">
+                  <label for="layer-name-{{ dataset.datasetName }}">Layername</label><br />
+                  <input
+                    type="text"
+                    [value]="dataset.datasetName"
+                    id="layer-name-{{ dataset.datasetName }}"
+                    (keyup)="renameDataset(dataset, $any($event.target).value)"
+                  />
+                </div>
+                <div class="margin-bottom">
+                  <label>Farbe</label><br />
+                  <div class="color-swatches">
+                    @for (swatch of filteredPoiMarkerColors; track swatch.colorName) {
+                      <button
+                        type="button"
+                        class="color-swatch"
+                        [style.background-color]="swatch.colorValue"
+                        [class.selected]="
+                          dataset.isPOI
+                            ? dataset.poiMarkerColor === swatch.colorName
+                            : dataset.displayColor === swatch.colorValue
+                        "
+                        [title]="swatch.colorName"
+                        (click)="
+                          dataset.isPOI
+                            ? adjustFileLayerMarkerColor(dataset, swatch)
+                            : adjustFileLayerColor(swatch.colorValue, dataset)
+                        "
+                      ></button>
+                    }
+                  </div>
+                </div>
+                <div class="margin-bottom v-align">
+                  <div>
+                    <label>ID-Attribut</label><br />
+                    <select
+                      [(ngModel)]="dataset.ID_ATTRIBUTE"
+                      (change)="onIdAttributeChangedInTable(dataset)"
+                      class="form-control"
+                      required
+                    >
+                      @for (property of dataset.featureSchema; track property) {
+                        <option>{{ property }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label>NAME-Attribut</label><br />
+                    <select
+                      [(ngModel)]="dataset.NAME_ATTRIBUTE"
+                      (change)="onNameAttributeChangedInTable(dataset)"
+                      class="form-control"
+                      required
+                    >
+                      @for (property of dataset.featureSchema; track property) {
+                        <option>{{ property }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    title="Download als GeoJSON"
+                    (click)="downloadDataLayer(dataset)"
+                  >
+                    <i class="fa-solid fa-file-export"></i>
+                  </button>
+                  @if (dataset.isGeocodedDataset) {
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      title="Download nur der genau geokodierten Daten"
+                      (click)="downloadGeocodedDataRowsAsGeoJSON_highAccuracy(dataset)"
+                    >
+                      <i class="fa-solid fa-file-circle-check"></i>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    (click)="removeDataLayer(dataset)"
+                  >
+                    <i class="fa-solid fa-trash-can"></i>&nbsp;&nbsp;Entfernen
+                  </button>
+                </div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
 </expandable-box>
