@@ -397,6 +397,9 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
         // formerly unwired on the broadcast bus — file layers could never be removed
         this.fileLayerManager.removeFileLayer(command.dataset);
         break;
+      case 'zoomToFileLayer':
+        this.fileLayerManager.zoomToLayer(command.dataset);
+        break;
       // reachability scenario
       case 'replaceReachabilityScenario':
         this.reachabilityLayerManager.replaceScenario(command.reachabilityScenario);

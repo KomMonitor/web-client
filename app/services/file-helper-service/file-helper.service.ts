@@ -90,7 +90,7 @@ export class FileHelperService {
         customMarkerColor
       );
     } else {
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler in Dateiverarbeitung", "Dateiformat kann nicht verarbeitet werden");
+      this.setValue(FileUploadState.ERROR, ['Dateiformat kann nicht verarbeitet werden', file]);
     }
 
     return tmpKommonitorGeoresource;
@@ -281,7 +281,6 @@ export class FileHelperService {
       function (reason) {
         console.error('Error while parsing Shapefile');
         console.error(reason);
-        //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler in Dateiverarbeitung", reason);
       }
     );
   };
@@ -293,6 +292,10 @@ export class FileHelperService {
       const arrayBuffer = event.target.result;
 
       const geoJSON = await this.getGeoJSON_fromShape(arrayBuffer);
+      if (!geoJSON) {
+        this.setValue(FileUploadState.ERROR, ['Shapefile konnte nicht verarbeitet werden', file]);
+        return;
+      }
 
       const tmpKommonitorGeoresource = this.makeGeoresourceMetadata(
         file,

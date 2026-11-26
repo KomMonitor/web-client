@@ -83,6 +83,7 @@ export type MapCommand =
   | { type: 'addFileLayer'; dataset: any; opacity: number; owner?: MapLayerOwner }
   | { type: 'adjustFileLayerColor'; dataset: any }
   | { type: 'removeFileLayer'; dataset: any }
+  | { type: 'zoomToFileLayer'; dataset: any }
   // reachability scenario
   | { type: 'replaceReachabilityScenario'; reachabilityScenario: any }
   | { type: 'removeReachabilityScenario' }
@@ -417,6 +418,10 @@ export class MapService {
 
   adjustColorForFileLayer(dataset) {
     this.command({ type: 'adjustFileLayerColor', dataset });
+  }
+
+  zoomToFileLayer(dataset) {
+    this.command({ type: 'zoomToFileLayer', dataset });
   }
 
   // --- reachability scenario ---

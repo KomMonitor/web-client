@@ -13,6 +13,7 @@ import type {
   LayerId,
   LayerRegistration,
   LayerStatus,
+  LayerSymbol,
   LayerTreeNode,
   MapLayerBinding,
   MapLayerStatusSink,
@@ -243,6 +244,14 @@ export class MapLayerRegistry implements MapLayerStatusSink {
     if (this.slots.get(id)?.layer) {
       this.binding?.setOpacity(id, opacity);
     }
+  }
+
+  /**
+   * Changes an entry's panel symbol, e.g. when a source restyles its layer's
+   * color directly on the map instead of re-registering it.
+   */
+  setSymbol(id: LayerId, symbol: LayerSymbol): void {
+    this.patch(id, { symbol });
   }
 
   /** For the binding: tile loading and errors of a bound layer. Ignored for entries without one. */

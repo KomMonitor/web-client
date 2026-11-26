@@ -1,11 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import {
-  NgbDropdown,
-  NgbDropdownToggle,
-  NgbDropdownMenu,
-  NgbDropdownItem,
-} from '@ng-bootstrap/ng-bootstrap';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { ExpandableBoxComponent } from 'components/ngComponents/common/expandable-box/expandable-box.component';
 import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 import { GeoresourceMetadataStoreService } from 'services/georesource-metadata-store-service/georesource-metadata-store.service';
@@ -16,11 +10,21 @@ import {
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
 import { GeocoderHelperService } from 'services/geocoder-helper-service/geocoder-helper.service';
 import { MapService } from 'services/map-service/map.service';
-import { ColorPickerModule } from 'ngx-color-picker';
+import { NotificationService } from 'components/ngComponents/common/notification/notification.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { GeoresourcesDataset } from 'components/ngComponents/models/georesources.models';
-import { IconTranslate } from 'pipes/icon-translate.pipe';
+import { LayerSymbolComponent } from 'components/ngComponents/userInterface/mapLayers/layer-symbol.component';
+import type { LayerSymbol } from 'services/map-layer-registry-service/map-layer.model';
+import {
+  NgbAccordionButton,
+  NgbAccordionDirective,
+  NgbAccordionItem,
+  NgbAccordionHeader,
+  NgbAccordionToggle,
+  NgbAccordionBody,
+  NgbAccordionCollapse,
+} from '@ng-bootstrap/ng-bootstrap/accordion';
 
 export interface GeoresourcesImportDataset extends GeoresourcesDataset {
   ID_ATTRIBUTE: any;
@@ -47,12 +51,15 @@ export interface CSVImportType {
   imports: [
     CommonModule,
     ExpandableBoxComponent,
-    NgbDropdown,
-    NgbDropdownToggle,
-    NgbDropdownMenu,
-    ColorPickerModule,
+    LayerSymbolComponent,
     FormsModule,
-    IconTranslate,
+    NgbAccordionButton,
+    NgbAccordionDirective,
+    NgbAccordionItem,
+    NgbAccordionHeader,
+    NgbAccordionToggle,
+    NgbAccordionBody,
+    NgbAccordionCollapse,
   ],
 })
 export class KommonitorDataImportComponent implements OnInit {
@@ -62,33 +69,15 @@ export class KommonitorDataImportComponent implements OnInit {
   private kommonitorGeocoderHelperService = inject(GeocoderHelperService);
   private envConfigService = inject(EnvConfigService);
   private kommonitorFileHelperService = inject(FileHelperService);
+  private notificationService = inject(NotificationService);
 
-  @ViewChild('poiColorDropdown') poiColorDropdown!: NgbDropdown;
   private readonly destroyRef = inject(DestroyRef);
-
-  fileUploadStateOptions = FileUploadState;
 
   filteredPoiMarkerColors;
 
-  color = 'red';
-
   isDragging = false;
-  file: File | null = null;
 
   fileDatasets: GeoresourcesImportDataset[] = [];
-
-  fileNameFilter = '';
-
-  get filteredFileDatasets(): GeoresourcesImportDataset[] {
-    const filter = this.fileNameFilter?.trim().toLowerCase();
-    if (!filter) {
-      return this.fileDatasets;
-    }
-
-    return this.fileDatasets.filter((dataset) =>
-      dataset.datasetName?.toLowerCase().includes(filter)
-    );
-  }
 
   constructor() {
     this.filteredPoiMarkerColors = this.poiPresentationService.availablePoiMarkerColors.filter(
@@ -97,11 +86,8 @@ export class KommonitorDataImportComponent implements OnInit {
   }
 
   loadingData = false;
-  date;
 
   fileLayerError;
-
-  wmsNameFilter = undefined;
 
   customFileInputColor = `#00AABB`;
   customFileInputMarkerColor = this.poiPresentationService.availablePoiMarkerColors[0];
@@ -119,13 +105,6 @@ export class KommonitorDataImportComponent implements OnInit {
     },
   ];
 
-  // initialize any adminLTE box widgets
-  /* $('.box').boxWidget(); */
-
-  DATE_PREFIX = this.envConfigService.indicatorDatePrefix;
-
-  numberOfDecimals = this.envConfigService.numberOfDecimals;
-
   ngOnInit(): void {
     this.kommonitorFileHelperService.fileImport$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -140,13 +119,8 @@ export class KommonitorDataImportComponent implements OnInit {
       });
   }
 
-  onChangeCustomMarkerColor(markerColor) {
-    this.customFileInputMarkerColor = markerColor;
-
-    this.poiColorDropdown.close();
-  }
-
-  addUniqueFileToMap(dataset) {
+  /** Whether the dataset was actually added, so CSV loading can hide its settings on success only. */
+  addUniqueFileToMap(dataset): boolean {
     console.log('Toggle File Layer: ' + dataset.datasetName);
 
     const clone = JSON.parse(JSON.stringify(dataset));
@@ -155,18 +129,25 @@ export class KommonitorDataImportComponent implements OnInit {
     }
 
     if (this.fileWithSameNameAlreadyImported(clone)) {
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Datei mit gleichem Namen bereits vorhanden.", "Import der Datei abgebrochen.");
-      return;
+      this.notificationService.showError(
+        `Datei mit gleichem Namen bereits vorhanden. Import der Datei "${clone.datasetName}" abgebrochen.`
+      );
+      return false;
     }
 
     if (dataset.geoJSON.features.length == 0) {
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Datensatz kann nicht als Layer geladen werden.", "Keine Features im Datensatz.");
-      return;
+      this.notificationService.showError(
+        'Datensatz kann nicht als Layer geladen werden. Keine Features im Datensatz.'
+      );
+      return false;
     }
 
-    //kommonitorToastHelperService.displaySuccessToast_upperLeft("Datei erfolgreich importiert. Inhalt wird in Karte geladen", clone.title);
+    this.notificationService.showSuccess(
+      `Datei "${clone.datasetName}" erfolgreich importiert. Inhalt wird in Karte geladen.`
+    );
 
     this.toggleDataLayer(clone);
+    return true;
   }
 
   fileWithSameNameAlreadyImported(clone) {
@@ -185,6 +166,12 @@ export class KommonitorDataImportComponent implements OnInit {
     } else {
       this.kommonitorMapService.removeFileLayerFromMap(dataset);
     }
+  }
+
+  // the visibility button has no checkbox to flip `isSelected` for it, unlike toggleDataLayer's other callers
+  toggleDataLayerVisibility(dataset) {
+    dataset.isSelected = !dataset.isSelected;
+    this.toggleDataLayer(dataset);
   }
 
   // Adding it again replaces the layer under the same id and keeps its
@@ -223,7 +210,7 @@ export class KommonitorDataImportComponent implements OnInit {
     } catch (error) {
       console.error(error);
       this.loadingData = false;
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler beim Laden der CSV-Datei", error);
+      this.notificationService.showError(`Fehler beim Laden der Datei: ${error}`);
     }
   }
 
@@ -292,11 +279,11 @@ export class KommonitorDataImportComponent implements OnInit {
 
       this.tmpKommonitorGeoresource_table = tmpKommonitorGeoresource;
 
-      //kommonitorToastHelperService.displayInfoToast_upperLeft("CSV-Datei erkannt", "Weitere Konfiguration erforderlich");
+      this.notificationService.show('CSV-Datei erkannt. Weitere Konfiguration erforderlich.');
     } catch (error) {
       console.error(error);
       this.loadingData = false;
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler beim Laden der CSV-Datei", error);
+      this.notificationService.showError(`Fehler beim Laden der CSV-Datei: ${error}`);
     }
   }
 
@@ -309,11 +296,13 @@ export class KommonitorDataImportComponent implements OnInit {
       this.onChangeIdProperty(this.tmpKommonitorGeoresource_table);
       this.onChangeNameProperty(this.tmpKommonitorGeoresource_table);
 
-      this.addUniqueFileToMap(this.tmpKommonitorGeoresource_table);
+      if (this.addUniqueFileToMap(this.tmpKommonitorGeoresource_table)) {
+        this.tmpKommonitorGeoresource_table = undefined;
+      }
     } catch (error) {
       console.error(error);
       this.loadingData = false;
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler beim Laden der CSV-Datei", error);
+      this.notificationService.showError(`Fehler beim Laden der CSV-Datei: ${error}`);
     }
   }
 
@@ -345,11 +334,16 @@ export class KommonitorDataImportComponent implements OnInit {
       // green = high accuracy; orange = medium accuracy
       this.tmpKommonitorGeoresource_table.poiMarkerColor = 'orange';
 
-      //kommonitorToastHelperService.displaySuccessToast_upperLeft(this.tmpKommonitorGeoresource_table.geoJSON.features.length + " von " + this.tmpKommonitorGeoresource_table.dataRows.length + " Adressen geokodiert",
-      //  "Objekteigenschaften 'geocoderank' und 'geocodedesc' bewerten Genauigkeit");
+      this.notificationService.showSuccess(
+        `${this.tmpKommonitorGeoresource_table.geoJSON.features.length} von ${this.tmpKommonitorGeoresource_table.dataRows.length} Adressen geokodiert. ` +
+          `Objekteigenschaften 'geocoderank' und 'geocodedesc' bewerten Genauigkeit.`
+      );
 
       if (this.tmpKommonitorGeoresource_table.dataRows_notGeocoded.length > 0) {
-        //kommonitorToastHelperService.displayWarningToast_upperLeft(this.tmpKommonitorGeoresource_table.dataRows_notGeocoded.length + " von " + this.tmpKommonitorGeoresource_table.dataRows.length + " Adressen nicht geokodiert");
+        this.notificationService.show(
+          `${this.tmpKommonitorGeoresource_table.dataRows_notGeocoded.length} von ${this.tmpKommonitorGeoresource_table.dataRows.length} Adressen nicht geokodiert.`,
+          { classname: 'bg-warning text-dark' }
+        );
       }
 
       this.loadingData = false;
@@ -357,11 +351,13 @@ export class KommonitorDataImportComponent implements OnInit {
       this.onChangeIdProperty(this.tmpKommonitorGeoresource_table);
       this.onChangeNameProperty(this.tmpKommonitorGeoresource_table);
 
-      this.addUniqueFileToMap(this.tmpKommonitorGeoresource_table);
+      if (this.addUniqueFileToMap(this.tmpKommonitorGeoresource_table)) {
+        this.tmpKommonitorGeoresource_table = undefined;
+      }
     } catch (error) {
       console.error(error);
       this.loadingData = false;
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler beim Laden der CSV-Datei", error);
+      this.notificationService.showError(`Fehler beim Laden der CSV-Datei: ${error}`);
     }
   }
 
@@ -513,9 +509,6 @@ export class KommonitorDataImportComponent implements OnInit {
       this.fileLayerError = e;
       this.loadingData = false;
       console.error(e);
-      //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler in Dateiverarbeitung", this.fileLayerError);
-    } finally {
-      // no-op
     }
   }
 
@@ -541,7 +534,6 @@ export class KommonitorDataImportComponent implements OnInit {
   FileLayerError([errorMsg, dataset]) {
     this.fileLayerError = errorMsg;
     this.loadingData = false;
-    //kommonitorToastHelperService.displayErrorToast_upperLeft("Fehler in Dateiverarbeitung", this.fileLayerError);
 
     // remove element from fileDatasets
     for (let i = 0; i < this.fileDatasets.length; i++) {
@@ -657,33 +649,43 @@ export class KommonitorDataImportComponent implements OnInit {
     a.remove();
   };
 
-  downloadNonGeocodedDataRowsAsCSV(dataset) {
-    // let conf = {
-    // 	quotes: false, //or array of booleans
-    // 	quoteChar: '"',
-    // 	escapeChar: '"',
-    // 	delimiter: ";",
-    // 	header: true,
-    // 	newline: "\r\n",
-    // 	skipEmptyLines: true, //other option is 'greedy', meaning skip delimiters, quotes, and whitespace.
-    // 	columns: null //or array of strings
-    // };
-    /* var csv = Papa.unparse(dataset.dataRows_notGeocoded, {delimiter: ";", skipEmptyLines: true});
+  zoomToFileLayer(dataset) {
+    this.kommonitorMapService.zoomToFileLayer(dataset);
+  }
 
-    var fileName = dataset.datasetName + '_nicht_geokodiert.csv';
+  // the map layer is registered under the old datasetName, so it has to be re-added under the new one
+  renameDataset(dataset: GeoresourcesImportDataset, newName: string) {
+    const trimmed = newName?.trim();
+    if (
+      !trimmed ||
+      trimmed === dataset.datasetName ||
+      this.fileDatasets.some((file) => file !== dataset && file.datasetName === trimmed)
+    ) {
+      return;
+    }
 
-    var blob = new Blob([csv], {
-      type: 'text/csv'
-    });
-    var data = URL.createObjectURL(blob);
+    const wasSelected = dataset.isSelected;
+    if (wasSelected) {
+      this.kommonitorMapService.removeFileLayerFromMap(dataset);
+    }
 
-    var a = document.createElement('a');
-    a.download = fileName;
-    a.href = data;
-    a.textContent = "CSV";
-    a.target = "_self";
-    a.rel = "noopener noreferrer";
-    a.click()
-    a.remove(); */
+    dataset.datasetName = trimmed;
+
+    if (wasSelected) {
+      this.addDataLayer(dataset);
+    }
+  }
+
+  removeAllDataLayers() {
+    for (const dataset of [...this.fileDatasets]) {
+      this.removeDataLayer(dataset);
+    }
+  }
+
+  getDatasetSymbol(dataset: GeoresourcesImportDataset): LayerSymbol {
+    if (dataset.isPOI) {
+      return { kind: 'point', color: this.translateColorName(dataset.poiMarkerColor) ?? '' };
+    }
+    return { kind: dataset.isLOI ? 'line' : 'fill', color: dataset.displayColor ?? '' };
   }
 }

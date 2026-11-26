@@ -1,38 +1,205 @@
 :host {
-  font-size: 12px;
+  input,
+  select {
+    width: 100%;
+  }
 
-  .import-wrapper {
+  .drop-box {
+    background-color: var(--kommonitor-hierarchy-level-3);
+    border: 2px dashed var(--kommonitor-primary);
+    border-radius: 0.5em;
+    padding: 1.5em;
+    gap: 1.5em;
+    cursor: pointer;
+
     display: grid;
-    grid-template-columns: 4fr 1fr 1fr;
-    gap: 1em;
+    grid-template-columns: min-content auto;
 
-    .btn {
-      color: #fff !important;
-      border: none !important;
+    &.dragover {
+      background-color: var(--kommonitor-hierarchy-level-1);
     }
 
-    .btn::after {
-      color: #fff !important;
+    i {
+      background: var(--kommonitor-hierarchy-level-1);
+      border-radius: 50%;
+      aspect-ratio: 1/1;
+      font-size: 22px;
+      height: 50px;
+      color: var(--kommonitor-primary);
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    div {
+      display: inline-flex;
+      justify-content: center;
+      flex-direction: column;
     }
   }
 
-  .csv-import-wrapper {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr;
-    gap: 1em;
+  .import-error {
+    margin-top: 1em;
+    color: var(--bs-danger, #c0392b);
+    font-size: 12px;
+  }
 
-    div {
-      label {
-        height: 3.5em;
+  .csv-config {
+    margin-top: 1em;
+
+    .margin-bottom {
+      margin-bottom: 1em;
+    }
+
+    .v-align {
+      display: flex;
+      flex-direction: column;
+      gap: 1em;
+    }
+  }
+
+  ::ng-deep .item-box {
+    .box-body {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+  }
+
+  .accordion .accordion-item {
+    border-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .layer-item {
+    background: var(--kommonitor-hierarchy-level-3);
+
+    label {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .header {
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      padding-right: 0.75em;
+
+      h2 {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+      }
+
+      .header-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 1em;
+        text-align: left;
+
+        // Bootstrap's own expand/collapse glyph is always the last thing in
+        // this button, i.e. before the action icons that sit outside it;
+        // there's no way to push it past them in flow, so it's hidden here
+        // and a real +/- button after the action icons replaces it instead.
+        &::after {
+          display: none !important;
+        }
+      }
+
+      .title-wrapper {
+        font-size: 16px;
+        flex: 1;
+        min-width: 0;
+
+        .main {
+          font-weight: 800;
+        }
+
+        .subtitle {
+          font-weight: 400;
+        }
+      }
+
+      .action-icon {
+        flex: none;
+        border: none;
+        background: transparent;
+        color: var(--kommonitor-primary);
+        padding: 0.3em;
+        cursor: pointer;
+
+        &.disabled {
+          opacity: 0.4;
+          pointer-events: none;
+        }
+
+        &:hover {
+          opacity: 0.7;
+        }
+      }
+    }
+
+    .content {
+      padding-left: 2.5em;
+      padding-top: 0;
+
+      .margin-bottom {
+        margin-bottom: 1em;
+      }
+
+      .v-align {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1em;
+      }
+
+      .color-swatches {
+        display: flex;
+        gap: 0.5em;
+
+        .color-swatch {
+          width: 25px;
+          aspect-ratio: 1/1;
+          border-radius: 0.2em;
+          border: 2px solid #fff;
+          box-shadow: 0 0 0 1px #ccc;
+          padding: 0;
+          cursor: pointer;
+
+          &.selected {
+            box-shadow: 0 0 0 2px var(--kommonitor-primary);
+          }
+        }
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
       }
     }
   }
 
-  // Color-swatch buttons inside the marker-color dropdowns. These were
-  // previously styled by a global `.dropdown-menu button` rule in app.scss;
-  // that rule was removed, so the styling now lives here, scoped.
-  .dropdown-menu button {
-    border: none;
-    margin: 0.2em;
+  .layer-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5em 1em;
+    font-size: 13px;
+
+    .link-btn {
+      border: none;
+      background: none;
+      color: #b3261e;
+      cursor: pointer;
+      padding: 0;
+    }
+  }
+
+  .empty-hint {
+    padding: 0.5em 1em;
+    font-size: 13px;
+    color: var(--kommonitor-text-secondary, #4a5562);
   }
 }
