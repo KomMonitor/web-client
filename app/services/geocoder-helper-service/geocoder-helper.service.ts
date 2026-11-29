@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
 
 @Injectable({
@@ -83,14 +84,14 @@ export class GeocoderHelperService {
 
     const url = this.targetUrlToGeocoderInstance + 'geocoder/geocode/query-string/batch';
 
-    this.http.post(url, queryStrings, { headers: headers }).subscribe({
-      next: (response) => {
-        const featuresArray_filtered = this.filterGeocoderBatchResult(response);
-        return featuresArray_filtered;
-      },
-      error: (_error) => {
-        console.error('Error while posting geocoding batch request');
-      },
-    });
+    try {
+      const response = await firstValueFrom(
+        this.http.post<any[]>(url, queryStrings, { headers: headers })
+      );
+      return this.filterGeocoderBatchResult(response);
+    } catch (error) {
+      console.error('Error while posting geocoding batch request');
+      throw error;
+    }
   }
 }
