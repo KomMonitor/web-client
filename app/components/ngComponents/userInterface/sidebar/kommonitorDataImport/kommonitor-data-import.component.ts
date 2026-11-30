@@ -273,9 +273,26 @@ export class KommonitorDataImportComponent implements OnInit {
     return tmpKommonitorGeoresource;
   }
 
+  // simple heuristic: a recognizable longitude AND latitude column means coordinate import,
+  // otherwise assume it's address data to geocode. User can still change it in the dropdown.
+  guessImportType(featureSchema: string[]): string {
+    const hasLon = featureSchema.some(
+      (property) =>
+        property.toLowerCase().includes('lon') || property.toLowerCase().includes('rechts')
+    );
+    const hasLat = featureSchema.some(
+      (property) =>
+        property.toLowerCase().includes('lat') || property.toLowerCase().includes('hoch')
+    );
+
+    return hasLon && hasLat ? 'latLon' : 'address';
+  }
+
   CSVFromFileFinished(tmpKommonitorGeoresource) {
     try {
       tmpKommonitorGeoresource = this.initSpecialFields(tmpKommonitorGeoresource);
+
+      this.tableProcessType = this.guessImportType(tmpKommonitorGeoresource.featureSchema);
 
       this.tmpKommonitorGeoresource_table = tmpKommonitorGeoresource;
 
