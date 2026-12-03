@@ -16,6 +16,13 @@ angular
 							{ value: __env.FEATURE_ID_PROPERTY_NAME, label: "ID" }
 						];
 
+						// options for the "Ausrichtung" select, shown only while text wrapping is enabled
+						// (single-line labels have no visible alignment to choose from)
+						$scope.indicatorLabelTextAlignOptions = [
+							{ value: "center", label: "Zentriert" },
+							{ value: "left", label: "Linksbündig" }
+						];
+
 						// curated selection of web-safe font families offered for the indicator layer's labels
 						$scope.indicatorLabelFontFamilyOptions = [
 							{ value: "sans-serif", label: "Serifenlos (Standard)" },
