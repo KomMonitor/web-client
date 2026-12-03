@@ -45,6 +45,10 @@ module.exports = {
             { from: './customizedExternalLibs/shpwrite.js', to: 'shp-write' },
             { from: nodeModulePathConstant + 'jstat/dist/jstat.min.js', to: 'jstat' },
             { from: nodeModulePathConstant + 'leaflet.pattern/dist/leaflet.pattern.js', to: 'leaflet-pattern' },
+            // leaflet-mapwithlabels is not published on npm (no package.json/registry entry upstream),
+            // so - like other customized/unpublished Leaflet plugins above - it is vendored under customizedExternalLibs
+            { from: './customizedExternalLibs/leaflet-mapwithlabels/leaflet-mapwithlabels.js', to: 'leaflet-mapwithlabels/' },
+            { from: './customizedExternalLibs/leaflet-mapwithlabels/leaflet-mapwithlabels.css', to: 'leaflet-mapwithlabels/' },
             { from: nodeModulePathConstant + 'admin-lte/dist/js/adminlte.min.js', to: 'admin-lte/js/adminlte.min.js' },
             { from: nodeModulePathConstant + 'admin-lte/dist/css', to: 'admin-lte/css' },
             { from: nodeModulePathConstant + 'fastclick/lib/fastclick.js', to: 'fastclick' },

@@ -52,6 +52,17 @@ angular
 							$rootScope.$broadcast("changeIndicatorDate");
 						};
 
+						// options for the "Raumeinheiten beschriften" property select: user may choose to label
+						// each spatial unit feature of the indicator layer by its NAME or its ID property
+						$scope.indicatorLabelPropertyOptions = [
+							{ value: __env.FEATURE_NAME_PROPERTY_NAME, label: "Name" },
+							{ value: __env.FEATURE_ID_PROPERTY_NAME, label: "ID" }
+						];
+
+						$scope.onChangeIndicatorLabelSettings = function(){
+							kommonitorMapService.updateIndicatorLabeling();
+						};
+
 						$scope.hasActiveWMSLayers = function(){
 							return kommonitorDataExchangeService.wmsDatasets.filter(item => item.isSelected).length > 0;
 						}

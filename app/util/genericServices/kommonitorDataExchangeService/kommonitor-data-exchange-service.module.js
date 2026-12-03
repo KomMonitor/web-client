@@ -404,6 +404,11 @@ angular
           this.classifyUsingWholeTimeseries = __env.classifyUsingWholeTimeseries;
           this.useNoDataToggle = __env.useNoDataToggle;
 
+          // user-configurable labeling of the indicator layer's spatial unit features (see kommonitorLegend):
+          // whether labels are shown at all, and which feature property (NAME or ID) is used as label text
+          this.showIndicatorLabels = false;
+          this.indicatorLabelPropertyName = __env.FEATURE_NAME_PROPERTY_NAME;
+
           this.POISizes = [{
             id: 0,
             label: 'sehr klein',

@@ -33,6 +33,31 @@
 							</div>
 						</div><br>
 
+						<!-- Toggle zum Ein-/Ausblenden der Raumeinheiten-Beschriftung (Name/ID) des Indikatorenlayers,
+						     umgesetzt mittels des Leaflet-Plugins leaflet-mapwithlabels (siehe kommonitor-map.component.js) -->
+						<div class="row" style="margin-right: 0px;">
+							<div class="col-sm-12">
+								<label class="switch">
+									<input type="checkbox" id="indicatorLabelToggle"
+										ng-model="$ctrl.kommonitorDataExchangeServiceInstance.showIndicatorLabels"
+										ng-change="onChangeIndicatorLabelSettings()">
+									<span class="switchslider round"></span>
+								</label>
+								&nbsp;<label for="indicatorLabelToggle" title="Blendet die Namen bzw. IDs der Raumeinheiten des Indikatorenlayers auf der Karte ein oder aus">Raumeinheiten beschriften</label>
+							</div>
+						</div>
+						<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.showIndicatorLabels">
+							<div class="col-sm-7">
+								<div class="text-left"><label>Beschriftung</label></div>
+								<select id="indicatorLabelPropertySelect" style="font-size: 12px;" class="form-control"
+									ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelPropertyName"
+									ng-options="option.value as option.label for option in indicatorLabelPropertyOptions"
+									ng-change="onChangeIndicatorLabelSettings()">
+								</select>
+							</div>
+						</div>
+						<br>
+
 						<!-- <div class="row vertical-align" style="margin-right:0px;">
 							<div class="col-sm-3">
 								<div class="text-left"><label>Transparenz</label></div>
