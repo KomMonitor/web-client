@@ -9,18 +9,16 @@ angular
 
 						this.kommonitorDataExchangeServiceInstance = kommonitorDataExchangeService;
 
+						// the label configuration object itself is never reassigned after service construction
+						// (see kommonitor-data-exchange-service.module.js: angular.copy at startup), so holding
+						// this reference is safe and lets the toolbar's click handlers below mutate it directly
+						var labelConfig = kommonitorDataExchangeService.indicatorLabelConfiguration;
+
 						// options for the "Beschriftung" property select: user may choose to label each spatial
 						// unit feature of the indicator layer by its NAME or its ID property
 						$scope.indicatorLabelPropertyOptions = [
 							{ value: __env.FEATURE_NAME_PROPERTY_NAME, label: "Name" },
 							{ value: __env.FEATURE_ID_PROPERTY_NAME, label: "ID" }
-						];
-
-						// options for the "Ausrichtung" select, shown only while text wrapping is enabled
-						// (single-line labels have no visible alignment to choose from)
-						$scope.indicatorLabelTextAlignOptions = [
-							{ value: "center", label: "Zentriert" },
-							{ value: "left", label: "Linksbündig" }
 						];
 
 						// curated selection of web-safe font families offered for the indicator layer's labels
@@ -35,10 +33,46 @@ angular
 						];
 
 						// re-applies the label style to the already displayed indicator layer; bound via
-						// ng-change to every input in the template, mirroring onChangeIndicatorLabelSettings
-						// in kommonitor-legend.component.js (same updateIndicatorLabeling broadcast)
+						// ng-change/ng-click to every input/toolbar button in the template, mirroring
+						// onChangeIndicatorLabelSettings in kommonitor-legend.component.js (same
+						// updateIndicatorLabeling broadcast)
 						$scope.onChangeIndicatorLabelStyle = function () {
 							kommonitorMapService.updateIndicatorLabeling();
+						};
+
+						// toolbar toggle buttons (see kommonitor-indicator-label-style.css): these replace
+						// the previous switches/checkboxes, so clicks must mutate indicatorLabelConfiguration
+						// directly instead of relying on an input's ng-model two-way binding
+						$scope.toggleFontBold = function () {
+							labelConfig.fontBold = !labelConfig.fontBold;
+							$scope.onChangeIndicatorLabelStyle();
+						};
+
+						$scope.toggleBackground = function () {
+							labelConfig.showBackground = !labelConfig.showBackground;
+							$scope.onChangeIndicatorLabelBackgroundToggle();
+						};
+
+						// the "Ausrichtung/Umbruch" toolbar group combines the "wrapEnabled" and "textAlign"
+						// config fields into a single, mutually exclusive 3-button toggle (like Word's
+						// paragraph alignment buttons): single line, or wrapped+centered, or wrapped+left
+						$scope.labelWrapModes = [
+							{ value: "nowrap", icon: "fa-minus", label: "Einzeilig" },
+							{ value: "center", icon: "fa-align-center", label: "Zentriert umbrechen" },
+							{ value: "left", icon: "fa-align-left", label: "Linksbündig umbrechen" }
+						];
+						$scope.getLabelWrapMode = function () {
+							return labelConfig.wrapEnabled ? labelConfig.textAlign : "nowrap";
+						};
+						$scope.setLabelWrapMode = function (mode) {
+							if (mode === "nowrap") {
+								labelConfig.wrapEnabled = false;
+							}
+							else {
+								labelConfig.wrapEnabled = true;
+								labelConfig.textAlign = mode;
+							}
+							$scope.onChangeIndicatorLabelStyle();
 						};
 
 						// bootstrap-colorpicker (jQuery plugin, already a project dependency - see the WFS
