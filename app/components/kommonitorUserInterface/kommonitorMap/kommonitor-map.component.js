@@ -1352,6 +1352,9 @@ angular.module('kommonitorMap').component(
             if (labelConfiguration.enabled) {
               layer.options.label = layer.feature.properties[labelConfiguration.propertyName];
               layer.options.labelPos = 'cc'; // center the label within the spatial unit's polygon/cell
+              // "lang" on the label <span> itself (leaflet-mapwithlabels customization), independent
+              // of the surrounding document's own language, so hyphenation uses the right dictionary
+              layer.options.labelLang = labelConfiguration.language;
 
               // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
               // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded
@@ -1368,6 +1371,30 @@ angular.module('kommonitorMap').component(
                 labelStyle.padding = '1px 4px';
                 labelStyle.borderRadius = '3px';
                 labelStyle.textShadow = 'none';
+              }
+              // automatic line wrapping of long label texts: limited to a maximum width and number of
+              // lines (overflowing text is truncated with an ellipsis via the -webkit-line-clamp
+              // multi-line truncation technique, which all evergreen browsers support despite the
+              // vendor prefix), with optional syllable hyphenation at line breaks. Without wrapping,
+              // labels stay on a single line and grow as wide as their text requires (previous behavior).
+              if (labelConfiguration.wrapEnabled) {
+                labelStyle.whiteSpace = 'normal';
+                labelStyle.maxWidth = labelConfiguration.maxWidth + 'px';
+                labelStyle.textAlign = labelConfiguration.textAlign;
+                labelStyle.lineHeight = labelConfiguration.lineHeight;
+                labelStyle.display = '-webkit-box';
+                labelStyle.WebkitBoxOrient = 'vertical';
+                labelStyle.WebkitLineClamp = String(labelConfiguration.maxLines);
+                labelStyle.overflow = 'hidden';
+                labelStyle.textOverflow = 'ellipsis';
+                // safety net for single long "words" without a hyphenation point (e.g. compound
+                // names without a dash), in addition to (rather than instead of) hyphenation
+                labelStyle.overflowWrap = 'break-word';
+                if (labelConfiguration.hyphenationEnabled) {
+                  labelStyle.hyphens = 'auto';
+                  labelStyle.WebkitHyphens = 'auto';
+                  labelStyle.msHyphens = 'auto';
+                }
               }
               layer.options.labelStyle = labelStyle;
             }

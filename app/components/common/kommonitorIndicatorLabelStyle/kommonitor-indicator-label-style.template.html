@@ -13,6 +13,29 @@
 </div>
 <br>
 <div class="row" style="margin-right: 0px;">
+	<div class="col-sm-12">
+		<label class="switch">
+			<input type="checkbox" id="indicatorLabelWrapToggle"
+				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.wrapEnabled"
+				ng-change="onChangeIndicatorLabelStyle()">
+			<span class="switchslider round"></span>
+		</label>
+		&nbsp;<label for="indicatorLabelWrapToggle" title="Bricht lange Beschriftungstexte automatisch um, statt sie einzeilig darzustellen">Textumbruch aktivieren</label>
+	</div>
+</div>
+<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.wrapEnabled">
+	<br>
+	<div class="col-sm-7">
+		<div class="text-left"><label>Ausrichtung</label></div>
+		<select id="indicatorLabelTextAlignSelect" style="font-size: 12px;" class="form-control"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.textAlign"
+			ng-options="option.value as option.label for option in indicatorLabelTextAlignOptions"
+			ng-change="onChangeIndicatorLabelStyle()">
+		</select>
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
 	<div class="col-sm-7">
 		<div class="text-left"><label>Schriftart</label></div>
 		<select id="indicatorLabelFontFamilySelect" style="font-size: 12px;" class="form-control"

@@ -141,7 +141,18 @@ try {
     fontBold: false,
     fontColor: "#000000",
     showBackground: false,
-    backgroundColor: "#ffffff"
+    backgroundColor: "#ffffff",
+
+    // automatic line wrapping of long label texts; "wrapEnabled" and "textAlign" are also
+    // user-configurable via the UI (kommonitorIndicatorLabelStyle), the remaining options below
+    // are deliberately only configurable here, to keep that UI from getting overloaded
+    wrapEnabled: true, // whether long label texts are wrapped onto multiple lines at all
+    textAlign: "center", // "center" or "left" - only relevant while wrapEnabled is true
+    maxWidth: 90, // in px; keep in sync with the apparent on-screen size of your spatial units
+    maxLines: 2, // label texts exceeding this many lines are truncated with an ellipsis ("...")
+    hyphenationEnabled: false, // automatic syllable hyphenation (CSS "hyphens") at line breaks
+    language: "de", // BCP 47 language tag used for hyphenation dictionary selection (see "lang" HTML attribute); independent of the UI's own language
+    lineHeight: 1.15 // relative line height for wrapped, multi-line label texts
   };
 
   // Data Management API URL

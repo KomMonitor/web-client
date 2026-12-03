@@ -191,6 +191,10 @@ L.MapWithLabels = L.Map.extend({
                 let st = (typeof lab.layer.options.labelStyle == 'function') ? lab.layer.options.labelStyle(lab.layer) : lab.layer.options.labelStyle;
                 for (let r in st)
                     ls.style[r] = st[r];
+                // KomMonitor customization: optional per-layer "lang" attribute (e.g. for correct CSS
+                // hyphenation dictionaries), independent of the surrounding document's own language
+                if (lab.layer.options.labelLang)
+                    ls.lang = lab.layer.options.labelLang;
                 lab.span = ls;
                 // set label text
                 ls.innerHTML = lt;
