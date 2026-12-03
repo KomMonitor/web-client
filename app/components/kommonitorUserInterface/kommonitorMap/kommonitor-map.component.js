@@ -1360,6 +1360,7 @@ angular.module('kommonitorMap').component(
               var labelStyle = {
                 fontFamily: labelConfiguration.fontFamily,
                 fontSize: labelConfiguration.fontSize + 'px',
+                fontWeight: labelConfiguration.fontBold ? 'bold' : 'normal',
                 color: labelConfiguration.fontColor
               };
               if (labelConfiguration.showBackground) {

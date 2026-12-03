@@ -138,6 +138,7 @@ try {
     propertyName: window.__env.FEATURE_NAME_PROPERTY_NAME, // which feature property to label with; FEATURE_NAME_PROPERTY_NAME or FEATURE_ID_PROPERTY_NAME
     fontFamily: "sans-serif",
     fontSize: 12,
+    fontBold: false,
     fontColor: "#000000",
     showBackground: false,
     backgroundColor: "#ffffff"
