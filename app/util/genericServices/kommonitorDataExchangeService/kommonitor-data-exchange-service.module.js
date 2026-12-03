@@ -404,10 +404,13 @@ angular
           this.classifyUsingWholeTimeseries = __env.classifyUsingWholeTimeseries;
           this.useNoDataToggle = __env.useNoDataToggle;
 
-          // user-configurable labeling of the indicator layer's spatial unit features (see kommonitorLegend):
-          // whether labels are shown at all, and which feature property (NAME or ID) is used as label text
-          this.showIndicatorLabels = false;
-          this.indicatorLabelPropertyName = __env.FEATURE_NAME_PROPERTY_NAME;
+          // user-configurable labeling of the indicator layer's spatial unit features: whether labels are
+          // shown at all and which feature property (NAME or ID) is used as label text (see kommonitorLegend),
+          // as well as the labels' appearance (see kommonitorIndicatorLabelStyle), applied as the
+          // leaflet-mapwithlabels "labelStyle" layer option (kommonitor-map.component.js: refreshIndicatorLabels).
+          // Seeded from __env.defaultIndicatorLabelConfiguration so the per-instance defaults can be adjusted
+          // in env_backup.js; angular.copy so runtime edits never mutate that shared default object.
+          this.indicatorLabelConfiguration = angular.copy(__env.defaultIndicatorLabelConfiguration);
 
           this.POISizes = [{
             id: 0,

@@ -1,4 +1,4 @@
-angular.module('kommonitorLegend', ['kommonitorClassification', 'kommonitorDataExchange', 'kommonitorDiagramHelper', 'kommonitorVisualStyleHelper',
+angular.module('kommonitorLegend', ['kommonitorClassification', 'kommonitorIndicatorLabelStyle', 'kommonitorDataExchange', 'kommonitorDiagramHelper', 'kommonitorVisualStyleHelper',
 'kommonitorMap', 'kommonitorElementVisibilityHelper', 'kommonitorFilterHelper', 'kommonitorShareHelper'])
 
 .directive('stringToNumber', function() {

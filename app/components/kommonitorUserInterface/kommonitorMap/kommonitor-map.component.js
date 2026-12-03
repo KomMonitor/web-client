@@ -1329,8 +1329,8 @@ angular.module('kommonitorMap').component(
 
         /*
          * (De-)registers the per-feature "label" option of the currently displayed indicator layer with the
-         * map's leaflet-mapwithlabels plugin, reflecting kommonitorDataExchangeService.showIndicatorLabels and
-         * .indicatorLabelPropertyName (toggled/selected via kommonitorLegend).
+         * map's leaflet-mapwithlabels plugin, reflecting kommonitorDataExchangeService.indicatorLabelConfiguration's
+         * .enabled and .propertyName (toggled/selected via kommonitorLegend).
          *
          * Every sublayer is first removed and (if labeling is enabled) re-added via map.addLayer/removeLayer
          * with updateLabels=false, since that is how leaflet-mapwithlabels (re-)registers/clears a layer's label;
@@ -1348,9 +1348,27 @@ angular.module('kommonitorMap').component(
           $scope.currentIndicatorLayer.eachLayer(function (layer) {
             $scope.map.removeLayer(layer, false);
 
-            if (kommonitorDataExchangeService.showIndicatorLabels) {
-              layer.options.label = layer.feature.properties[kommonitorDataExchangeService.indicatorLabelPropertyName];
+            var labelConfiguration = kommonitorDataExchangeService.indicatorLabelConfiguration;
+            if (labelConfiguration.enabled) {
+              layer.options.label = layer.feature.properties[labelConfiguration.propertyName];
               layer.options.labelPos = 'cc'; // center the label within the spatial unit's polygon/cell
+
+              // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
+              // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded
+              // corners and has the default text-shadow halo turned off, since the halo is redundant (and
+              // looks wrong) once there is a solid background behind the text.
+              var labelStyle = {
+                fontFamily: labelConfiguration.fontFamily,
+                fontSize: labelConfiguration.fontSize + 'px',
+                color: labelConfiguration.fontColor
+              };
+              if (labelConfiguration.showBackground) {
+                labelStyle.backgroundColor = labelConfiguration.backgroundColor;
+                labelStyle.padding = '1px 4px';
+                labelStyle.borderRadius = '3px';
+                labelStyle.textShadow = 'none';
+              }
+              layer.options.labelStyle = labelStyle;
             }
             else {
               layer.options.label = undefined;
