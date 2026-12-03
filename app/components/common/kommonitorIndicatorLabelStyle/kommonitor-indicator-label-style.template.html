@@ -1,35 +1,18 @@
 <!-- Styling-Optionen fuer die Raumeinheiten-Beschriftung des Indikatorenlayers (siehe kommonitor-legend,
      "Beschriftung anpassen"). Jede Aenderung wird sofort live auf der Karte angewendet
-     (kommonitor-map.component.js: refreshIndicatorLabels). -->
+     (kommonitor-map.component.js: refreshIndicatorLabels).
+
+     Feldname/Schriftart/-groesse bleiben oben als Dropdowns/Input erhalten. Die uebrigen, eher
+     binaer/kurz zu waehlenden Optionen (Fett, Schriftfarbe, Hintergrund, Ausrichtung/Umbruch) sind
+     darunter als kompakte, an Word angelehnte Icon-Symbolleiste umgesetzt (siehe
+     kommonitor-indicator-label-style.css) statt als Switches/Checkboxen/Dropdowns, um vertikalen
+     Platz zu sparen und zusammengehoerige Optionen klar zu gruppieren/abzugrenzen. -->
 <div class="row" style="margin-right: 0px;">
 	<div class="col-sm-7">
 		<div class="text-left"><label>Beschriftung</label></div>
 		<select id="indicatorLabelPropertySelect" style="font-size: 12px;" class="form-control"
 			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.propertyName"
 			ng-options="option.value as option.label for option in indicatorLabelPropertyOptions"
-			ng-change="onChangeIndicatorLabelStyle()">
-		</select>
-	</div>
-</div>
-<br>
-<div class="row" style="margin-right: 0px;">
-	<div class="col-sm-12">
-		<label class="switch">
-			<input type="checkbox" id="indicatorLabelWrapToggle"
-				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.wrapEnabled"
-				ng-change="onChangeIndicatorLabelStyle()">
-			<span class="switchslider round"></span>
-		</label>
-		&nbsp;<label for="indicatorLabelWrapToggle" title="Bricht lange Beschriftungstexte automatisch um, statt sie einzeilig darzustellen">Textumbruch aktivieren</label>
-	</div>
-</div>
-<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.wrapEnabled">
-	<br>
-	<div class="col-sm-7">
-		<div class="text-left"><label>Ausrichtung</label></div>
-		<select id="indicatorLabelTextAlignSelect" style="font-size: 12px;" class="form-control"
-			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.textAlign"
-			ng-options="option.value as option.label for option in indicatorLabelTextAlignOptions"
 			ng-change="onChangeIndicatorLabelStyle()">
 		</select>
 	</div>
@@ -54,50 +37,59 @@
 <br>
 <div class="row" style="margin-right: 0px;">
 	<div class="col-sm-12">
-		<label class="switch">
-			<input type="checkbox" id="indicatorLabelFontBoldToggle"
-				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontBold"
-				ng-change="onChangeIndicatorLabelStyle()">
-			<span class="switchslider round"></span>
-		</label>
-		&nbsp;<label for="indicatorLabelFontBoldToggle" title="Stellt die Beschriftung der Raumeinheiten fett dar">Fett darstellen</label>
-	</div>
-</div>
-<br>
-<div class="row" style="margin-right: 0px;">
-	<div class="col-sm-7">
-		<div class="text-left"><label>Schriftfarbe</label></div>
-		<div id="indicatorLabelFontColorPicker" class="input-group indicatorLabelColorpicker">
-			<input type="text" class="form-control input-sm"
-				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontColor"
-				ng-change="onChangeIndicatorLabelStyle()" placeholder="Schriftfarbe" required />
-			<span title="Klicken, um die Farbe anzupassen" style="border: 1px solid #ccc;"
-				class="input-group-addon"><i></i></span>
-		</div>
-	</div>
-</div>
-<br>
-<div class="row" style="margin-right: 0px;">
-	<div class="col-sm-12">
-		<label class="switch">
-			<input type="checkbox" id="indicatorLabelBackgroundToggle"
-				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground"
-				ng-change="onChangeIndicatorLabelBackgroundToggle()">
-			<span class="switchslider round"></span>
-		</label>
-		&nbsp;<label for="indicatorLabelBackgroundToggle" title="Blendet einen farbigen Hintergrund hinter der Beschriftung ein oder aus">Hintergrund anzeigen</label>
-	</div>
-</div>
-<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground">
-	<br>
-	<div class="col-sm-7">
-		<div class="text-left"><label>Hintergrundfarbe</label></div>
-		<div id="indicatorLabelBackgroundColorPicker" class="input-group indicatorLabelColorpicker">
-			<input type="text" class="form-control input-sm"
-				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.backgroundColor"
-				ng-change="onChangeIndicatorLabelStyle()" placeholder="Hintergrundfarbe" required />
-			<span title="Klicken, um die Farbe anzupassen" style="border: 1px solid #ccc;"
-				class="input-group-addon"><i></i></span>
+		<div class="indicatorLabelToolbar">
+
+			<!-- Fett -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontBold}"
+				ng-click="toggleFontBold()" title="Fett darstellen">
+				<i class="fas fa-bold"></i>
+			</span>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Schriftfarbe: Icon + Farb-Swatch in einem Button (bootstrap-colorpicker faerbt das
+			     einzelne <i> innerhalb des Addons automatisch mit der aktuell gewaehlten Farbe) -->
+			<div id="indicatorLabelFontColorPicker" class="indicatorLabelColorpicker indicatorLabelToolbarColorGroup">
+				<input type="text" class="indicatorLabelToolbarHiddenInput"
+					ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontColor"
+					ng-change="onChangeIndicatorLabelStyle()" required />
+				<span class="input-group-addon indicatorLabelToolbarBtn" title="Schriftfarbe anpassen">
+					<i class="fas fa-font"></i>
+				</span>
+			</div>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Hintergrund: eigener An/Aus-Button (links), daneben - nur wenn aktiv - der
+			     Farb-Swatch-Button zur Auswahl der Hintergrundfarbe -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground}"
+				ng-click="toggleBackground()" title="Hintergrund ein-/ausblenden">
+				<i class="fas fa-fill-drip"></i>
+			</span>
+			<div id="indicatorLabelBackgroundColorPicker" class="indicatorLabelColorpicker indicatorLabelToolbarColorGroup"
+				ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground">
+				<input type="text" class="indicatorLabelToolbarHiddenInput"
+					ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.backgroundColor"
+					ng-change="onChangeIndicatorLabelStyle()" required />
+				<span class="input-group-addon indicatorLabelToolbarBtn" title="Hintergrundfarbe anpassen">
+					<i></i>
+				</span>
+			</div>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Ausrichtung/Textumbruch: fasst "wrapEnabled" und "textAlign" in einer einzigen,
+			     sich gegenseitig ausschliessenden 3-Button-Gruppe zusammen (einzeilig | zentriert
+			     umbrechen | linksbuendig umbrechen) - analog zur Absatz-Ausrichtung in Word, statt
+			     eines separaten Schalters plus Dropdown. -->
+			<span class="indicatorLabelToolbarBtn" ng-repeat="mode in labelWrapModes"
+				ng-class="{active: getLabelWrapMode() === mode.value}"
+				ng-click="setLabelWrapMode(mode.value)" title="{{mode.label}}">
+				<i class="fas" ng-class="mode.icon"></i>
+			</span>
+
 		</div>
 	</div>
 </div>

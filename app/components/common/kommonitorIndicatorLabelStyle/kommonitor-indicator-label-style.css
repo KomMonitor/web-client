@@ -1,0 +1,109 @@
+/* Kompakte, an Word/Office angelehnte Icon-Symbolleiste fuer die kurz/binaer zu waehlenden
+   Beschriftungs-Optionen (Fett, Schriftfarbe, Hintergrund, Ausrichtung/Umbruch) der
+   kommonitorIndicatorLabelStyle-Komponente - siehe kommonitor-indicator-label-style.template.html.
+   Feldname/Schriftart/-groesse bleiben bewusst normale Dropdowns/Inputs darueber; die Toolbar
+   grenzt die uebrigen Optionen visuell ab und gruppiert zusammengehoerige Buttons. */
+
+.indicatorLabelToolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	row-gap: 4px;
+	padding: 6px 8px;
+	margin-top: 4px;
+	background-color: #f9f9f9;
+	border: 1px solid #e7e7e7;
+	border-radius: 4px;
+}
+
+.indicatorLabelToolbarDivider {
+	width: 1px;
+	align-self: stretch;
+	margin: 2px 8px;
+	background-color: #d2d6de;
+}
+
+.indicatorLabelToolbarBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	margin-right: 2px;
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background-color: transparent;
+	color: #555;
+	font-size: 13px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.indicatorLabelToolbarBtn:hover {
+	background-color: #eee;
+	border-color: #d2d6de;
+}
+
+.indicatorLabelToolbarBtn.active {
+	background-color: #d6e4f0;
+	border-color: #7aa7d1;
+	color: #1a4d7a;
+}
+
+/* Bootstrap's ".input-group-addon" (needed as a class so bootstrap-colorpicker recognizes this
+   button as its click-to-open "component", see below) brings its own padding/border/background,
+   which here would otherwise eat up almost all of the fixed 30x30 button box; reset it back to
+   a plain toolbar button */
+.indicatorLabelToolbarBtn.input-group-addon {
+	padding: 0;
+	border: 1px solid transparent;
+	background-color: transparent;
+}
+
+/* the surrounding ".boxedLegend" styling (app.css) gives every <i> a fixed width/height plus an
+   asymmetric margin-right (for icon-before-text labels elsewhere in the legend), which here only
+   pushes each toolbar icon off-center; reset it back to the icon's own natural size. Kept at
+   higher specificity than ".boxedLegend i" (two classes instead of one) so it always wins
+   regardless of stylesheet load order, and listed before the color-swatch icon rule below so
+   that rule's own fixed size still wins for the color buttons. */
+.indicatorLabelToolbar .indicatorLabelToolbarBtn i {
+	float: none;
+	margin: 0;
+	width: auto;
+	height: auto;
+	max-width: none;
+}
+
+/* bootstrap-colorpicker's "component" format paints the first <i> inside its addon element with
+   the currently chosen color (see its updateComponent()); styled here as a small rounded swatch
+   so the icon glyph for the font-color button stays legible on any chosen color */
+.indicatorLabelToolbarColorGroup {
+	position: relative;
+	display: inline-flex;
+}
+
+.indicatorLabelToolbarColorGroup .indicatorLabelToolbarBtn i {
+	width: 16px;
+	height: 16px;
+	border-radius: 2px;
+	border: 1px solid rgba(0, 0, 0, 0.25);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	text-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+/* kept in the DOM (not display:none) so bootstrap-colorpicker can keep reading/writing its value
+   and firing the native change event that ng-model relies on - just visually collapsed, so only
+   the icon-styled addon above remains visible as the toolbar button */
+.indicatorLabelToolbarHiddenInput {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	opacity: 0;
+	pointer-events: none;
+}
