@@ -30,6 +30,18 @@
 </div>
 <br>
 <div class="row" style="margin-right: 0px;">
+	<div class="col-sm-12">
+		<label class="switch">
+			<input type="checkbox" id="indicatorLabelFontBoldToggle"
+				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontBold"
+				ng-change="onChangeIndicatorLabelStyle()">
+			<span class="switchslider round"></span>
+		</label>
+		&nbsp;<label for="indicatorLabelFontBoldToggle" title="Stellt die Beschriftung der Raumeinheiten fett dar">Fett darstellen</label>
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
 	<div class="col-sm-7">
 		<div class="text-left"><label>Schriftfarbe</label></div>
 		<div id="indicatorLabelFontColorPicker" class="input-group indicatorLabelColorpicker">
