@@ -475,7 +475,11 @@ angular.module('kommonitorMap').component(
             }
           }
 
-          $scope.map = L.map('map', {
+          // L.mapWithLabels() (provided by the vendored leaflet-mapwithlabels plugin) is used instead of plain
+          // L.map() so that individual feature layers may opt into an automatically placed text label via a
+          // "label" layer option - this is how the indicator layer's spatial unit labeling (see refreshIndicatorLabels)
+          // is rendered. It is fully API-compatible with L.Map, so no other map interaction code has to change.
+          $scope.map = L.mapWithLabels('map', {
             center: [$scope.latCenter, $scope.lonCenter],
             zoom: $scope.zoomLevel,
             zoomDelta: 0.5,
@@ -1323,7 +1327,40 @@ angular.module('kommonitorMap').component(
           });
         }
 
+        /*
+         * (De-)registers the per-feature "label" option of the currently displayed indicator layer with the
+         * map's leaflet-mapwithlabels plugin, reflecting kommonitorDataExchangeService.showIndicatorLabels and
+         * .indicatorLabelPropertyName (toggled/selected via kommonitorLegend).
+         *
+         * Every sublayer is first removed and (if labeling is enabled) re-added via map.addLayer/removeLayer
+         * with updateLabels=false, since that is how leaflet-mapwithlabels (re-)registers/clears a layer's label;
+         * _updateLabels() is then called only once at the end to redraw all labels, instead of once per feature.
+         *
+         * Called both right after a fresh indicator layer has been added to the map (replaceIndicatorAsGeoJSON)
+         * and whenever the labeling toggle/property is changed on the already displayed layer (updateIndicatorLabeling),
+         * so no full indicator reload is required just to (re-)apply labeling.
+         */
+        function refreshIndicatorLabels() {
+          if (!$scope.currentIndicatorLayer) {
+            return;
+          }
 
+          $scope.currentIndicatorLayer.eachLayer(function (layer) {
+            $scope.map.removeLayer(layer, false);
+
+            if (kommonitorDataExchangeService.showIndicatorLabels) {
+              layer.options.label = layer.feature.properties[kommonitorDataExchangeService.indicatorLabelPropertyName];
+              layer.options.labelPos = 'cc'; // center the label within the spatial unit's polygon/cell
+            }
+            else {
+              layer.options.label = undefined;
+            }
+
+            $scope.map.addLayer(layer, false);
+          });
+
+          $scope.map._updateLabels();
+        }
 
         function switchHighlightFeature(layer) {
           // add or remove feature within a list of "clicked features"
@@ -2914,6 +2951,7 @@ angular.module('kommonitorMap').component(
           }
           $scope.layerControl.addOverlay(layer, layerName, indicatorLayerGroupName);
           layer.addTo($scope.map);
+          refreshIndicatorLabels();
           $scope.updateSearchControl();
 
           // var justRestyling = false;
@@ -2946,6 +2984,10 @@ angular.module('kommonitorMap').component(
 
         $scope.$on("allIndicatorPropertiesForCurrentSpatialUnitAndTime setup begin", function (event) {
           $scope.$broadcast("restyleCurrentLayer", false);
+        });
+
+        $scope.$on("updateIndicatorLabeling", function (event) {
+          refreshIndicatorLabels();
         });
 
         $scope.$on("restyleCurrentLayer", function (event, skipDiagramRefresh) {

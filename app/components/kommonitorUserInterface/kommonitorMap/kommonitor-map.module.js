@@ -107,6 +107,11 @@ angular.module('kommonitorMap').service(
 				$rootScope.$broadcast("restyleCurrentLayer");
 			};
 
+			this.updateIndicatorLabeling = function () {
+
+				$rootScope.$broadcast("updateIndicatorLabeling");
+			};
+
       this.addWmsLayerToMap = function (dataset, opacity) {
         $rootScope.$broadcast("addWmsLayerToMap",
             dataset);

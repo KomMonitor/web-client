@@ -1144,6 +1144,13 @@ a.kommonitor-theme:hover, a.kommonitor-theme:active, a.kommonitor-theme:focus {
   font-weight: bold;
 }
 
+/* leaflet-mapwithlabels places its labels as plain <span> elements directly in the tooltip pane, on top of the
+   indicator layer's feature polygons. Without this, a label would swallow mouse events (hover highlight, click
+   selection, tooltip) that are meant for the polygon underneath it. */
+.leaflet-label {
+  pointer-events: none;
+}
+
 
 /* .marker-cluster div{
 	width: 30px;
