@@ -34,26 +34,51 @@
 						</div><br>
 
 						<!-- Toggle zum Ein-/Ausblenden der Raumeinheiten-Beschriftung (Name/ID) des Indikatorenlayers,
-						     umgesetzt mittels des Leaflet-Plugins leaflet-mapwithlabels (siehe kommonitor-map.component.js) -->
+						     umgesetzt mittels des Leaflet-Plugins leaflet-mapwithlabels (siehe kommonitor-map.component.js).
+						     Die Wahl des zu verwendenden Attributs (Name/ID) sowie die weiteren Styling-Optionen
+						     befinden sich gesammelt im auf-/zuklappbaren "Beschriftung anpassen"-Bereich darunter. -->
 						<div class="row" style="margin-right: 0px;">
 							<div class="col-sm-12">
 								<label class="switch">
 									<input type="checkbox" id="indicatorLabelToggle"
-										ng-model="$ctrl.kommonitorDataExchangeServiceInstance.showIndicatorLabels"
+										ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.enabled"
 										ng-change="onChangeIndicatorLabelSettings()">
 									<span class="switchslider round"></span>
 								</label>
 								&nbsp;<label for="indicatorLabelToggle" title="Blendet die Namen bzw. IDs der Raumeinheiten des Indikatorenlayers auf der Karte ein oder aus">Raumeinheiten beschriften</label>
 							</div>
 						</div>
-						<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.showIndicatorLabels">
-							<div class="col-sm-7">
-								<div class="text-left"><label>Beschriftung</label></div>
-								<select id="indicatorLabelPropertySelect" style="font-size: 12px;" class="form-control"
-									ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelPropertyName"
-									ng-options="option.value as option.label for option in indicatorLabelPropertyOptions"
-									ng-change="onChangeIndicatorLabelSettings()">
-								</select>
+
+						<!-- Auf-/zuklappbarer Bereich zur Wahl des Beschriftungs-Attributs (Name/ID) sowie zur
+						     Anpassung von Schriftart, -groesse, -farbe und Hintergrund der Raumeinheiten-Beschriftung;
+						     dasselbe Auf-/Zuklapp-Muster (inkl. Zahnrad-Icon) wie "Klassifikation anpassen" weiter
+						     unten, bewusst kein Modal, damit der Fokus auf Toggle/Karte erhalten bleibt.
+						     ng-show statt ng-if: beide Bloecke muessen dieselbe (Eltern-)Scope-Instanz der
+						     "indicatorLabelStyleCollapsed"-Variable teilen, da ng-if sonst je einen eigenen
+						     Kind-Scope anlegen und sich das Umschalten im einen Block nicht im anderen bemerkbar machen wuerde. -->
+						<div class="row" style="margin-right: 0px;" ng-show="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.enabled">
+							<div class="col-sm-12">
+								<div id="indicatorLabelStyleCollapse"
+									ng-click="indicatorLabelStyleCollapsed = !indicatorLabelStyleCollapsed"
+									style="font-size:1.0em; cursor:pointer; margin-top: 16px;"
+									title="Beschriftung anpassen">
+									<span style="font-size:1.5em;" class="fas fa-cogs"></span> &nbsp; &nbsp;Beschriftung anpassen
+								</div>
+							</div>
+						</div>
+						<div class="row" style="margin-right: 0px;" ng-show="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.enabled && indicatorLabelStyleCollapsed">
+							<div class="col-sm-12">
+								<div class="box boxedLegend with-border" style="border-top: 1px solid #d2d6de; margin-top: 5px;">
+									<div class="box-header with-border">
+										<h3 class="box-title">Beschriftung anpassen</h3>
+										<div class="box-tools pull-right">
+											<button type="button" class="close" ng-click="indicatorLabelStyleCollapsed = !indicatorLabelStyleCollapsed">&times;</button>
+										</div>
+									</div>
+									<div class="box-body">
+										<kommonitor-indicator-label-style></kommonitor-indicator-label-style>
+									</div>
+								</div>
 							</div>
 						</div>
 						<br>

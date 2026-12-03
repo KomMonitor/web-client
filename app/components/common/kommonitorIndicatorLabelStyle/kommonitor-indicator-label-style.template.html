@@ -1,0 +1,68 @@
+<!-- Styling-Optionen fuer die Raumeinheiten-Beschriftung des Indikatorenlayers (siehe kommonitor-legend,
+     "Beschriftung anpassen"). Jede Aenderung wird sofort live auf der Karte angewendet
+     (kommonitor-map.component.js: refreshIndicatorLabels). -->
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-7">
+		<div class="text-left"><label>Beschriftung</label></div>
+		<select id="indicatorLabelPropertySelect" style="font-size: 12px;" class="form-control"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.propertyName"
+			ng-options="option.value as option.label for option in indicatorLabelPropertyOptions"
+			ng-change="onChangeIndicatorLabelStyle()">
+		</select>
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-7">
+		<div class="text-left"><label>Schriftart</label></div>
+		<select id="indicatorLabelFontFamilySelect" style="font-size: 12px;" class="form-control"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontFamily"
+			ng-options="option.value as option.label for option in indicatorLabelFontFamilyOptions"
+			ng-change="onChangeIndicatorLabelStyle()">
+		</select>
+	</div>
+	<div class="col-sm-5">
+		<div class="text-left"><label>Schriftgr&ouml;&szlig;e</label></div>
+		<input id="indicatorLabelFontSizeInput" type="number" class="form-control input-sm" min="8" max="30" step="1"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontSize"
+			ng-change="onChangeIndicatorLabelStyle()">
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-7">
+		<div class="text-left"><label>Schriftfarbe</label></div>
+		<div id="indicatorLabelFontColorPicker" class="input-group indicatorLabelColorpicker">
+			<input type="text" class="form-control input-sm"
+				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontColor"
+				ng-change="onChangeIndicatorLabelStyle()" placeholder="Schriftfarbe" required />
+			<span title="Klicken, um die Farbe anzupassen" style="border: 1px solid #ccc;"
+				class="input-group-addon"><i></i></span>
+		</div>
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-12">
+		<label class="switch">
+			<input type="checkbox" id="indicatorLabelBackgroundToggle"
+				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground"
+				ng-change="onChangeIndicatorLabelBackgroundToggle()">
+			<span class="switchslider round"></span>
+		</label>
+		&nbsp;<label for="indicatorLabelBackgroundToggle" title="Blendet einen farbigen Hintergrund hinter der Beschriftung ein oder aus">Hintergrund anzeigen</label>
+	</div>
+</div>
+<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground">
+	<br>
+	<div class="col-sm-7">
+		<div class="text-left"><label>Hintergrundfarbe</label></div>
+		<div id="indicatorLabelBackgroundColorPicker" class="input-group indicatorLabelColorpicker">
+			<input type="text" class="form-control input-sm"
+				ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.backgroundColor"
+				ng-change="onChangeIndicatorLabelStyle()" placeholder="Hintergrundfarbe" required />
+			<span title="Klicken, um die Farbe anzupassen" style="border: 1px solid #ccc;"
+				class="input-group-addon"><i></i></span>
+		</div>
+	</div>
+</div>

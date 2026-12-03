@@ -127,6 +127,22 @@ try {
   window.__env.VALID_END_DATE_PROPERTY_NAME = "validEndDate";
   window.__env.indicatorDatePrefix = "DATE_";
 
+  /*
+  default configuration for the optional labeling of the indicator layer's spatial unit features
+  (toggle and style options in kommonitorLegend/kommonitorIndicatorLabelStyle); copied into
+  kommonitorDataExchangeService.indicatorLabelConfiguration on startup, so this is where to adjust
+  the defaults for a given KomMonitor instance
+  */
+  window.__env.defaultIndicatorLabelConfiguration = {
+    enabled: false, // whether spatial units are labeled by default
+    propertyName: window.__env.FEATURE_NAME_PROPERTY_NAME, // which feature property to label with; FEATURE_NAME_PROPERTY_NAME or FEATURE_ID_PROPERTY_NAME
+    fontFamily: "sans-serif",
+    fontSize: 12,
+    fontColor: "#000000",
+    showBackground: false,
+    backgroundColor: "#ffffff"
+  };
+
   // Data Management API URL
   // window.__env.apiUrl = 'http://kommonitor.fbg-hsbo.de/';
   window.__env.apiUrl = 'http://localhost:8085/';
