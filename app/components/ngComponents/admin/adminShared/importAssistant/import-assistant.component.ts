@@ -58,9 +58,10 @@ import type {
 } from 'services/import-analysis/import-analysis.model';
 import type { ImportTargetChoice } from './import-workspace.component';
 import { TimeseriesMappingFormComponent } from '../timeseriesMappingForm/timeseries-mapping-form.component';
-import type {
-  BatchUpdateRow,
-  BatchUpdateRowResult,
+import {
+  formatBatchRowError,
+  type BatchUpdateRow,
+  type BatchUpdateRowResult,
 } from 'services/batch-update-service/batch-update.model';
 import { ogcSourceError } from 'services/import-analysis/source-profile.model';
 
@@ -413,10 +414,10 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       this.target.resourceType === 'spatialUnit' ||
       this.state.busy ||
       this.state.attempted ||
-      this.state.expired ||
       this.analysisStale ||
-      !this.state.preview ||
-      this.findings.some((item) => item.severity === 'ERROR')
+      !this.preparedFileName ||
+      this.findings.some((item) => item.severity === 'ERROR') ||
+      this.previewConfiguration !== this.configuration()
     )
       throw new Error(
         'Dieser Auftrag benötigt eine aktuelle fehlerfreie Vorschau für ein bestehendes Aktualisierungsziel.'
@@ -438,27 +439,56 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     };
   }
   beginBatchAttempt(): void {
-    this.finalImportAnalysisId = this.state.analysis?.analysisId;
     this.state.attempted = true;
     this.state.busy = true;
   }
-  recordBatchResult(result: BatchUpdateRowResult): void {
-    this.batchResult = result;
-    this.state.dryRun = result.dryRun;
-    this.state.busy = false;
-    if (result.status === 'unknown') this.state.failImport();
-    else {
-      this.state.finishImport(
-        result.response ?? {
-          errors: result.errors ?? (result.status === 'error' ? [result.message] : []),
-        }
+  recordBatchResult(result: BatchUpdateRowResult): {
+    result: BatchUpdateRowResult;
+    previewRequired: boolean;
+  } {
+    const name = this.preparedFileName;
+    const previewRequired =
+      !!name &&
+      (result.status === 'error' || result.status === 'unknown') &&
+      [result.transportError, ...(result.errors ?? [])].some((error) =>
+        this.isUnavailablePreparedFile(error, name)
       );
-      const id = this.finalImportAnalysisId;
-      this.finalImportAnalysisId = undefined;
-      if (this.finalCleanupRequested) this.removeAnalysis(id);
+    if (previewRequired) {
+      this.state.attempted = false;
+      this.invalidate();
+      this.message = '';
+      this.error =
+        'Die vorbereitete Datei ist nicht mehr verfügbar. Bitte erzeugen Sie eine neue Vorschau.';
+      this.step = 2;
+      this.stepChanged.emit(2);
+      result = { ...result, status: 'error', message: this.error };
+    } else {
+      this.state.dryRun = result.dryRun;
+      this.state.busy = false;
+      if (result.status === 'unknown') this.state.failImport();
+      else {
+        this.state.finishImport(
+          result.response ?? {
+            errors: result.errors ?? (result.status === 'error' ? [result.message] : []),
+          }
+        );
+      }
+      this.step = 3;
     }
-    this.step = 3;
+    this.batchResult = result;
     this.cdr.markForCheck();
+    return { result, previewRequired };
+  }
+  private isUnavailablePreparedFile(error: unknown, name: string): boolean {
+    // The FILE retriever reports these failures before conversion or any write.
+    const detail = formatBatchRowError(error).trim();
+    return (
+      detail === `No stored file with name: ${name}` ||
+      detail === 'Upload unavailable for the current owner.' ||
+      /^(?:Die )?(?:bereitgestellte |temporäre )?(?:Quell|Import)?datei (?:ist )?(?:nicht vorhanden(?: oder abgelaufen)?|abgelaufen)\.?$/i.test(
+        detail
+      )
+    );
   }
   get fileAvailable(): boolean {
     return !this.importer.catalogState || this.sourceTypes.some((source) => source.type === 'FILE');
@@ -641,6 +671,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.invalidate();
     this.removeAnalysis();
     this.state.analysis = undefined;
+    this.state.analysisReleased = false;
     this.analysisStale = false;
     this.sheet = '';
     this.autofill.reset('sheet');
@@ -717,7 +748,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.sourceParameters = {};
   }
 
-  async analyse(): Promise<void> {
+  async analyse(recheckPreview = false): Promise<void> {
     if (this.state.busy || this.state.attempted) return this.analysisPreparation;
     this.error = '';
     this.message = '';
@@ -792,7 +823,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     }
     this.invalidate();
     const revision = this.state.revision;
-    const previous = this.state.analysis?.analysisId;
+    const previous = this.state.analysisReleased ? undefined : this.state.analysis?.analysisId;
     this.state.busy = true;
     // Release the old owner-scoped session before allocating another one, including failed reanalyses.
     if (previous) {
@@ -830,6 +861,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
             return;
           }
           this.state.analysis = result;
+          this.state.analysisReleased = false;
           this.state.busy = false;
           this.analysisStale = false;
           this.sheet = result.selectedStructure;
@@ -846,7 +878,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
             this.error =
               'Das erkannte Format passt nicht zum gewählten Konverter. Bitte prüfen Sie das Profil und analysieren Sie erneut.';
           }
-          this.applySuggestions(false);
+          if (recheckPreview) {
+            // Wait until the analysis subscription has been assigned before starting the preview.
+            queueMicrotask(() => {
+              if (this.state.isCurrent(revision) && !this.destroyed && !this.analysisStale)
+                this.preview();
+            });
+          } else this.applySuggestions(false);
           this.message = result.truncated ? 'Analyse begrenzt' : 'Analyse abgeschlossen';
           this.cdr.markForCheck();
         },
@@ -1246,6 +1284,13 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       checks,
     };
   }
+  private get preparedFileName(): string | undefined {
+    const source = this.state.preview?.source?.dataSource;
+    if (source?.type === 'FILE')
+      return source.parameters.find((parameter) => parameter.name === 'NAME')?.value?.trim();
+    return undefined;
+  }
+
   private definitions(): AssistantDefinitions {
     const preview = this.previewRequest();
     if (!this.state.preview?.source?.dataSource)
@@ -1273,16 +1318,33 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
       if (!this.state.analysis || this.analysisStale || this.state.expired)
         throw new Error('Die Quelle muss erneut analysiert werden.');
       const request = this.previewRequest();
+      if (this.state.analysisReleased) {
+        void this.analyse(true);
+        return;
+      }
       this.invalidate();
       const revision = this.state.revision;
       const configuration = this.configuration();
       this.state.busy = true;
-      this.activeRequest = this.api.preview(this.state.analysis.analysisId, request).subscribe({
+      const id = this.state.analysis.analysisId;
+      this.activeRequest = this.api.preview(id, request).subscribe({
         next: (result) => {
           if (!this.state.isCurrent(revision)) return;
           this.state.preview = result;
           this.previewConfiguration = configuration;
-          this.state.busy = false;
+          if (
+            this.route === 'batch' &&
+            this.preparedFileName &&
+            !this.findings.some((item) => item.severity === 'ERROR')
+          ) {
+            this.state.analysisReleased = true;
+            this.removeAnalysis(id);
+            void this.cleanup.then(() => {
+              if (!this.state.isCurrent(revision) || this.destroyed) return;
+              this.state.busy = false;
+              this.cdr.markForCheck();
+            });
+          } else this.state.busy = false;
           this.step = 3;
           this.stepChanged.emit(3);
           this.cdr.markForCheck();
@@ -1383,6 +1445,11 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
   private handleError(error: any, webSource = false): void {
     this.invalidate();
     const status = error?.status;
+    if (status === 429) {
+      this.error =
+        'Das Limit für gleichzeitige Analysen ist erreicht. Schließen Sie eine offene Analyse oder warten Sie auf ihren Ablauf und versuchen Sie es erneut.';
+      return;
+    }
     let sourceError =
       'Die Quelle oder ihre Parameter konnten nicht verarbeitet werden. Prüfen Sie Dateiformat, Zeichensatz, KRS und Dienstparameter. Dienstquellen müssen vom Betreiber zugelassen sein und eine fachlich lesbare Antwort liefern.';
     if (webSource) {
@@ -1410,6 +1477,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     if (status === 401 || status === 403 || status === 410 || status === 404) {
       this.removeAnalysis();
       this.state.analysis = undefined;
+      this.state.analysisReleased = false;
       this.step = 1;
       this.stepChanged.emit(1);
     }
@@ -1471,7 +1539,7 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.downloads.downloadJson('KomMonitor-Import-Pruefbericht.json', {
       source: this.state.analysis?.source.filename ?? 'Dienstquelle',
       target: this.target.label,
-      expiresAt: this.state.analysis?.expiresAt,
+      expiresAt: this.state.analysisReleased ? undefined : this.state.analysis?.expiresAt,
       structures: this.state.analysis?.structures,
       findings: this.findings,
       checkedRows: this.state.preview?.checkedRows,
@@ -1698,7 +1766,9 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     this.map?.remove();
     this.map = undefined;
   }
-  private removeAnalysis(id = this.state.analysis?.analysisId): void {
+  private removeAnalysis(
+    id = this.state.analysisReleased ? undefined : this.state.analysis?.analysisId
+  ): void {
     // Local destruction cannot cancel a final POST. A transport failure does not prove server completion.
     if (id && id === this.finalImportAnalysisId) {
       this.finalCleanupRequested = true;

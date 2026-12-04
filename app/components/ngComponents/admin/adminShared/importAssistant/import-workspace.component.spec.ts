@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { ImportAnalysisService } from 'services/import-analysis/import-analysis.service';
 import { KommonitorImporterHelperService } from 'services/adminSpatialUnit/kommonitor-importer-helper.service';
@@ -56,7 +56,7 @@ describe('Import workspace with real separate editor sessions', () => {
   let choices: ImportTargetChoice[];
   let executeA: jest.Mock;
   let executeB: jest.Mock;
-  let api: { analyse: jest.Mock; remove: jest.Mock };
+  let api: { analyse: jest.Mock; preview: jest.Mock; remove: jest.Mock };
   let metadataRevision: number;
   it('does not label a new empty source as expired', () => {
     workspace.selectRoute('single');
@@ -158,6 +158,7 @@ describe('Import workspace with real separate editor sessions', () => {
           source: { ...analysis.source, filename: file.name },
         })
       ),
+      preview: jest.fn().mockImplementation((id) => of({ ...preview, analysisId: id })),
       remove: jest.fn().mockReturnValue(of(null)),
     };
     await TestBed.configureTestingModule({
@@ -252,11 +253,7 @@ describe('Import workspace with real separate editor sessions', () => {
   });
   it('runs one confirmed job through the existing batch service and never through Assistant.execute', async () => {
     add('a');
-    const editor = await analyse('a', 'batch.csv');
-    editor.keyColumn = 'id';
-    editor.valueColumn = 'value';
-    editor.timestamp = '2026-01-01';
-    editor.state.preview = preview;
+    const editor = await checkBatchJob('a', 'batch.csv');
     workspace.prepareBatch();
     workspace.batchConfirmed = true;
     expect(workspace.canRunBatch).toBe(true);
@@ -273,17 +270,75 @@ describe('Import workspace with real separate editor sessions', () => {
       2
     );
   });
+  it('bereitet drei Aufträge bei einer Sitzungsgrenze von zwei vor und importiert sie', async () => {
+    const active = new Set<string>();
+    const rejectedWith429: string[] = [];
+    const originalAnalyse = api.analyse.getMockImplementation()!;
+    api.analyse.mockImplementation((request, file: File) => {
+      if (active.size >= 2) {
+        rejectedWith429.push(file.name);
+        return throwError(() => ({ status: 429 }));
+      }
+      active.add(file.name);
+      return originalAnalyse(request, file);
+    });
+    api.preview.mockImplementation((id: string) => {
+      if (!active.has(id)) return throwError(() => ({ status: 404 }));
+      return of({
+        ...preview,
+        analysisId: id,
+        source: {
+          dataSource: { type: 'FILE', parameters: [{ name: 'NAME', value: `stored-${id}` }] },
+        },
+      });
+    });
+    api.remove.mockImplementation((id: string) => {
+      active.delete(id);
+      return of(null);
+    });
+    const third = { ...choices[1], id: 'c', name: 'Weitere Gebiete' };
+    choices.push(third);
+    fixture.detectChanges();
+    for (const id of ['a', 'b', 'c']) add(id);
+    for (const id of ['a', 'b', 'c']) {
+      const editor = await analyse(id, `${id}.csv`);
+      expect(rejectedWith429).toEqual([]);
+      expect(editor.error).toBe('');
+      await checkBatchPreview(editor);
+      expect(editor.error).toBe('');
+      expect(editor.state.analysis?.analysisId).toBe(`${id}.csv`);
+      editor.state.analysis!.expiresAt = '2000-01-01T00:00:00Z';
+    }
+
+    expect([...active]).toEqual([]);
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    expect(workspace.canRunBatch).toBe(true);
+    await workspace.runBatch();
+    const update = jest.mocked(TestBed.inject(KommonitorImporterHelperService).updateIndicator);
+    expect(update.mock.calls.map((call) => [call[1].parameters[0].value, call[5]])).toEqual([
+      ['stored-a.csv', true],
+      ['stored-a.csv', false],
+      ['stored-b.csv', true],
+      ['stored-b.csv', false],
+      ['stored-c.csv', true],
+      ['stored-c.csv', false],
+    ]);
+    expect(workspace.batchResults.map((result) => result.status)).toEqual([
+      'success',
+      'success',
+      'success',
+    ]);
+  });
+
   it('blocks a changed confirmation and newly fetched target rights before any batch write', async () => {
     add('a');
-    const editor = await analyse('a', 'batch.csv');
-    editor.keyColumn = 'id';
-    editor.valueColumn = 'value';
-    editor.timestamp = '2026-01-01';
-    editor.state.preview = preview;
+    const editor = await checkBatchJob('a', 'batch.csv');
     workspace.prepareBatch();
     workspace.batchConfirmed = true;
     metadataRevision++;
     expect(workspace.canRunBatch).toBe(false);
+    await checkBatchPreview(editor);
     workspace.prepareBatch();
     workspace.batchConfirmed = true;
     workspace.jobs[0].target.refreshBatchTarget = async () => ({
@@ -295,6 +350,107 @@ describe('Import workspace with real separate editor sessions', () => {
     expect(workspace.batchResults[0].status).toBe('error');
     expect(workspace.batchResults[0].message).toContain('frisch');
   });
+
+  it('verlangt nach einer Zuordnungsänderung eine neue Vorschau aus einer neuen Analyse', async () => {
+    add('a');
+    const editor = await checkBatchJob('a', 'mapping.csv');
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    expect(workspace.canRunBatch).toBe(true);
+
+    editor.timestamp = '2026-02-01';
+    expect(workspace.canRunBatch).toBe(false);
+    editor.invalidate();
+    expect(editor.state.preview).toBeUndefined();
+    workspace.prepareBatch();
+    expect(workspace.message).toContain('aktuelle fehlerfreie Vorschau');
+
+    editor.preview();
+    await settlePreview();
+    expect(editor.timestamp).toBe('2026-02-01');
+    expect(api.analyse).toHaveBeenCalledTimes(2);
+    expect(api.remove).toHaveBeenCalledTimes(2);
+    workspace.prepareBatch();
+    workspace.batchConfirmed = true;
+    expect(workspace.canRunBatch).toBe(true);
+  });
+
+  it.each(['Probelauf', 'Endimport'])(
+    'verlangt bei abgelaufener FILE-Referenz im %s eine neue Vorschau nur für diesen Auftrag',
+    async (when) => {
+      add('a');
+      add('b');
+      const expired = await checkBatchJob('a', 'expired.csv');
+      await checkBatchJob('b', 'current.csv');
+      const update = jest.mocked(TestBed.inject(KommonitorImporterHelperService).updateIndicator);
+      if (when === 'Endimport') update.mockResolvedValueOnce({ errors: [] });
+      update.mockRejectedValueOnce({
+        status: 500,
+        error: { code: 500, message: 'No stored file with name: staging' },
+      });
+
+      workspace.prepareBatch();
+      workspace.batchConfirmed = true;
+      await workspace.runBatch();
+      expect(workspace.batchResults.map((result) => result.status)).toEqual(['error', 'success']);
+      expect(workspace.batchResults[0].message).toContain('Bitte erzeugen Sie eine neue Vorschau');
+      expect(expired.error).toBe(workspace.batchResults[0].message);
+      expect(expired.state.preview).toBeUndefined();
+      expect(expired.state.attempted).toBe(false);
+      expect(expired.step).toBe(2);
+      expect(update.mock.calls.filter((call) => call[3] === 'a').map((call) => call[5])).toEqual(
+        when === 'Probelauf' ? [true] : [true, false]
+      );
+      workspace.prepareBatch();
+      workspace.batchConfirmed = true;
+      expect(workspace.canRunBatch).toBe(false);
+
+      api.preview.mockReturnValueOnce(
+        of({
+          ...preview,
+          source: { dataSource: { type: 'FILE', parameters: [{ name: 'NAME', value: 'fresh' }] } },
+        })
+      );
+      workspace.activate(workspace.jobs[0]);
+      expired.preview();
+      await settlePreview();
+      workspace.prepareBatch();
+      workspace.batchConfirmed = true;
+      expect(workspace.canRunBatch).toBe(true);
+      update.mockClear();
+      await workspace.runBatch();
+      expect(
+        update.mock.calls.map((call) => [call[1].parameters[0].value, call[3], call[5]])
+      ).toEqual([
+        ['fresh', 'a', true],
+        ['fresh', 'a', false],
+      ]);
+    }
+  );
+
+  it('erklärt HTTP 429 als Begrenzung gleichzeitiger Analysen', async () => {
+    api.analyse.mockReturnValueOnce(throwError(() => ({ status: 429 })));
+    add('a');
+    const editor = await analyse('a', 'limit.csv');
+    expect(editor.error).toContain('Limit für gleichzeitige Analysen');
+    expect(editor.state.busy).toBe(false);
+  });
+
+  function settlePreview(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  async function checkBatchPreview(editor: NonNullable<ImportWorkspaceComponent['editor']>) {
+    editor.keyColumn = 'id';
+    editor.valueColumn = 'value';
+    editor.timestamp = '2026-01-01';
+    editor.preview();
+    await settlePreview();
+  }
+  async function checkBatchJob(id: string, name: string) {
+    const editor = await analyse(id, name);
+    await checkBatchPreview(editor);
+    return editor;
+  }
   function add(id: string) {
     const choice = choices.find((item) => item.id === id)!;
     fixture.debugElement

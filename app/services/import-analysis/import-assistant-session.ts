@@ -4,6 +4,8 @@ import type { ImporterResponse } from '../resource-import-service/resource-impor
 /** A revocable check is never a write authorization until the user confirms its exact draft. */
 export class ImportAssistantSession {
   analysis?: AnalysisResponse;
+  // Keep the inspected metadata after releasing the session used to prepare a batch row.
+  analysisReleased = false;
   preview?: PreviewResponse;
   dryRun?: ImporterResponse;
   result?: ImporterResponse;
@@ -26,6 +28,7 @@ export class ImportAssistantSession {
     return revision === this.revision;
   }
   get expired(): boolean {
+    if (this.analysisReleased) return false;
     const deadline = Date.parse(this.analysis?.expiresAt ?? '');
     return !Number.isFinite(deadline) || deadline <= Date.now();
   }

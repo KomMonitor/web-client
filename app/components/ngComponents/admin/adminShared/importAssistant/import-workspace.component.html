@@ -655,7 +655,7 @@
         </p>
         @if (route === 'batch' && !routeStep && stage === 4) {
           <div class="batch-actions">
-            <button type="button" (click)="prepareBatch()" [disabled]="locked || batchAttempted">
+            <button type="button" (click)="prepareBatch()" [disabled]="batchPreparationLocked">
               Gemeinsame Liste prüfen
             </button>
             <label
@@ -663,7 +663,7 @@
                 type="checkbox"
                 [(ngModel)]="batchConfirmed"
                 [ngModelOptions]="{ standalone: true }"
-                [disabled]="locked || batchAttempted"
+                [disabled]="batchPreparationLocked"
               />Ich bestätige die unveränderte gemeinsame Auftragsliste.</label
             >
             <button type="button" class="primary" (click)="runBatch()" [disabled]="!canRunBatch">
@@ -671,7 +671,7 @@
             </button>
           </div>
           @if (batchBusy) {
-            <p role="status">{{ batchProgress }} von {{ jobs.length }} Aufträgen bearbeitet.</p>
+            <p role="status">{{ batchProgress }} von {{ batchTotal }} Aufträgen bearbeitet.</p>
           }
           @for (result of batchResults; track $index) {
             <article>

@@ -91,6 +91,7 @@ export class ImportWorkspaceComponent {
   batchConfirmed = false;
   batchBusy = false;
   batchAttempted = false;
+  private batchRetryJobs: PlannedImport[] = [];
   batchProgress = 0;
   batchResults: BatchUpdateRowResult[] = [];
   private batchPlan?: { rows: BatchUpdateRow[]; fingerprint: string; jobs: PlannedImport[] };
@@ -355,12 +356,24 @@ export class ImportWorkspaceComponent {
       this.batchBusy || this.expert || this.editors?.some((editor) => editor.state.busy) || false
     );
   }
+  private get batchJobs(): PlannedImport[] {
+    return this.batchAttempted
+      ? this.jobs.filter((job) => this.batchRetryJobs.includes(job))
+      : this.jobs;
+  }
+  get batchPreparationLocked(): boolean {
+    return this.locked || (this.batchAttempted && !this.batchJobs.length);
+  }
+  get batchTotal(): number {
+    return this.batchPlan?.rows.length ?? 0;
+  }
   prepareBatch(): void {
-    if (this.route !== 'batch' || this.locked || this.batchAttempted) return;
+    if (this.route !== 'batch' || this.batchPreparationLocked) return;
     this.batchConfirmed = false;
     try {
-      if (!this.jobs.length) throw new Error('Bitte bereiten Sie mindestens einen Auftrag vor.');
-      const rows = this.jobs.map((job) => {
+      const jobs = this.batchJobs;
+      if (!jobs.length) throw new Error('Bitte bereiten Sie mindestens einen Auftrag vor.');
+      const rows = jobs.map((job) => {
         if (!this.available(job))
           throw new Error('Ein ausgewähltes Ziel ist nicht mehr verfügbar.');
         const editor = this.editorFor(job);
@@ -370,10 +383,11 @@ export class ImportWorkspaceComponent {
       this.batchPlan = {
         rows: structuredClone(rows),
         fingerprint: JSON.stringify(rows),
-        jobs: [...this.jobs],
+        jobs: [...jobs],
       };
-      this.message =
-        'Die gemeinsame Liste ist vorbereitet. Prüfen und bestätigen Sie alle angezeigten Aufträge.';
+      this.message = this.batchAttempted
+        ? 'Prüfen und bestätigen Sie die Aufträge mit neu erstellter Vorschau.'
+        : 'Die gemeinsame Liste ist vorbereitet. Prüfen und bestätigen Sie alle angezeigten Aufträge.';
     } catch (error) {
       this.batchPlan = undefined;
       this.message = (error as Error).message;
@@ -383,18 +397,16 @@ export class ImportWorkspaceComponent {
     if (
       !this.batchPlan ||
       !this.batchConfirmed ||
-      this.batchAttempted ||
-      this.locked ||
+      this.batchPreparationLocked ||
       this.route !== 'batch'
     )
       return false;
     try {
+      const jobs = this.batchJobs;
       return (
-        this.jobs.length === this.batchPlan.jobs.length &&
-        this.jobs.every(
-          (job, index) => job === this.batchPlan!.jobs[index] && this.available(job)
-        ) &&
-        JSON.stringify(this.jobs.map((job) => this.editorFor(job)!.batchRow())) ===
+        jobs.length === this.batchPlan.jobs.length &&
+        jobs.every((job, index) => job === this.batchPlan!.jobs[index] && this.available(job)) &&
+        JSON.stringify(jobs.map((job) => this.editorFor(job)!.batchRow())) ===
           this.batchPlan.fingerprint
       );
     } catch {
@@ -411,9 +423,10 @@ export class ImportWorkspaceComponent {
     if (type === 'spatialUnit') return;
     this.batchAttempted = true;
     this.batchBusy = true;
+    this.batchProgress = 0;
     this.batchConfirmed = false;
     try {
-      this.batchResults = await this.batch.runBatchUpdate(type, plan.rows, {
+      const results = await this.batch.runBatchUpdate(type, plan.rows, {
         beforeRow: async (row, index) => {
           const job = plan.jobs[index];
           if (!this.available(job)) throw new Error('Das Ziel ist nicht mehr verfügbar.');
@@ -442,12 +455,15 @@ export class ImportWorkspaceComponent {
           this.cdr.markForCheck();
         },
       });
-      this.batchResults.forEach((result, index) => {
-        const editor = this.editorFor(plan.jobs[index]);
-        if (!editor) return;
-        editor.recordBatchResult(result);
+      this.batchRetryJobs = [];
+      this.batchResults = results.map((result, index) => {
+        const job = plan.jobs[index];
+        const recorded = this.editorFor(job)?.recordBatchResult(result);
+        if (recorded?.previewRequired) this.batchRetryJobs.push(job);
+        return recorded?.result ?? result;
       });
     } finally {
+      this.batchPlan = undefined;
       this.batchBusy = false;
       this.cdr.markForCheck();
     }
