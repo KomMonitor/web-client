@@ -290,7 +290,7 @@ describe('grant map integrated into the edit dialog', () => {
     );
   });
 
-  // Fixed independent source controls from M2 SpatialAccessGrantPreviewTest.
+  // Fixed independent source controls from SpatialAccessGrantPreviewTest.
   // The server performs the transform; these client tests check the two HTTP contracts and final Leaflet axes.
   it.each([
     { srid: 4326, x: 9, y: 51 },
@@ -334,7 +334,7 @@ describe('grant map integrated into the edit dialog', () => {
         expect(req.request.params.get('targetSrid')).toBe('4326');
         expect(req.request.params.get('simplifyGeometries')).toBe('medium');
       }
-      // M2 projects each named source CRS to this independent fixed 9E/51N control.
+      // The server projects each named source CRS to this independent fixed 9E/51N control.
       target.flush(response());
       reference.flush(response([area('R1')]));
       await settle();

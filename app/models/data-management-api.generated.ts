@@ -2534,9 +2534,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Vollständiger Ersatz beim PUT. Die gespeicherte Zielebene bleibt unverändert. Listenmodus enthält featureIds (auch leer), Referenzmodus ausschließlich beide Referenzfelder. Fehlende georesourceIds bedeuten eine leere Liste. Neue Georessourcenverweise müssen sichtbar und verwaltbar sein; unverändert übernommene gespeicherte unsichtbare Georessourcenverweise bleiben gemäß VA4 zulässig. Eine Georessource darf nur an eine Zielebene gebunden sein. */
+        /** @description PUT replaces the entire input and retains the stored target spatial unit. List mode specifies featureIds, which may be empty. Reference mode uses both reference fields and omits featureIds. Omitting georesourceIds means an empty list. The caller must be able to see and manage newly referenced georesources. Existing references to georesources the caller cannot see may be retained unchanged. A georesource may be bound to only one target spatial unit. */
         SpatialAccessGrantInput: {
-            /** @description Beim Anlegen gesetzt, bei PUT identisch zur gespeicherten Zielebene */
+            /** @description Set on creation. A PUT must specify the stored target spatial unit. */
             spatialUnitId: string;
             organizationalUnitId: string;
             name: string;
@@ -2580,7 +2580,7 @@ export interface components {
         });
         SpatialAccessGrantError: {
             code: string;
-            /** @description Sichere Meldung ohne fremde Ressourcenangaben */
+            /** @description Safe message that omits details of other resources */
             message: string;
         };
         /** CommonMetadataType */
@@ -4334,7 +4334,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description Ungültige Eingabe oder widersprechende Bindung, keine Änderung */
+        /** @description Invalid input or conflicting binding. No changes were made. */
         GrantBadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -4349,14 +4349,14 @@ export interface components {
                 "application/json": components["schemas"]["SpatialAccessGrantError"];
             };
         };
-        /** @description Anmeldung fehlt oder ist ungültig, vorhandener Sicherheitsmechanismus */
+        /** @description The existing authentication mechanism rejected missing or invalid credentials */
         GrantUnauthorized: {
             headers: {
                 [name: string]: unknown;
             };
             content?: never;
         };
-        /** @description Verwaltungsrecht oder erforderliches Referenzleserecht fehlt */
+        /** @description The caller lacks management permission or the required read access to the reference */
         GrantForbidden: {
             headers: {
                 [name: string]: unknown;
@@ -4371,7 +4371,7 @@ export interface components {
                 "application/json": components["schemas"]["SpatialAccessGrantError"];
             };
         };
-        /** @description Nicht vorhanden oder beim Einzelabruf nicht verwaltbar, identische Antwort */
+        /** @description An individual lookup returns the same response for a missing grant and one the caller cannot manage */
         GrantNotFound: {
             headers: {
                 [name: string]: unknown;
@@ -4386,7 +4386,7 @@ export interface components {
                 "application/json": components["schemas"]["SpatialAccessGrantError"];
             };
         };
-        /** @description Zielebene besitzt Freigaben, Löschung abgewiesen */
+        /** @description Deletion rejected because the target spatial unit still has grants */
         GrantTargetConflict: {
             headers: {
                 [name: string]: unknown;
@@ -4500,7 +4500,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Ausschließlich verwaltbare Grants, gegebenenfalls leeres Array */
+            /** @description Array of grants the caller can manage. May be empty. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4526,7 +4526,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Gespeicherter Grant einschließlich Berechnungsergebnis */
+            /** @description Stored grant including the calculation result */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4551,7 +4551,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Verwaltbarer Grant */
+            /** @description Grant the caller can manage */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4580,7 +4580,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Vollständig ersetzte Eingabe, unveränderte Zielebene */
+            /** @description Input fully replaced. The target spatial unit is unchanged. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4606,7 +4606,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Gelöscht, kein Antwortkörper */
+            /** @description Grant deleted. No response body. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -4631,7 +4631,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Kanonischer Ein-Gruppen-Kontext ohne Rollen, K4 bis K6 */
+            /** @description Effective read access in the canonical single-group context without roles (unrestricted, subset or no read access) */
             200: {
                 headers: {
                     [name: string]: unknown;

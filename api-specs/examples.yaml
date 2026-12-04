@@ -1009,9 +1009,9 @@ components:
         topics: '2024-04-30T16:10:00Z'
         web-services: '2024-05-02T11:05:00Z'
 
-    # Synthetische Grantbeispiele für die beiden disjunkten Eingabemodi.
+    # Synthetic grant examples for the two mutually exclusive input modes.
     SpatialAccessGrantListInput:
-      summary: Listenfreigabe für eine synthetische Raumebene
+      summary: List-based grant for a synthetic spatial unit
       value:
         spatialUnitId: synthetic-districts
         organizationalUnitId: synthetic-municipality
@@ -1019,7 +1019,7 @@ components:
         featureIds: [SR1, SR2]
         georesourceIds: []
     SpatialAccessGrantReferenceInput:
-      summary: Referenzfreigabe ohne explizite Kennungsmenge
+      summary: Reference-based grant without an explicit set of feature IDs
       value:
         spatialUnitId: synthetic-districts
         organizationalUnitId: synthetic-municipality
@@ -1027,7 +1027,7 @@ components:
         referenceSpatialUnitId: synthetic-regions
         referenceFeatureId: REGION1
     SpatialAccessGrantOverview:
-      summary: Gespeicherte synthetische Listenfreigabe
+      summary: Stored synthetic list-based grant
       value:
         id: 00000000-0000-4000-8000-000000000001
         spatialUnitId: synthetic-districts
@@ -1038,18 +1038,18 @@ components:
         createdAt: '2026-01-01T00:00:00Z'
         updatedAt: '2026-01-01T00:00:00Z'
     SpatialAccessGrantEffectiveSubset:
-      summary: Wirksame Teilmenge im Ein-Gruppen-Kontext
+      summary: Effective subset for a single group
       value:
         resultType: TEILMENGE
         featureIds: [SR1, SR2]
         contributingGrantIds: [00000000-0000-4000-8000-000000000001]
     SpatialAccessGrantEffectiveUnrestricted:
-      summary: Unbeschränkter Ein-Gruppen-Kontext ohne featureIds
+      summary: Unrestricted access for a single group without featureIds
       value:
         resultType: UNBESCHRAENKT
         contributingGrantIds: []
     SpatialAccessGrantEffectiveNoReadAccess:
-      summary: Reguläres Vorschauergebnis ohne Leserecht
+      summary: Normal preview result for a group without read access
       value:
         resultType: KEIN_LESERECHT
         contributingGrantIds: []

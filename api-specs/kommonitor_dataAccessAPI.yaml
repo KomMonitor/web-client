@@ -50,7 +50,7 @@ paths:
         - { name: organizationalUnitId, in: query, schema: { type: string, minLength: 1 } }
       responses:
         '200':
-          description: Ausschließlich verwaltbare Grants, gegebenenfalls leeres Array
+          description: Array of grants the caller can manage. May be empty.
           content:
             application/json:
               schema:
@@ -73,7 +73,7 @@ paths:
                 { $ref: './examples.yaml#/components/examples/SpatialAccessGrantReferenceInput' }
       responses:
         '201':
-          description: Gespeicherter Grant einschließlich Berechnungsergebnis
+          description: Stored grant including the calculation result
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SpatialAccessGrantOverview' }
@@ -92,7 +92,7 @@ paths:
       security: [{ kommonitor-data-access_oauth: [] }]
       responses:
         '200':
-          description: Verwaltbarer Grant
+          description: Grant the caller can manage
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SpatialAccessGrantOverview' }
@@ -117,7 +117,7 @@ paths:
                 { $ref: './examples.yaml#/components/examples/SpatialAccessGrantReferenceInput' }
       responses:
         '200':
-          description: Vollständig ersetzte Eingabe, unveränderte Zielebene
+          description: Input fully replaced. The target spatial unit is unchanged.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SpatialAccessGrantOverview' }
@@ -133,7 +133,7 @@ paths:
       operationId: deleteSpatialAccessGrant
       security: [{ kommonitor-data-access_oauth: [] }]
       responses:
-        '204': { description: 'Gelöscht, kein Antwortkörper' }
+        '204': { description: 'Grant deleted. No response body.' }
         '400': { $ref: '#/components/responses/GrantBadRequest' }
         '401': { $ref: '#/components/responses/GrantUnauthorized' }
         '403': { $ref: '#/components/responses/GrantForbidden' }
@@ -153,7 +153,7 @@ paths:
           }
       responses:
         '200':
-          description: Kanonischer Ein-Gruppen-Kontext ohne Rollen, K4 bis K6
+          description: Effective read access in the canonical single-group context without roles (unrestricted, subset or no read access)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SpatialAccessGrantEffectiveType' }
@@ -7763,27 +7763,27 @@ paths:
 components:
   responses:
     GrantBadRequest:
-      description: Ungültige Eingabe oder widersprechende Bindung, keine Änderung
+      description: Invalid input or conflicting binding. No changes were made.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/SpatialAccessGrantError' }
           example: { code: INVALID_GRANT, message: Die Freigabe enthält unzulässige Angaben. }
     GrantUnauthorized:
-      description: Anmeldung fehlt oder ist ungültig, vorhandener Sicherheitsmechanismus
+      description: The existing authentication mechanism rejected missing or invalid credentials
     GrantForbidden:
-      description: Verwaltungsrecht oder erforderliches Referenzleserecht fehlt
+      description: The caller lacks management permission or the required read access to the reference
       content:
         application/json:
           schema: { $ref: '#/components/schemas/SpatialAccessGrantError' }
           example: { code: FORBIDDEN, message: Für diesen Vorgang fehlt die Berechtigung. }
     GrantNotFound:
-      description: Nicht vorhanden oder beim Einzelabruf nicht verwaltbar, identische Antwort
+      description: An individual lookup returns the same response for a missing grant and one the caller cannot manage
       content:
         application/json:
           schema: { $ref: '#/components/schemas/SpatialAccessGrantError' }
           example: { code: NOT_FOUND, message: Der angefragte Eintrag ist nicht verfügbar. }
     GrantTargetConflict:
-      description: Zielebene besitzt Freigaben, Löschung abgewiesen
+      description: Deletion rejected because the target spatial unit still has grants
       content:
         application/json:
           schema: { $ref: '#/components/schemas/SpatialAccessGrantError' }
@@ -7852,12 +7852,12 @@ components:
     SpatialAccessGrantInput:
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
       description: >-
-        Vollständiger Ersatz beim PUT. Die gespeicherte Zielebene bleibt unverändert.
-        Listenmodus enthält featureIds (auch leer), Referenzmodus ausschließlich beide
-        Referenzfelder. Fehlende georesourceIds bedeuten eine leere Liste.
-        Neue Georessourcenverweise müssen sichtbar und verwaltbar sein; unverändert übernommene
-        gespeicherte unsichtbare Georessourcenverweise bleiben gemäß VA4 zulässig.
-        Eine Georessource darf nur an eine Zielebene gebunden sein.
+        PUT replaces the entire input and retains the stored target spatial unit.
+        List mode specifies featureIds, which may be empty. Reference mode uses both
+        reference fields and omits featureIds. Omitting georesourceIds means an empty list.
+        The caller must be able to see and manage newly referenced georesources.
+        Existing references to georesources the caller cannot see may be retained unchanged.
+        A georesource may be bound to only one target spatial unit.
       type: object
       additionalProperties: false
       required: [spatialUnitId, organizationalUnitId, name]
@@ -7865,7 +7865,7 @@ components:
         spatialUnitId:
           type: string
           minLength: 1
-          description: Beim Anlegen gesetzt, bei PUT identisch zur gespeicherten Zielebene
+          description: Set on creation. A PUT must specify the stored target spatial unit.
         organizationalUnitId: { type: string, minLength: 1 }
         name: { type: string, minLength: 1 }
         featureIds:
@@ -7966,7 +7966,7 @@ components:
       required: [code, message]
       properties:
         code: { type: string }
-        message: { type: string, description: Sichere Meldung ohne fremde Ressourcenangaben }
+        message: { type: string, description: Safe message that omits details of other resources }
     CommonMetadataType:
       title: CommonMetadataType
       required:

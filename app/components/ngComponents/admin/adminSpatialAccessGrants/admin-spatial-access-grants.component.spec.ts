@@ -157,7 +157,7 @@ describe('AdminSpatialAccessGrantsComponent with V2 contract mock', () => {
 
   it('supports all levels when V2 grants administration permission', async () => {
     port.canManage.mockReturnValue(true);
-    // Permissions are signal-derived in V2; rebuild page to model a new login.
+    // Rebuild the page to read the permission signals for a new login.
     fixture.destroy();
     fixture = TestBed.createComponent(AdminSpatialAccessGrantsComponent);
     component = fixture.componentInstance;

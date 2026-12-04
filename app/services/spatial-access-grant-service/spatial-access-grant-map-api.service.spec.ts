@@ -51,7 +51,7 @@ describe('grant map geometry API', () => {
   afterEach(() => http.verify());
 
   it('requests server projection and preserves fixed longitude/latitude', async () => {
-    // Fixed M2 control oracle is longitude 9, latitude 51. Source CRS belongs to the server.
+    // The fixed reference point is longitude 9, latitude 51. Source CRS belongs to the server.
     const pending = api.getMapAreas('source /');
     const request = http.expectOne(
       (req) => req.url === 'http://dm/management/spatial-units/source%20%2F/allFeatures'
