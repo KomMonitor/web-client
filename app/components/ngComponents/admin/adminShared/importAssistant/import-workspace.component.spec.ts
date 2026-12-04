@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
@@ -429,10 +430,46 @@ describe('Import workspace with real separate editor sessions', () => {
   );
 
   it('erklärt HTTP 429 als Begrenzung gleichzeitiger Analysen', async () => {
-    api.analyse.mockReturnValueOnce(throwError(() => ({ status: 429 })));
+    api.analyse.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: {
+              code: 'ANALYSIS_REJECTED',
+              message: 'Analysegrenze erreicht. Alte Analysen schließen.',
+            },
+          })
+      )
+    );
     add('a');
     const editor = await analyse('a', 'limit.csv');
     expect(editor.error).toContain('Limit für gleichzeitige Analysen');
+    expect(editor.state.busy).toBe(false);
+  });
+
+  it('erklärt HTTP 429 bei der Vorschau als volle Ablage für bereitgestellte Analysedateien', async () => {
+    api.preview.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: {
+              code: 'RELEASE_QUOTA_EXCEEDED',
+              message: 'Grenze für bereitgestellte Analysedateien erreicht.',
+            },
+          })
+      )
+    );
+    add('a');
+    const editor = await analyse('a', 'limit.csv');
+    await checkBatchPreview(editor);
+    fixture.detectChanges();
+
+    const alert = fixture.debugElement.query(By.css('app-import-assistant [role="alert"]'));
+    expect(alert.nativeElement.textContent).toContain(
+      'Bereitgestellte Analysedateien belegen die Ablage vollständig. Der Platz wird nach Ablauf ihrer Gültigkeit wieder frei. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihre Administration.'
+    );
     expect(editor.state.busy).toBe(false);
   });
 

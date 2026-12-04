@@ -1447,7 +1447,9 @@ export class ImportAssistantComponent implements DoCheck, OnDestroy {
     const status = error?.status;
     if (status === 429) {
       this.error =
-        'Das Limit für gleichzeitige Analysen ist erreicht. Schließen Sie eine offene Analyse oder warten Sie auf ihren Ablauf und versuchen Sie es erneut.';
+        error?.error?.code === 'RELEASE_QUOTA_EXCEEDED'
+          ? 'Bereitgestellte Analysedateien belegen die Ablage vollständig. Der Platz wird nach Ablauf ihrer Gültigkeit wieder frei. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihre Administration.'
+          : 'Das Limit für gleichzeitige Analysen ist erreicht. Schließen Sie eine offene Analyse oder warten Sie auf ihren Ablauf und versuchen Sie es erneut.';
       return;
     }
     let sourceError =
