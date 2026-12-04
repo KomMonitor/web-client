@@ -1,5 +1,8 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ImportWorkspaceComponent } from '../../adminShared/importAssistant/import-workspace.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -139,7 +142,12 @@ describe('GeoresourceAddModalComponent', () => {
         NgbActiveModal,
         {
           provide: EnvConfigService,
-          useValue: { enableKeycloakSecurity: true, updateIntervalOptions: [], ...env },
+          useValue: {
+            targetUrlToImporterService: '/importer/',
+            enableKeycloakSecurity: true,
+            updateIntervalOptions: [],
+            ...env,
+          },
         },
         {
           provide: GeoresourceMetadataStoreService,
@@ -156,7 +164,11 @@ describe('GeoresourceAddModalComponent', () => {
         { provide: TopicHierarchyService, useValue: { getTopicHierarchyForTopicId: () => [] } },
         {
           provide: AccessControlService,
-          useValue: { accessControl: [], currentKeycloakLoginRoles: [] },
+          useValue: {
+            accessControl: [],
+            currentKeycloakLoginRoles: [],
+            checkAdminPermission: () => false,
+          },
         },
         // Must be an observable: setupEventListeners subscribes in ngOnInit.
         {
@@ -177,6 +189,7 @@ describe('GeoresourceAddModalComponent', () => {
         {
           provide: KommonitorImporterHelperService,
           useValue: {
+            filterConverters: () => () => true,
             mappingConfigStructure: {},
             attributeMapping_attributeTypes: ATTRIBUTE_MAPPING_TYPES,
             availableConverters: [CSV_CONVERTER, CSV_CONVERTER_COMPACT],
@@ -206,6 +219,7 @@ describe('GeoresourceAddModalComponent', () => {
   beforeEach(() => {
     fixture = createFixture();
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
   });
 
   // The component no longer mirrors its controls in plain accessors, so the
@@ -220,6 +234,8 @@ describe('GeoresourceAddModalComponent', () => {
     patchPeriodOfValidityForm(periodGroup(), value as never);
   const setType = (value: string) =>
     metadataGroup().controls.georesourceType.setValue(value as never);
+
+  importDialogContract('geo-add', () => component);
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -875,7 +891,11 @@ describe('GeoresourceAddModalComponent', () => {
 
     it('does not demand an owner when Keycloak is disabled', () => {
       TestBed.resetTestingModule();
-      const noKeycloak = createFixture({ enableKeycloakSecurity: false }).componentInstance;
+      const noKeycloak = createFixture({
+        targetUrlToImporterService: '/importer/',
+        enableKeycloakSecurity: false,
+      }).componentInstance;
+      noKeycloak.expertImport = true;
       const post = jest.spyOn(noKeycloak, 'addGeoresource').mockResolvedValue(undefined);
       component = noKeycloak;
       fillRequired();
@@ -898,7 +918,10 @@ describe('GeoresourceAddModalComponent', () => {
       // The picker replaced a free-text field; this pins that step 1 still
       // renders it, bound to the control that feeds poiSymbolBootstrap3Name.
       TestBed.resetTestingModule();
-      const renderedFixture = createFixture({ enableKeycloakSecurity: false });
+      const renderedFixture = createFixture({
+        targetUrlToImporterService: '/importer/',
+        enableKeycloakSecurity: false,
+      });
       const rendered = renderedFixture.componentInstance;
 
       // First render runs ngOnInit, which resets the form — patch after it.
@@ -924,7 +947,10 @@ describe('GeoresourceAddModalComponent', () => {
       // Keycloak off: the security fieldset — and with it the role panel's
       // AG Grid — is behind `@if (envConfigService.enableKeycloakSecurity)`.
       TestBed.resetTestingModule();
-      renderedFixture = createFixture({ enableKeycloakSecurity: false });
+      renderedFixture = createFixture({
+        targetUrlToImporterService: '/importer/',
+        enableKeycloakSecurity: false,
+      });
       rendered = renderedFixture.componentInstance;
 
       // Steps without security: metadata, general, topics, data. The first
@@ -986,6 +1012,18 @@ describe('GeoresourceAddModalComponent', () => {
     const chooseDatasourceType = (label: string): void =>
       chooseOption('select[formcontrolname="datasourceType"]', label);
 
+    it('reuses the complete real metadata and topic groups inside the assistant target step', () => {
+      const workspace = renderedFixture.debugElement.query(By.directive(ImportWorkspaceComponent))
+        .componentInstance as ImportWorkspaceComponent;
+      workspace.selectRoute('single');
+      renderedFixture.detectChanges();
+      expect(query('.target-settings app-resource-metadata-form')).not.toBeNull();
+      expect(query('.target-settings app-topic-hierarchy-form')).not.toBeNull();
+      expect(query('.target-settings [formcontrolname="georesourceType"]')).not.toBeNull();
+      typeInto(query('.target-settings [formcontrolname="datasetName"]'), 'Assistentenorte');
+      expect(rendered.addForm.controls.metadata.controls.datasetName.value).toBe('Assistentenorte');
+      expect(rendered.buildPostBody_georesources().datasetName).toBe('Assistentenorte');
+    });
     it('keeps the role panel out of the DOM', () => {
       // Guards the assumption this whole tier rests on.
       expect(query('ag-grid-angular')).toBeNull();
@@ -1023,6 +1061,29 @@ describe('GeoresourceAddModalComponent', () => {
       });
     });
 
+    it('retains automatic defaults through expert source and file selection, and keeps manual defaults unmarked', () => {
+      TestBed.inject(KommonitorImporterHelperService).availableConverters = [
+        { ...CSV_CONVERTER, schemas: ['catalog-schema'] },
+      ];
+      renderedFixture.detectChanges();
+      chooseConverter('CSV');
+      chooseDatasourceType('FILE');
+      rendered.onGeoresourceFileSelected({ target: { files: [new File(['ID'], 'werte.csv')] } });
+      renderedFixture.detectChanges();
+      const format = query<HTMLSelectElement>('[data-autofill-field="format"]')!;
+      expect(rendered.importerForm.controls.mimeType.value).toBe('text/csv');
+      expect(format.classList.contains('import-autofill')).toBe(true);
+      expect(format.parentElement?.textContent).toContain('Automatisch vorbelegt');
+      const schema = query<HTMLSelectElement>('[data-autofill-field="schema"]')!;
+      expect(rendered.importerForm.controls.schema.value).toBe('catalog-schema');
+      expect(schema.classList.contains('import-autofill')).toBe(true);
+      expect(schema.parentElement?.textContent).toContain('Automatisch vorbelegt');
+      format.dispatchEvent(new Event('change', { bubbles: true }));
+      chooseDatasourceType('HTTP');
+      expect(rendered.importerForm.controls.mimeType.value).toBe('text/csv');
+      expect(format.classList.contains('import-autofill')).toBe(false);
+      expect(format.parentElement?.querySelector('.import-autofill-hint')).toBeNull();
+    });
     it('renders a field per data source parameter', () => {
       chooseConverter('CSV');
 

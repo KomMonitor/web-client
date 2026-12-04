@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
-import { firstValueFrom } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import {
   DefaultClassificationMappingType,
   GeoresourcePOSTInputType,
@@ -15,6 +15,8 @@ import {
 // TypeScript interfaces for better type safety
 export interface ConverterDefinition {
   encoding: string;
+  /** Omitted retains the backend converter's default detection strategy. */
+  encodingMethod?: 'auto' | 'manual';
   mimeType: string;
   name: string;
   parameters: Array<{
@@ -65,8 +67,10 @@ export interface Converter {
   type: string;
   mimeTypes: string[];
   encodings: string[];
+  defaultEncoding?: string;
   schemas?: string[];
   parameters?: ImporterParameter[];
+  datasources?: string[];
 }
 
 export interface DatasourceType {
@@ -115,6 +119,8 @@ export interface ImporterResponse {
   uri?: string;
   errors?: any[];
   importedFeatures?: any[];
+  warnings?: any[];
+  importedAggregations?: any[];
 }
 
 @Injectable({
@@ -124,6 +130,9 @@ export class KommonitorImporterHelperService {
   private targetUrlToImporterService: string;
   public availableConverters: Converter[] = [];
   public availableDatasourceTypes: DatasourceType[] = [];
+  readonly catalogState = new BehaviorSubject<'loading' | 'ready' | 'error'>('loading');
+  catalogErrors: string[] = [];
+  private catalogRevision = 0;
 
   // Static data structures
   public readonly attributeMapping_attributeTypes: AttributeMappingType[] = [
@@ -268,38 +277,69 @@ export class KommonitorImporterHelperService {
       this.envConfigService.targetUrlToImporterService || '/api/importer/';
 
     // Initialize resources
-    this.fetchResourcesFromImporter();
+    void this.fetchResourcesFromImporter().catch(() => undefined);
   }
 
   /**
    * Fetch all resources from importer service
    */
   async fetchResourcesFromImporter(): Promise<void> {
+    const revision = ++this.catalogRevision;
+    this.catalogState.next('loading');
+    this.catalogErrors = [];
     try {
       console.log('Trying to fetch converters and datasourceTypes from importer service');
 
-      this.availableConverters = await this.fetchConverters();
-      this.availableDatasourceTypes = await this.fetchDatasourceTypes();
+      const converters = await this.fetchConverters();
+      const datasourceTypes = await this.fetchDatasourceTypes();
 
-      if (!this.availableConverters || !this.availableDatasourceTypes) {
+      if (!converters || !datasourceTypes) {
         throw new Error(
           'Notwendige Anbindung an Importer-Service ist fehlerhaft. Bitte wenden Sie sich an Ihren Administrator.'
         );
       }
 
-      // Fetch details for each converter
-      for (let index = 0; index < this.availableConverters.length; index++) {
-        const converter = this.availableConverters[index];
-        this.availableConverters[index] = await this.fetchConverterDetails(converter);
+      // Publish only complete details. A broken entry must not hide other valid profiles.
+      const validConverters: Converter[] = [];
+      const validSources: DatasourceType[] = [];
+      const errors: string[] = [];
+      for (let index = 0; index < converters.length; index++) {
+        try {
+          const detail = await this.fetchConverterDetails(converters[index]);
+          if (
+            !Array.isArray(detail.mimeTypes) ||
+            (detail.parameters != null && !Array.isArray(detail.parameters))
+          )
+            throw new Error('Unvollständige Konverterdetails');
+          // The real detail encoder omits parameters for parameterless profiles.
+          validConverters.push({ ...detail, parameters: detail.parameters ?? [] });
+        } catch {
+          errors.push(
+            `Konverter ${converters[index].name} ist wegen fehlender Details nicht verfügbar.`
+          );
+        }
       }
 
       // Fetch details for each datasource type
-      for (let k = 0; k < this.availableDatasourceTypes.length; k++) {
-        this.availableDatasourceTypes[k] = await this.fetchDatasourceTypeDetails(
-          this.availableDatasourceTypes[k]
-        );
+      for (let k = 0; k < datasourceTypes.length; k++) {
+        try {
+          const detail = await this.fetchDatasourceTypeDetails(datasourceTypes[k]);
+          if (detail.parameters != null && !Array.isArray(detail.parameters))
+            throw new Error('Unvollständige Datasourcedetails');
+          validSources.push({ ...detail, parameters: detail.parameters ?? [] });
+        } catch {
+          errors.push(
+            `Quelltyp ${datasourceTypes[k].type} ist wegen fehlender Details nicht verfügbar.`
+          );
+        }
       }
+      if (revision !== this.catalogRevision) return;
+      this.availableConverters = validConverters;
+      this.availableDatasourceTypes = validSources;
+      this.catalogErrors = errors;
+      this.catalogState.next('ready');
     } catch (error) {
+      if (revision === this.catalogRevision) this.catalogState.next('error');
       console.error('Error fetching resources from importer:', error);
       throw error;
     }
@@ -348,7 +388,9 @@ export class KommonitorImporterHelperService {
    */
   async fetchConverterDetails(converter: Converter): Promise<Converter> {
     return firstValueFrom(
-      this.http.get<Converter>(`${this.targetUrlToImporterService}converters/${converter.name}`)
+      this.http.get<Converter>(
+        `${this.targetUrlToImporterService}converters/${encodeURIComponent(converter.name)}`
+      )
     )
       .then((result) => {
         if (!result) {
@@ -385,7 +427,7 @@ export class KommonitorImporterHelperService {
   async fetchDatasourceTypeDetails(datasourceType: DatasourceType): Promise<DatasourceType> {
     return firstValueFrom(
       this.http.get<DatasourceType>(
-        `${this.targetUrlToImporterService}datasourceTypes/${datasourceType.type}`
+        `${this.targetUrlToImporterService}datasourceTypes/${encodeURIComponent(datasourceType.type)}`
       )
     )
       .then((result) => {
@@ -866,7 +908,8 @@ export class KommonitorImporterHelperService {
     propertyMappingDefinition: PropertyMappingDefinition,
     indicatorId: string,
     indicatorPutBody_managementAPI: IndicatorPUTInputType,
-    isDryRun: boolean
+    isDryRun: boolean,
+    aggregations?: import('services/import-analysis/import-analysis.model').IndicatorAggregationDefinition[]
   ): Promise<ImporterResponse> {
     console.log(`Trying to POST to importer service to update indicator with id '${indicatorId}'`);
 
@@ -877,6 +920,7 @@ export class KommonitorImporterHelperService {
       indicatorId: indicatorId,
       indicatorPutBody: indicatorPutBody_managementAPI,
       dryRun: isDryRun,
+      ...(aggregations?.length ? { aggregations } : {}),
     };
 
     return firstValueFrom(
