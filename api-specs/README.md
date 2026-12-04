@@ -3,6 +3,10 @@
 OpenAPI specifications of the external KomMonitor backend services, vendored here as the
 source for generated TypeScript types.
 
+The spatial access and private-result contracts extend the V6 baseline described below. Keep the two JSON contracts, examples, schema and generated TypeScript declarations in sync with `src/specs/data-management` in [KomMonitor/api-specs](https://github.com/KomMonitor/api-specs).
+
+### V6 baseline before spatial grants
+
 - `kommonitor_dataAccessAPI.yaml` — KomMonitor **Data Management API**. Source:
   <https://github.com/KomMonitor/data-management> (`src/main/resources/specs/data-management/kommonitor_dataAccessAPI.yaml`),
   commit `f97af31c` (then the tag **`v6.0.0-SNAPSHOT`**), fetched 2026-11-09. Same content as upstream;
