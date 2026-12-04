@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "R7-GEN transport candidate only; do not activate before R7-DM.",
+  "scope": "Generation settings for the private-result models, version 1.",
   "generator": {
     "groupId": "org.openapitools",
     "artifactId": "openapi-generator-maven-plugin",
@@ -55,7 +55,7 @@
   "templateFiles": [
     {
       "path": "generator-templates/model.mustache",
-      "sha256": "5c9d1a5f109de948e7c9e8ccfede9f3f501ce57abfcbcee2b7411d2e7ed4f4e3"
+      "sha256": "8528005c86d7faa75a8644ea10152abdddd3944bec719734fbe0effb70c7d0b2"
     },
     {
       "path": "generator-templates/beanValidation.mustache",
@@ -63,7 +63,7 @@
     }
   ],
   "normalizer": "REF_AS_PARENT_IN_ALLOF=true",
-  "reason": "Disable Jackson2 JsonNullable wrappers for existing Jackson3 runtime. Preserve schema-required nullable presence without contradictory @NotNull; non-null required fields keep validation. Actual required-property presence and all cross-field/schema/size/security checks remain mandatory in R7-DM.",
+  "reason": "Disable Jackson2 JsonNullable wrappers for existing Jackson3 runtime. Preserve schema-required nullable presence without contradictory @NotNull; non-null required fields keep validation. Actual required-property presence and all cross-field/schema/size/security checks remain mandatory in Data Management.",
   "offline": "Use the assigned local Maven repository, empty -s and -gs settings, and an own aether trackingFilename. No downloads or user configuration.",
   "commands": [
     "mvn -o -B -s EMPTY -gs EMPTY -Dmaven.repo.local=LOCAL_REPO -Daether.enhancedLocalRepository.trackingFilename=OWN -Pgenerate-models -Dmdep.skip=true -Dkommonitor.codegen.models=IndicatorPUTInputType,IndicatorSpatialUnitJoinItem,PrivateResultCodeBindingInput,PrivateResultDateInput,PrivateResultError,PrivateResultQueryParametersInput,PrivateResultSelectorInput,PrivateResultSourceInput,PrivateResultSourceInputDate,PrivateResultTargetTimeInput,PrivateResultUsedRecordInput,PrivateResultWriteInput -Dopenapi.generator.maven.plugin.additionalProperties=openApiNullable=false generate-sources",

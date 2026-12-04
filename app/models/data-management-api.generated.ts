@@ -4241,7 +4241,7 @@ export interface components {
         ClassificationTypeEnum: "QUANTITATIVE" | "QUALITATIVE";
         /** @enum {string} */
         IndicatorValueTypeEnum: "NUMERIC" | "CATEGORICAL";
-        /** @description R7 v1 trusted private-result provenance. Optional only for unmarked legacy imports. Mandatory together with the independently validated producer header for marked joins and every private PA/PE result. actorSubject must equal the validated normal bearer sub; producerId must equal the independently allowed producer client. Target level must equal resolveSpatialUnitForImport(applicableSpatialUnit). expectedGeneration=0 only after server proof of a wholly new join. Retry with same producer/writeId and different body is 409. This schema is transport only, not activated product support. */
+        /** @description Trusted private-result provenance, version 1. Optional only for unmarked legacy imports. Mandatory together with the independently validated producer header for marked joins and every private PA/PE result. actorSubject must equal the validated normal bearer sub; producerId must equal the independently allowed producer client. Target level must equal resolveSpatialUnitForImport(applicableSpatialUnit). expectedGeneration=0 only after server proof of a wholly new join. Retry with same producer/writeId and different body is 409. This schema is transport only, not activated product support. */
         PrivateResultWriteInput: {
             /** @enum {integer} */
             version: 1;
@@ -4289,7 +4289,7 @@ export interface components {
             /** Format: uuid */
             privateResultRevision: string | null;
         };
-        /** @description Actual used contribution, no source values. featureId is the existing business ID. recordId is the real record key if present, otherwise null; never invent per-cell IDs. Validity and geometry reference dates preserve the actual read, null only when absent. valueTimes lists all actually used value dates; empty for geometry-only reads. Actual interval/date consistency is checked by R7-DM. */
+        /** @description Actual used contribution, no source values. featureId is the existing business ID. recordId is the real record key if present, otherwise null; never invent per-cell IDs. Validity and geometry reference dates preserve the actual read, null only when absent. valueTimes lists all actually used value dates; empty for geometry-only reads. Actual interval/date consistency is checked by Data Management. */
         PrivateResultUsedRecordInput: {
             featureId: string;
             recordId: string | null;
@@ -4312,7 +4312,7 @@ export interface components {
             month: number;
             day: number;
         };
-        /** @description Closed v1 read selector. Collection/values have no feature identifiers; SINGLE_FEATURE requires featureId; SINGLE_FEATURE_RECORD requires both featureId and featureRecordId. RESOURCE is the exact non-feature script/metadata read, with empty parameters and usedRecords. These cross-field checks are mandatory before write in R7-DM. */
+        /** @description Closed v1 read selector. Collection/values have no feature identifiers; SINGLE_FEATURE requires featureId; SINGLE_FEATURE_RECORD requires both featureId and featureRecordId. RESOURCE is the exact non-feature script/metadata read, with empty parameters and usedRecords. These cross-field checks are mandatory in Data Management before the write. */
         PrivateResultSelectorInput: {
             /** @enum {string} */
             type: "FEATURE_COLLECTION" | "VALUES_WITHOUT_GEOMETRY" | "SINGLE_FEATURE" | "SINGLE_FEATURE_RECORD" | "RESOURCE";

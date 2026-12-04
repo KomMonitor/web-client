@@ -1055,7 +1055,7 @@ components:
         contributingGrantIds: []
 
     PrivateResultIndicatorPUTV1:
-      summary: Synthetic R7 v1 dated-indicator
+      summary: Synthetic v1 dated-indicator
       value:
         applicableSpatialUnit: K
         indicatorValues:
@@ -1109,7 +1109,7 @@ components:
                   privateResultGeneration: null
                   privateResultRevision: null
     PrivateResultEmptyInputsV1:
-      summary: Synthetic R7 v1 empty-inputs
+      summary: Synthetic v1 empty-inputs
       value:
         applicableSpatialUnit: K
         indicatorValues:
@@ -1140,7 +1140,7 @@ components:
             - timestamp: '2020-01-01'
               sources: []
     PrivateResultUndatedV1:
-      summary: Synthetic R7 v1 undated-indicator
+      summary: Synthetic v1 undated-indicator
       value:
         applicableSpatialUnit: K
         indicatorValues:
@@ -1191,7 +1191,7 @@ components:
                   privateResultGeneration: null
                   privateResultRevision: null
     PrivateResultTechnicalPAV1:
-      summary: Synthetic R7 v1 technical-pa
+      summary: Synthetic v1 technical-pa
       value:
         applicableSpatialUnit: K
         indicatorValues:

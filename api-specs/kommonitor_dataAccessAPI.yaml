@@ -10529,7 +10529,7 @@ components:
             $ref: '#/components/schemas/PrivateResultTargetTimeInput'
           maxItems: 256
       description:
-        R7 v1 trusted private-result provenance. Optional only for unmarked legacy imports. Mandatory together
+        Trusted private-result provenance, version 1. Optional only for unmarked legacy imports. Mandatory together
         with the independently validated producer header for marked joins and every private PA/PE result. actorSubject
         must equal the validated normal bearer sub; producerId must equal the independently allowed producer client.
         Target level must equal resolveSpatialUnitForImport(applicableSpatialUnit). expectedGeneration=0 only after
@@ -10824,7 +10824,7 @@ components:
         Actual used contribution, no source values. featureId is the existing business ID. recordId is the
         real record key if present, otherwise null; never invent per-cell IDs. Validity and geometry reference dates
         preserve the actual read, null only when absent. valueTimes lists all actually used value dates; empty for geometry-only
-        reads. Actual interval/date consistency is checked by R7-DM.
+        reads. Actual interval/date consistency is checked by Data Management.
     PrivateResultCodeBindingInput:
       type: object
       additionalProperties: false
@@ -10885,7 +10885,7 @@ components:
       description:
         Closed v1 read selector. Collection/values have no feature identifiers; SINGLE_FEATURE requires featureId;
         SINGLE_FEATURE_RECORD requires both featureId and featureRecordId. RESOURCE is the exact non-feature script/metadata
-        read, with empty parameters and usedRecords. These cross-field checks are mandatory before write in R7-DM.
+        read, with empty parameters and usedRecords. These cross-field checks are mandatory in Data Management before the write.
       not:
         anyOf:
           - properties:
