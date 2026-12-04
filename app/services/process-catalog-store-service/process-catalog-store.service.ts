@@ -46,6 +46,7 @@ export class ProcessCatalogStoreService {
   private byId = computed(() => new Map(this._processes().map((process) => [process.id, process])));
 
   private loadPromise: Promise<CatalogueProcess[]> | undefined;
+  private generation = 0;
 
   /**
    * Loads the catalogue once. Concurrent callers share the same request batch;
@@ -58,6 +59,7 @@ export class ProcessCatalogStoreService {
 
   /** Drops the cache so the next `loadCatalogue()` hits the server again. */
   invalidate(): void {
+    this.generation++;
     this.loadPromise = undefined;
     this._processes.set([]);
   }
@@ -81,6 +83,7 @@ export class ProcessCatalogStoreService {
   }
 
   private async fetchCatalogue(): Promise<CatalogueProcess[]> {
+    const generation = this.generation;
     const summaries = await this.processesApiService.fetchProcesses();
     const descriptions = await Promise.all(
       summaries.map((summary) => this.processesApiService.fetchProcessDescription(summary.id))
@@ -95,6 +98,7 @@ export class ProcessCatalogStoreService {
         description,
       }));
 
+    if (generation !== this.generation) return [];
     this._processes.set(processes);
     return processes;
   }

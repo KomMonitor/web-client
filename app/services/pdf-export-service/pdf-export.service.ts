@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import domtoimage from 'dom-to-image-more';
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
@@ -21,6 +22,7 @@ const UPDATE_INTERVAL_LABELS = new Map<string, string>([
   providedIn: 'root',
 })
 export class PdfExportService {
+  private privateAccess = inject(PrivateResultAccessService);
   private envConfigService = inject(EnvConfigService);
   private topicHierarchyService = inject(TopicHierarchyService);
 
@@ -208,6 +210,7 @@ export class PdfExportService {
     availableSpatialUnits: any[],
     availableTopics: any[]
   ): Promise<any> {
+    const assertCurrent = await this.privateAccess.ensureAvailable(indicator);
     const doc: any = new jsPDF({ unit: 'mm', format: 'a4' });
 
     const img = new Image();
@@ -380,6 +383,7 @@ export class PdfExportService {
       startY: doc.autoTable.previous.finalY + 10,
     });
 
+    assertCurrent();
     return doc;
   }
 
@@ -428,6 +432,7 @@ export class PdfExportService {
     availableSpatialUnits: any[],
     availableTopics: any[]
   ): Promise<void> {
+    const assertCurrent = await this.privateAccess.ensureAvailable(selectedIndicator);
     const metadataPdf = await this.generateIndicatorMetadataPdf_asBlob(
       selectedIndicator,
       availableSpatialUnits,
@@ -436,9 +441,9 @@ export class PdfExportService {
     const zip = new JSZip();
     zip.file(fileName + fileEnding, indicatorData, jsZipOptions);
     zip.file(fileName + '_Metadata.pdf', metadataPdf);
-    zip.generateAsync({ type: 'blob' }).then((content) => {
-      saveAs(content, fileName + '.zip');
-    });
+    const content = await zip.generateAsync({ type: 'blob' });
+    assertCurrent();
+    saveAs(content, fileName + '.zip');
   }
 
   // ─── Private helpers ─────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, from, switchMap, tap } from 'rxjs';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
 
 export type TargetTimeMode = 'START_END' | 'SINGLE' | 'ALL';
@@ -72,6 +73,7 @@ export interface ExportResponse {
   providedIn: 'root',
 })
 export class ExportingService {
+  private privateAccess = inject(PrivateResultAccessService);
   private http = inject(HttpClient);
   private envConfigService = inject(EnvConfigService);
 
@@ -79,11 +81,39 @@ export class ExportingService {
   private readonly SPATIAL_UNIT_EXPORT_PATH = 'processes/SpatialUnitExport/execution';
   private readonly MULTIPLE_EXPORT_PATH = 'processes/MultipleExport/execution';
 
-  // TODO: get from config
-  private readonly url = 'https://demo.kommonitor.de.52north.org/processes-api/';
+  private get url(): string {
+    return this.envConfigService.targetUrlToProcessesApi;
+  }
+
+  private guarded<T>(
+    indicators: { indicator_id: string; spatial_unit_ids?: string[] }[],
+    request: Observable<T>
+  ): Observable<T> {
+    const marked = indicators.filter((item) => this.privateAccess.isMarked(item.indicator_id));
+    if (!marked.length) return request;
+    return from(
+      Promise.all(
+        marked.flatMap((item) =>
+          (item.spatial_unit_ids?.length ? item.spatial_unit_ids : [undefined]).map((id) =>
+            this.privateAccess.ensureAvailable(
+              item.indicator_id,
+              id ? { spatialUnitId: id } : undefined
+            )
+          )
+        )
+      )
+    ).pipe(switchMap((checks) => request.pipe(tap(() => checks.forEach((check) => check())))));
+  }
+
+  /** PA may return an already prepared file. Recheck DM immediately before fetching its bytes. */
+  downloadResult(
+    url: string,
+    indicators: { indicator_id: string; spatial_unit_ids?: string[] }[]
+  ): Observable<Blob> {
+    return this.guarded(indicators, this.http.get(url, { responseType: 'blob' }));
+  }
 
   executeSingleExport(params: SingleExportParams): Observable<ExportResponse> {
-    console.log(params);
     const url = `${this.url}${this.SINGLE_EXPORT_PATH}`;
     const body = {
       inputs: {
@@ -93,7 +123,10 @@ export class ExportingService {
       },
     };
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<ExportResponse>(url, body, { headers });
+    return this.guarded(
+      params.indicators ?? [],
+      this.http.post<ExportResponse>(url, body, { headers })
+    );
   }
 
   executeSpatialUnitExport(params: SpatialUnitExportParams): Observable<ExportResponse> {
@@ -106,7 +139,10 @@ export class ExportingService {
       },
     };
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<ExportResponse>(url, body, { headers });
+    return this.guarded(
+      params.indicators.map((item) => ({ ...item, spatial_unit_ids: [params.spatial_unit_id] })),
+      this.http.post<ExportResponse>(url, body, { headers })
+    );
   }
 
   executeMultipleExport(params: MultipleExportParams): Observable<ExportResponse> {
@@ -119,6 +155,6 @@ export class ExportingService {
       },
     };
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<ExportResponse>(url, body, { headers });
+    return this.guarded(params.indicators, this.http.post<ExportResponse>(url, body, { headers }));
   }
 }

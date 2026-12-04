@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  Input,
   forwardRef,
   inject,
 } from '@angular/core';
@@ -11,6 +12,8 @@ import { KmDatePickerComponent } from 'components/ngComponents/customElements/da
 import type { TimeseriesMapping } from 'services/resource-import-service/resource-import.model';
 import { FormErrorComponent } from '../formError/form-error.component';
 import { FormControlAriaDirective } from '../formError/form-control-aria.directive';
+import { ImportAutofill, timeseriesMappingAutofillField } from '../importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../importAssistant/import-autofill.directive';
 import {
   TimeseriesMappingDraftFormGroup,
   addOrUpdateTimeseriesMapping,
@@ -44,12 +47,14 @@ import {
 @Component({
   selector: 'app-timeseries-mapping-form',
   templateUrl: './timeseries-mapping-form.component.html',
+  styleUrl: './timeseries-mapping-form.component.scss',
   imports: [
     TranslateModule,
     ReactiveFormsModule,
     KmDatePickerComponent,
     FormErrorComponent,
     FormControlAriaDirective,
+    ImportAutofillDirective,
   ],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,7 +67,19 @@ import {
   ],
 })
 export class TimeseriesMappingFormComponent implements ControlValueAccessor {
+  @Input() autofill?: ImportAutofill;
+  @Input() autofillField = 'timeseriesMappings';
+  protected readonly timeseriesMappingAutofillField = timeseriesMappingAutofillField;
   private cdr = inject(ChangeDetectorRef);
+  @Input() columns?: string[];
+  get draftColumnsValid(): boolean {
+    return (
+      this.columns === undefined ||
+      (this.columns.includes(this.draft.controls.indicatorValueProperty.value.trim()) &&
+        (!this.draft.controls.useTimestampProperty.value ||
+          this.columns.includes(this.draft.controls.timestampProperty.value.trim())))
+    );
+  }
 
   /** The staging row above the overview table. */
   readonly draft: TimeseriesMappingDraftFormGroup = buildTimeseriesMappingDraftForm();
@@ -91,14 +108,13 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
 
   /** Adds the draft, replacing an existing entry for the same attribute name. */
   onClickUpdateMapping(): void {
-    if (this.draft.invalid || this.disabled) {
+    if (this.draft.invalid || this.disabled || !this.draftColumnsValid) {
       this.draft.markAllAsTouched();
       return;
     }
 
-    this.setMapping(
-      addOrUpdateTimeseriesMapping(this.mapping, timeseriesMappingDraftToEntry(this.draft))
-    );
+    const entry = timeseriesMappingDraftToEntry(this.draft);
+    this.setMapping(addOrUpdateTimeseriesMapping(this.mapping, entry), entry);
     resetTimeseriesMappingDraft(this.draft);
   }
 
@@ -111,10 +127,12 @@ export class TimeseriesMappingFormComponent implements ControlValueAccessor {
     if (this.disabled) {
       return;
     }
-    this.setMapping(removeTimeseriesMapping(this.mapping, entry));
+    this.setMapping(removeTimeseriesMapping(this.mapping, entry), entry);
   }
 
-  private setMapping(next: TimeseriesMapping[]): void {
+  private setMapping(next: TimeseriesMapping[], entry: TimeseriesMapping): void {
+    this.autofill?.touch(this.autofillField);
+    this.autofill?.clear(timeseriesMappingAutofillField(entry.indicatorValueProperty));
     this.mapping = next;
     this.onChange(next);
     this.onTouched();

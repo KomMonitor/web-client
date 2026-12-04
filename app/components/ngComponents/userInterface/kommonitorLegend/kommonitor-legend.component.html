@@ -1,14 +1,28 @@
 <button
   type="button"
   id="sidebarLegendCollapse"
-  (click)="legendVisible = !legendVisible"
+  (click)="toggleLegend()"
   class="buttonLegendClass"
   title="Legenden- und Informationsfenster"
+  [attr.aria-expanded]="legendVisible"
+  aria-controls="legendWrapper"
 >
   <i class="fas fa-info"></i>
 </button>
 @if (selectionState.selectedIndicator) {
-  <div id="legendWrapper" [hidden]="!legendVisible">
+  <div
+    id="legendWrapper"
+    [hidden]="!legendVisible"
+    tabindex="0"
+    role="region"
+    aria-label="Legende / Legend"
+  >
+    @if (
+      selectionState.indicatorDataState() === 'empty' ||
+      selectionState.indicatorDataState() === 'error'
+    ) {
+      <p role="status" class="p-2">{{ dataStatusText }}</p>
+    }
     <expandable-box
       id="legendExportBox"
       [title]="'Raumebene und Export'"
@@ -121,13 +135,18 @@
     @if (selectionState.selectedIndicator) {
       <expandable-box
         id="legendSymbologyBox"
+        [hidden]="
+          selectionState.indicatorDataState() === 'empty' ||
+          selectionState.indicatorDataState() === 'error'
+        "
         [title]="'Legenden'"
         [(collapsed)]="isLegendCollapsed"
       >
         <div class="boxedLegend">
           <ul class="nav nav-tabs" id="legendTabs" role="tablist">
             <li class="nav-item">
-              <a
+              <button
+                type="button"
                 class="nav-link"
                 [ngClass]="{ active: !hasActiveWMSLayers() }"
                 id="legendTab1"
@@ -136,11 +155,13 @@
                 role="tab"
                 aria-controls="legendTab1Content"
                 aria-selected="true"
-                >Indikator</a
               >
+                Indikator
+              </button>
             </li>
             <li class="nav-item">
-              <a
+              <button
+                type="button"
                 class="nav-link"
                 id="legendTab2"
                 data-bs-toggle="tab"
@@ -148,12 +169,14 @@
                 role="tab"
                 aria-controls="legendTab2Content"
                 aria-selected="false"
-                >Indikator-Metadaten</a
               >
+                Indikator-Metadaten
+              </button>
             </li>
             <li class="nav-item">
               @if (hasActiveWMSLayers()) {
-                <a
+                <button
+                  type="button"
                   class="nav-link"
                   [ngClass]="{ active: hasActiveWMSLayers() }"
                   id="legendTab3"
@@ -162,8 +185,9 @@
                   role="tab"
                   aria-controls="legendTab3Content"
                   aria-selected="false"
-                  >WMS-Dienste</a
                 >
+                  WMS-Dienste
+                </button>
               }
             </li>
           </ul>
@@ -814,7 +838,9 @@
                 <!-- numeric classification editor: not applicable to qualitative indicators -->
                 @if (!isQualitativeClassification) {
                   <div id="kommonitorIndicatorClassification">
-                    <div
+                    <button
+                      type="button"
+                      class="legend-classification-toggle"
                       id="indicatorClassificationCollapse"
                       (click)="classificationCollapsed = !classificationCollapsed"
                       style="font-size: 1em; cursor: pointer; margin-top: 16px"
@@ -822,7 +848,7 @@
                     >
                       <span style="font-size: 1.5em" class="fas fa-cogs"></span> &nbsp;
                       &nbsp;Klassifikation anpassen
-                    </div>
+                    </button>
                     <div
                       [hidden]="classificationCollapsed"
                       class="box boxedLegend with-border"
@@ -1078,7 +1104,15 @@
         </div>
       </expandable-box>
     }
-    <expandable-box [title]="'Indikatoren-Statistik'" [(collapsed)]="isStatisticCollapsed">
+    <expandable-box
+      [title]="'Indikatoren-Statistik'"
+      [collapsed]="isStatisticCollapsed"
+      (collapsedChange)="changeStatisticsVisibility($event)"
+      [hidden]="
+        selectionState.indicatorDataState() === 'empty' ||
+        selectionState.indicatorDataState() === 'error'
+      "
+    >
       <em
         >Referenzzeitpunkt
         {{

@@ -1,3 +1,4 @@
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { Injectable, NgZone, inject } from '@angular/core';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -15,6 +16,7 @@ declare let _domtoimage: any;
   providedIn: 'root',
 })
 export class ReachabilityCoverageReportsHelperService {
+  private privateAccess = inject(PrivateResultAccessService);
   private kommonitorReachabilityHelperService = inject(ReachabilityStateService);
   private kommonitorReachabilityMapHelperService = inject(ReachabilityMapHelperService);
   private zone = inject(NgZone);
@@ -127,6 +129,10 @@ export class ReachabilityCoverageReportsHelperService {
     reachabilityScenario: any,
     indicatorStatistic: any
   ): Promise<void> {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      indicatorStatistic.indicator,
+      indicatorStatistic.spatialUnit
+    );
     this.reportInProgress_totalCoverage = true;
     this.zone.run(() => {
       /* intentionally empty: trigger change detection only */
@@ -157,6 +163,7 @@ export class ReachabilityCoverageReportsHelperService {
 
     await this.addCoverageInformation_totalCoverage(doc, reachabilityScenario, indicatorStatistic);
 
+    assertCurrent();
     doc.save('KomMonitor-Report_Erreichbarkeits_Coverage_Gesamtgebiet.pdf');
 
     this.reportInProgress_totalCoverage = false;
@@ -368,6 +375,10 @@ export class ReachabilityCoverageReportsHelperService {
     reachabilityScenario: any,
     indicatorStatistic: any
   ): Promise<void> {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      indicatorStatistic.indicator,
+      indicatorStatistic.spatialUnit
+    );
     this.reportInProgress_poiCoverage = true;
     this.progressText_poiCoverage =
       '0 / ' +
@@ -420,6 +431,7 @@ export class ReachabilityCoverageReportsHelperService {
     }
 
     this.removeLeafletContainer(leafletMapDomId);
+    assertCurrent();
     doc.save('KomMonitor-Report_Erreichbarkeits_Coverage_Einzelpunkte-Karte.pdf');
 
     this.reportInProgress_poiCoverage = false;
@@ -877,6 +889,10 @@ export class ReachabilityCoverageReportsHelperService {
     reachabilityScenario: any,
     indicatorStatistic: any
   ): Promise<void> {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      indicatorStatistic.indicator,
+      indicatorStatistic.spatialUnit
+    );
     this.reportInProgress_spatialUnitCoverage = true;
     this.zone.run(() => {
       /* intentionally empty: trigger change detection only */
@@ -922,6 +938,7 @@ export class ReachabilityCoverageReportsHelperService {
     }
 
     this.removeLeafletContainer(leafletMapDomId);
+    assertCurrent();
     doc.save('KomMonitor-Report_Erreichbarkeits_Coverage_Raumebenen-Karte.pdf');
 
     this.reportInProgress_spatialUnitCoverage = false;

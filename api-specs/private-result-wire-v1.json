@@ -1,0 +1,4419 @@
+{
+  "version": 1,
+  "purpose": "Shared synthetic v1 wire fixtures for DM/PA/PE; not activation or runtime authorization evidence.",
+  "digestEnvelope": {
+    "algorithm": "SHA-256",
+    "canonicalization": "RFC8785",
+    "input": "{\"indicatorId\": path indicatorId, \"targetSpatialUnitId\": resolved target ID, \"indicatorData\": entire IndicatorPUT JSON object with only privateResult removed}",
+    "encoding": "UTF-8, no BOM, no newline; lowercase hexadecimal; preserve all body fields and array order, no defaults, coercion, timestamp rewriting or value omission",
+    "vectors": {
+      "$ref": "./private-result-wire-v1.json#/outputDigestVectors"
+    }
+  },
+  "cases": [
+    {
+      "id": "dated-indicator",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "empty-inputs",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": []
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "empty-used-records",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "undated-indicator",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "technical-pa",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "TECHNICAL",
+          "actorSubject": "synthetic-limited-scheduler",
+          "producerId": "kommonitor-private-result-pa",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "derived-source-revision",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 2,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": 3,
+                  "privateResultRevision": "00000000-0000-4000-8000-000000000002"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "spatial-georesource-script",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "SPATIAL_UNIT",
+                  "resourceId": "S",
+                  "sourceJoinId": null,
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": []
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                },
+                {
+                  "resourceType": "GEORESOURCE",
+                  "resourceId": "G",
+                  "sourceJoinId": null,
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": []
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                },
+                {
+                  "resourceType": "PROCESS_SCRIPT",
+                  "resourceId": "synthetic-script",
+                  "sourceJoinId": null,
+                  "spatialUnitId": null,
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "RESOURCE",
+                    "parameters": {}
+                  },
+                  "usedRecords": [],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "selector-values_without_geometry",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "VALUES_WITHOUT_GEOMETRY",
+                    "parameters": {}
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "selector-single_feature",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "SINGLE_FEATURE",
+                    "parameters": {
+                      "featureId": "SR1",
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "selector-single_feature_record",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "SINGLE_FEATURE_RECORD",
+                    "parameters": {
+                      "featureId": "SR1",
+                      "featureRecordId": "synthetic-record-1",
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "empty-output",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "7da19b7f055d15e1b41cd8af023b47a3581245dc0bb2f9ce46b1aabaa73b3cc0",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": []
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-write-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ],
+          "sourceUrl": "https://invalid.example.test"
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "grant-copy",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ],
+          "grants": []
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "missing-source-capture",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-source-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null,
+                  "token": "synthetic-not-a-token"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-record-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ],
+                      "value": 10
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-query-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original",
+                      "url": "https://invalid.example.test"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-code-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "approved": true
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-target-time-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ],
+              "extra": true
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-selector",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "ARBITRARY_URL",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "invalid-date-mode",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "LATEST",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "dated-null",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": null,
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "undated-components",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "date-month-out-of-range",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 13,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "unknown-date-field",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1,
+                    "timezone": "UTC"
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "invalid-version",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 2,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "invalid-policy",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PUBLIC",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "negative-generation",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": -1,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "fractional-generation",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 1.5,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "invalid-digest",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "invalid",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "invalid-write-id",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "not-a-uuid",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "foreign-producer",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "arbitrary-caller",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 403,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "actor-mismatch",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-B",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 403,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "wrong-target-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "other-level",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "digest-mismatch",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "stale-generation",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 9,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 409,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "write-id-reuse-different-body",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "other-job",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 409,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "different-script-bytes",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 403,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "indicator-missing-join-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": null,
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "indicator-missing-level-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": null,
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "foreign-resource-join-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "GEORESOURCE",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "partial-derived-revision-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": 3,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "partial-derived-generation-binding",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": "00000000-0000-4000-8000-000000000002"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "collection-with-feature-parameter",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "FEATURE_COLLECTION",
+                    "parameters": {
+                      "simplifyGeometries": "original",
+                      "featureId": "SR1"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "single-feature-missing-id",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "SINGLE_FEATURE",
+                    "parameters": {
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "single-record-missing-record-id",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "SINGLE_FEATURE_RECORD",
+                    "parameters": {
+                      "featureId": "SR1",
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "dated-single-feature-route",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "DATED",
+                  "date": {
+                    "year": 2020,
+                    "month": 1,
+                    "day": 1
+                  },
+                  "selector": {
+                    "type": "SINGLE_FEATURE",
+                    "parameters": {
+                      "featureId": "SR1",
+                      "simplifyGeometries": "original"
+                    }
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "resource-selector-with-feature-resource",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "RESOURCE",
+                    "parameters": {}
+                  },
+                  "usedRecords": [
+                    {
+                      "featureId": "SR1",
+                      "recordId": "synthetic-record-1",
+                      "validStartDate": "2019-01-01",
+                      "validEndDate": null,
+                      "geometryDate": "2020-01-01",
+                      "valueTimes": [
+                        "2020-01-01"
+                      ]
+                    }
+                  ],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": false,
+      "semanticStatus": 400,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    },
+    {
+      "id": "metadata-resource-read",
+      "indicatorId": "T",
+      "body": {
+        "applicableSpatialUnit": "K",
+        "indicatorValues": [
+          {
+            "spatialReferenceKey": "TR1",
+            "valueMapping": [
+              {
+                "indicatorValue": 100,
+                "timestamp": "2020-01-01"
+              }
+            ],
+            "valueType": "NUMERIC"
+          }
+        ],
+        "isPublic": false,
+        "ownerId": "test-owner",
+        "permissions": [
+          "viewer"
+        ],
+        "privateResult": {
+          "version": 1,
+          "policy": "PRIVATE_SOURCE_BOUND",
+          "executionId": "synthetic-job-1",
+          "executionType": "PERSONAL",
+          "actorSubject": "synthetic-person-A",
+          "producerId": "kommonitor-private-result-pe",
+          "targetSpatialUnitId": "K",
+          "expectedGeneration": 0,
+          "writeId": "00000000-0000-4000-8000-000000000001",
+          "outputDigest": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2",
+          "codeBindings": [
+            {
+              "resourceId": "synthetic-script",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "targetTimes": [
+            {
+              "timestamp": "2020-01-01",
+              "sources": [
+                {
+                  "resourceType": "INDICATOR",
+                  "resourceId": "Q",
+                  "sourceJoinId": "Q-S",
+                  "spatialUnitId": "S",
+                  "readMode": "UNDATED",
+                  "date": null,
+                  "selector": {
+                    "type": "RESOURCE",
+                    "parameters": {}
+                  },
+                  "usedRecords": [],
+                  "privateResultGeneration": null,
+                  "privateResultRevision": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "schemaValid": true,
+      "semanticStatus": 200,
+      "consumers": [
+        "DM",
+        "PA",
+        "PE"
+      ],
+      "precondition": "Synthetic authorized actor, new private target, allowed producer/configuration; fixture is not proof of runtime support."
+    }
+  ],
+  "outputDigestVectors": [
+    {
+      "caseId": "dated-indicator",
+      "canonicalUtf8": "{\"indicatorData\":{\"applicableSpatialUnit\":\"K\",\"indicatorValues\":[{\"spatialReferenceKey\":\"TR1\",\"valueMapping\":[{\"indicatorValue\":100,\"timestamp\":\"2020-01-01\"}],\"valueType\":\"NUMERIC\"}],\"isPublic\":false,\"ownerId\":\"test-owner\",\"permissions\":[\"viewer\"]},\"indicatorId\":\"T\",\"targetSpatialUnitId\":\"K\"}",
+      "sha256": "bff5c20f501d07d00af07d4c8ea3cef8a034ff2bdae1096b8ba1d0c636ea8cf2"
+    },
+    {
+      "caseId": "empty-output",
+      "canonicalUtf8": "{\"indicatorData\":{\"applicableSpatialUnit\":\"K\",\"indicatorValues\":[],\"isPublic\":false,\"ownerId\":\"test-owner\",\"permissions\":[\"viewer\"]},\"indicatorId\":\"T\",\"targetSpatialUnitId\":\"K\"}",
+      "sha256": "7da19b7f055d15e1b41cd8af023b47a3581245dc0bb2f9ce46b1aabaa73b3cc0"
+    }
+  ],
+  "rfc8785Vectors": [
+    {
+      "id": "rfc8785-section-3.2.2",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "{\"numbers\":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],\"string\":\"\\u20ac$\\u000F\\u000aA\\u0027B\\u0022\\u005c\\\\\\\"/\",\"literals\":[null,true,false]}",
+      "canonicalUtf8": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}",
+      "sha256": "2d5e01a318d0f0879ab568c4be289c8b1f64ef8921a53c6277d5e069978baacb"
+    },
+    {
+      "id": "rfc8785-negative-zero",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "-0.0",
+      "canonicalUtf8": "0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "id": "rfc8785-min-positive",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "5e-324",
+      "canonicalUtf8": "5e-324",
+      "sha256": "c46e7ca1be4c8734f373a56530787288fa2058d73d07855e9247e949f811a42a"
+    },
+    {
+      "id": "rfc8785-max-positive",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "1.7976931348623157e308",
+      "canonicalUtf8": "1.7976931348623157e+308",
+      "sha256": "c2784e1abd6317452708f3fbf9641c16b959561bc621a1d408c23a20aa2cb585"
+    },
+    {
+      "id": "rfc8785-safe-integer-boundary",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "9007199254740992",
+      "canonicalUtf8": "9007199254740992",
+      "sha256": "c681da39d7273a6a24c15c9cac3a75526ff2ecf8ba4ee60346a0c70c8163bdb2"
+    },
+    {
+      "id": "rfc8785-lower-exponent-boundary",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "0.000001",
+      "canonicalUtf8": "0.000001",
+      "sha256": "159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8"
+    },
+    {
+      "id": "rfc8785-lower-exponent",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "0.0000001",
+      "canonicalUtf8": "1e-7",
+      "sha256": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+    },
+    {
+      "id": "rfc8785-upper-exponent",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "1000000000000000000000",
+      "canonicalUtf8": "1e+21",
+      "sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+    },
+    {
+      "id": "rfc8785-utf16-sort",
+      "source": "RFC8785 sections 3.2.2, 3.2.3 and Appendix B",
+      "inputJson": "{\"\\ufb33\":1,\"\\u20ac\":2,\"\\r\":3,\"\\ud83d\\ude00\":4,\"1\":5,\"\\u0080\":6,\"\\u00f6\":7}",
+      "canonicalUtf8": "{\"\\r\":3,\"1\":5,\"\":6,\"ö\":7,\"€\":2,\"😀\":4,\"דּ\":1}",
+      "sha256": "40b1445d69d490246a983df6505c9cf7ac7c526f2b38973197c528d1817a3904"
+    }
+  ],
+  "transportCases": [
+    {
+      "id": "legacy-no-privateResult",
+      "privateResultPresent": false,
+      "producerHeaderPresent": false,
+      "status": "existing legacy behavior"
+    },
+    {
+      "id": "marked-no-provenance",
+      "privateResultPresent": false,
+      "producerHeaderPresent": false,
+      "status": 409
+    },
+    {
+      "id": "missing-normal-bearer",
+      "status": 401
+    },
+    {
+      "id": "invalid-supplied-producer",
+      "status": 401
+    },
+    {
+      "id": "valid-disallowed-producer",
+      "status": 403
+    },
+    {
+      "id": "non-readable-source",
+      "status": 403
+    },
+    {
+      "id": "unconfigured-producer",
+      "status": 503
+    },
+    {
+      "id": "oversize-manifest",
+      "status": 413
+    },
+    {
+      "id": "legacy-target-repurpose",
+      "status": 409
+    },
+    {
+      "id": "private-target-public-repurpose",
+      "status": 409
+    },
+    {
+      "id": "closed-read",
+      "status": 404
+    },
+    {
+      "id": "blocked-import-failure",
+      "status": [
+        500,
+        503
+      ]
+    },
+    {
+      "id": "provenance-with-missing-producer",
+      "privateResultPresent": true,
+      "producerHeaderPresent": false,
+      "status": 401
+    }
+  ]
+}

@@ -7,6 +7,14 @@
 
   max-width: 25vw;
 
+  .legend-classification-toggle {
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    text-align: left;
+  }
+
   .date-select {
     line-height: 0 !important;
   }
@@ -64,6 +72,40 @@
 
     .box-body {
       padding: 10px;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  :host {
+    width: min(26rem, calc(100vw - 3.5rem));
+    max-width: none;
+
+    #legendWrapper {
+      min-width: 0;
+      width: 100%;
+      max-height: 60vh;
+      max-height: 60dvh;
+      overflow-x: auto;
+      overflow-wrap: anywhere;
+
+      &:focus-visible {
+        outline: 2px solid var(--kommonitor-primary);
+        outline-offset: -2px;
+      }
+    }
+
+    .boxedLegend .row {
+      margin-left: 0;
+    }
+
+    .nav-tabs .nav-link,
+    .btn {
+      white-space: normal;
+    }
+
+    .btn-group {
+      flex-wrap: wrap;
     }
   }
 }
