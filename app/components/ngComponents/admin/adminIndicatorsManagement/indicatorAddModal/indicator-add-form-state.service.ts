@@ -593,49 +593,6 @@ export class IndicatorAddFormStateService {
     this._filteredOrganizations.set(value);
   }
 
-  // Advanced access control. Bound in the step-7 template but never part of the
-  // payload — kept so the template keeps working, not because the API reads it.
-  private get securityStep() {
-    return this.addForm.controls.security;
-  }
-  get enableTimeRestrictedAccess(): boolean {
-    return this.securityStep.controls.enableTimeRestrictedAccess.value;
-  }
-  set enableTimeRestrictedAccess(value: boolean) {
-    this.securityStep.controls.enableTimeRestrictedAccess.setValue(!!value);
-  }
-  get enableGeographicRestriction(): boolean {
-    return this.securityStep.controls.enableGeographicRestriction.value;
-  }
-  set enableGeographicRestriction(value: boolean) {
-    this.securityStep.controls.enableGeographicRestriction.setValue(!!value);
-  }
-  get accessStartDate(): string {
-    return this.securityStep.controls.accessStartDate.value;
-  }
-  set accessStartDate(value: string) {
-    this.securityStep.controls.accessStartDate.setValue(value ?? '');
-  }
-  get accessEndDate(): string {
-    return this.securityStep.controls.accessEndDate.value;
-  }
-  set accessEndDate(value: string) {
-    this.securityStep.controls.accessEndDate.setValue(value ?? '');
-  }
-  get allowedRegions(): any[] {
-    return this.securityStep.controls.allowedRegions.value;
-  }
-  set allowedRegions(value: any[]) {
-    this.securityStep.controls.allowedRegions.setValue(value ?? []);
-  }
-  availableRegions: any[] = [];
-  get enableAccessLogging(): boolean {
-    return this.securityStep.controls.enableAccessLogging.value;
-  }
-  set enableAccessLogging(value: boolean) {
-    this.securityStep.controls.enableAccessLogging.setValue(!!value);
-  }
-
   // Temporary variables for references
   indicatorNameFilter = '';
   /**
@@ -723,7 +680,6 @@ export class IndicatorAddFormStateService {
 
     // Initialize data for Step 7
     this.loadOwnerOrganizations();
-    this.availableRegions = this.availableSpatialUnits || [];
 
     this.loadingData = false;
   }
@@ -1487,12 +1443,6 @@ export class IndicatorAddFormStateService {
     this.redThreshold = null;
 
     // Reset Step 7: Access Control and Ownership
-    this.enableTimeRestrictedAccess = false;
-    this.enableGeographicRestriction = false;
-    this.accessStartDate = '';
-    this.accessEndDate = '';
-    this.allowedRegions = [];
-    this.enableAccessLogging = false;
     this.loadOwnerOrganizations();
 
     // Drop the field messages and stepper markings of the previous attempt

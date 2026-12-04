@@ -80,22 +80,12 @@ export type IndicatorReferenceValuesStepGroup = FormGroup<{
  * Step 7. `ownerOrganization` holds either the organization object or a bare id
  * — `enterEditMode` falls back to the raw `ownerId` when the organization is not
  * in the user's list, and the body builder reads `?.organizationalUnitId ?? value`.
- *
- * The advanced-access controls below the ownership block are bound in the
- * template but never reach the payload; they are kept so the template keeps
- * working, not because the API consumes them.
  */
 export type IndicatorAccessStepGroup = FormGroup<{
   ownerOrganization: FormControl<any | null>;
   /** Keyword filter of the owner dropdown — UI only, never submitted. */
   ownerOrgFilter: FormControl<string>;
   isPublic: FormControl<boolean>;
-  enableTimeRestrictedAccess: FormControl<boolean>;
-  enableGeographicRestriction: FormControl<boolean>;
-  accessStartDate: FormControl<string>;
-  accessEndDate: FormControl<string>;
-  allowedRegions: FormControl<any[]>;
-  enableAccessLogging: FormControl<boolean>;
 }>;
 
 export type IndicatorAddFormGroup = FormGroup<{
@@ -215,12 +205,6 @@ export function buildIndicatorAddForm(options: IndicatorAddFormOptions): Indicat
     ownerOrganization: new FormControl<any | null>(null),
     ownerOrgFilter: new FormControl('', { nonNullable: true }),
     isPublic: new FormControl(false, { nonNullable: true }),
-    enableTimeRestrictedAccess: new FormControl(false, { nonNullable: true }),
-    enableGeographicRestriction: new FormControl(false, { nonNullable: true }),
-    accessStartDate: new FormControl('', { nonNullable: true }),
-    accessEndDate: new FormControl('', { nonNullable: true }),
-    allowedRegions: new FormControl<any[]>([], { nonNullable: true }),
-    enableAccessLogging: new FormControl(false, { nonNullable: true }),
   });
 
   return new FormGroup({
