@@ -40,7 +40,14 @@ export class ReportingModalComponent implements OnInit, OnDestroy {
   privateAccessReady = false;
 
   async ngOnInit() {
-    await this.reportingService.validateForDisplay();
+    try {
+      const assertCurrent = await this.reportingService.validateForDisplay();
+      assertCurrent();
+    } catch (error) {
+      console.error(error);
+      this.activeModal.dismiss();
+      return;
+    }
     this.privateAccessReady = true;
     this.reportGenerationProgressService.reportingModalOpen = true;
 

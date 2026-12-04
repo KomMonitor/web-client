@@ -195,14 +195,25 @@ export class ReportingOverviewComponent implements OnInit {
 			this.initialize(data);
 		}) */
 
-  async onPageTurnClicked(orientation, index) {
+  private async enableAuthorizedPreview(): Promise<boolean> {
     this.privateAccessReady = false;
-    const assertCurrent = await this.reportingService.validateForDisplay();
-    assertCurrent();
-    this.privateAccessReady = true;
-    if (!this.reportingService.workingTemplate.pages[index + 1]) return;
+    try {
+      const assertCurrent = await this.reportingService.validateForDisplay();
+      assertCurrent();
+      this.privateAccessReady = true;
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
+  async onPageTurnClicked(orientation, index) {
     const old_page = this.reportingService.workingTemplate.pages[index];
     const new_page = this.reportingService.workingTemplate.pages[index + 1];
+    if (!(await this.enableAuthorizedPreview())) return;
+    const pages = this.reportingService.workingTemplate.pages;
+    if (!new_page || pages[index] !== old_page || pages[index + 1] !== new_page) return;
     this.reportingService.workingTemplate.pages[index] = new_page;
     this.reportingService.workingTemplate.pages[index + 1] = old_page;
 
@@ -357,7 +368,8 @@ export class ReportingOverviewComponent implements OnInit {
         //this.reportingService.workingTemplate = config.template;
         this.reportingService.workingTemplate.pages = config.pages;
         this.reportingService.setTemplateSectionsFromConfig(config);
-        await this.reportingService.validateForDisplay();
+        const assertCurrent = await this.reportingService.validateForDisplay();
+        assertCurrent();
 
         // register echarts maps
         for (const section of this.reportingService.getSectionsAsArray()) {
@@ -409,9 +421,7 @@ export class ReportingOverviewComponent implements OnInit {
 
   // new to cover added sections
   async setupPages() {
-    const assertCurrent = await this.reportingService.validateForDisplay();
-    assertCurrent();
-    this.privateAccessReady = true;
+    if (!(await this.enableAuthorizedPreview())) return;
     // A brand-new report (or one with nothing left to prepare) has no sections to loop over,
     // so the loops below would complete instantly and announce "generation finished" without
     // anything actually having been prepared. Skip the whole progress/banner flow in that case.
@@ -968,9 +978,12 @@ export class ReportingOverviewComponent implements OnInit {
   }
 
   async exportConfig() {
-    const assertCurrent = await this.reportingService.validateForDisplay();
-    assertCurrent();
     try {
+      const assertCurrent = await this.reportingService.validateForDisplay();
+      assertCurrent();
+      if (!this.reportingService.workingTemplate.pages.length) {
+        throw new Error('Keine aktuell verfügbaren Berichtsseiten.');
+      }
       const jsonToExport: any = {};
 
       this.reportingService.workingTemplate.pages = this.removeCircularReferences(

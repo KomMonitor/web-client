@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NotificationService } from 'components/ngComponents/common/notification/notification.service';
 import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
@@ -89,35 +90,115 @@ export interface ImportData {
 export class ReportingService {
   private envConfigService = inject(EnvConfigService);
   private privateAccess = inject(PrivateResultAccessService);
+  private notifications = inject(NotificationService);
+  private accessRevision = 0;
+
+  private areaKeys(feature: any): { id?: string; name?: string } {
+    const properties = feature?.properties ?? feature;
+    const id =
+      properties?.[this.envConfigService.FEATURE_ID_PROPERTY_NAME] ?? properties?.id ?? feature?.id;
+    const name = properties?.[this.envConfigService.FEATURE_NAME_PROPERTY_NAME] ?? properties?.name;
+    return {
+      id:
+        (typeof id === 'string' && id.trim()) || (typeof id === 'number' && Number.isFinite(id))
+          ? 'id:' + id
+          : undefined,
+      name: typeof name === 'string' && name.trim() ? 'name:' + name : undefined,
+    };
+  }
+
+  /** Snapshot the full feature collection used by overview maps, rankings and tables. */
+  snapshotIndicatorAreas(features: any[]): string[] | undefined {
+    const keys = new Set<string>();
+    for (const feature of features) {
+      const { id, name } = this.areaKeys(feature);
+      const key = id ?? name;
+      if (!key) return undefined;
+      keys.add(key);
+    }
+    return [...keys];
+  }
+
+  private async checkIndicatorAreas(copies: Set<any>) {
+    const section = copies.values().next().value;
+    const { features, assertCurrent } = await this.privateAccess.readSpatialUnitFeatures(section);
+    const readable = new Set<string>();
+    for (const feature of features) {
+      const { id, name } = this.areaKeys(feature);
+      if (!id && !name) throw new Error('Ungültige Gebietskennung in der Datenantwort.');
+      if (id) readable.add(id);
+      if (name) readable.add(name);
+    }
+    // A legacy configuration without a complete snapshot can contain opaque chart images.
+    const hasSnapshot = [...copies].every(
+      (copy) => Array.isArray(copy.indicatorAreaKeys) && copy.indicatorAreaKeys.length > 0
+    );
+    const stillReadable =
+      hasSnapshot &&
+      [...copies].every((copy) => copy.indicatorAreaKeys.every((key: string) => readable.has(key)));
+    return { section, assertCurrent, stillReadable, hasSnapshot };
+  }
 
   /** Revalidate before reusing baked pages as a new preview or download. */
   async validateForDisplay(): Promise<() => void> {
+    const revision = this.accessRevision;
     const sections = [
       ...this.getSectionsAsArray(),
       ...(this.selectedTemplate?.pages ?? []).map((page) => page.templateSection),
       ...(this.tempTemplate?.pages ?? []).map((page) => page.templateSection),
     ].filter((section) => section?.indicatorId);
-    const unique = sections.filter(
-      (section, i) =>
-        sections.findIndex(
-          (other) =>
-            other.indicatorId === section.indicatorId &&
-            other.spatialUnitName === section.spatialUnitName
-        ) === i
-    );
-    const checked = await Promise.allSettled(
-      unique.map((section) => this.privateAccess.ensureAvailable(section, section.spatialUnitName))
-    );
-    const current = checked
-      .filter((result) => result.status === 'fulfilled')
-      .map((result) => result.value);
-    // Denied sections have been removed by discardPrivateIndicator. Other report sections remain usable.
-    return () => current.forEach((assertCurrent) => assertCurrent());
+    const indicatorSections = new Map<string, Set<any>>();
+    for (const section of sections) {
+      const key = JSON.stringify([section.indicatorId, section.spatialUnitName]);
+      if (!indicatorSections.has(key)) indicatorSections.set(key, new Set());
+      indicatorSections.get(key)!.add(section);
+    }
+
+    try {
+      const checked = await Promise.all(
+        Array.from(indicatorSections.values(), (copies) => this.checkIndicatorAreas(copies))
+      );
+      if (checked.length && revision !== this.accessRevision) {
+        throw new Error('Der Berichtsinhalt hat sich während der Prüfung geändert.');
+      }
+      checked.forEach(({ assertCurrent }) => assertCurrent());
+
+      for (const { section, stillReadable, hasSnapshot } of checked) {
+        if (stillReadable) continue;
+        this.discardIndicator(section.indicatorId, section.spatialUnitName);
+        const name = section.indicatorName || section.indicatorId;
+        const reason = hasSnapshot
+          ? `Die räumlichen Freigaben für ${name} haben sich geändert.`
+          : `Die enthaltenen Gebiete für ${name} konnten nicht geprüft werden.`;
+        this.notifications.show(
+          `${reason} Der Abschnitt wurde aus dem Bericht entfernt. Bitte den Indikator erneut hinzufügen.`
+        );
+      }
+
+      const validatedRevision = this.accessRevision;
+      return () => {
+        if (validatedRevision !== this.accessRevision)
+          throw new Error(
+            'Der Berichtsinhalt hat sich geändert. Bitte den Vorgang erneut starten.'
+          );
+        checked.forEach(({ assertCurrent }) => assertCurrent());
+      };
+    } catch (error) {
+      this.accessRevision++;
+      const message =
+        'Die aktuellen räumlichen Freigaben konnten nicht geprüft werden. Bitte versuchen Sie es erneut.';
+      this.notifications.showError(message);
+      throw new Error(message, { cause: error });
+    }
   }
 
-  private discardPrivateIndicator(id: string): void {
+  private discardIndicator(id: string, spatialUnitName?: string): void {
+    this.accessRevision++;
+    const matches = (section: any) =>
+      section?.indicatorId === id &&
+      (spatialUnitName === undefined || section.spatialUnitName === spatialUnitName);
     const clearSection = (section) => {
-      if (section?.indicatorId !== id) return;
+      if (!matches(section)) return;
       const names = [
         ...(section.echartsRegisteredMapNames ?? []),
         ...(section.echartsMaps ?? []).map((map) => map.name),
@@ -127,17 +208,22 @@ export class ReportingService {
       delete section.echartsMaps;
       delete section.geoJSON;
       delete section.regionalReferenceValues;
+      delete section.indicatorAreaKeys;
     };
     this.getSectionsAsArray().forEach(clearSection);
     const discardPages = (template) => {
       if (!template?.pages) return;
       for (let i = template.pages.length - 1; i >= 0; i--) {
         const page = template.pages[i];
-        if (page.templateSection?.indicatorId !== id) continue;
+        if (!matches(page.templateSection)) continue;
         clearSection(page.templateSection);
         delete page.generatedData;
         for (const element of page.pageElements ?? []) {
           element.leafletMap?.remove?.();
+          delete element.leafletMap;
+          for (const map of element.echartsMaps ?? []) {
+            echarts.registerMap(map.name, { type: 'FeatureCollection', features: [] } as any);
+          }
           delete element.tableData;
           delete element.echartsOptions;
           delete element.echartsMaps;
@@ -150,19 +236,17 @@ export class ReportingService {
     discardPages(this.tempTemplate);
     if (this.importConfig) {
       discardPages(this.importConfig);
+      discardPages(this.importConfig.template);
+      this.importConfig.templateSections.forEach(clearSection);
       this.importConfig.templateSections = this.importConfig.templateSections.filter(
-        (section: any) => section.indicatorId !== id
+        (section) => !matches(section)
       );
     }
     this.setValue({
       ...this.currentValue,
       sections: {
-        indicators: this.templateSections.indicators.filter(
-          (section) => section.indicatorId !== id
-        ),
-        georesources: this.templateSections.georesources.filter(
-          (section) => section.indicatorId !== id
-        ),
+        indicators: this.templateSections.indicators.filter((section) => !matches(section)),
+        georesources: this.templateSections.georesources.filter((section) => !matches(section)),
       },
     });
   }
@@ -212,7 +296,7 @@ export class ReportingService {
   constructor() {
     this.privateAccess.invalidated$
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((id) => this.discardPrivateIndicator(id));
+      .subscribe((id) => this.discardIndicator(id));
     this.config = {
       sectionContentControl: {
         baseMapSelect: {

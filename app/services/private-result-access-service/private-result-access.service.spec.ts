@@ -196,8 +196,16 @@ describe('private result action boundaries with real Angular HTTP and state', ()
 
   it('removes baked images and tables of a denied report while retaining an independent section', async () => {
     const reporting = TestBed.inject(ReportingService);
-    const privateSection = { indicatorId: 'T', spatialUnitName: 'Gebiet' };
-    const publicSection = { indicatorId: 'U', spatialUnitName: 'Gebiet' };
+    const privateSection = {
+      indicatorId: 'T',
+      spatialUnitName: 'Gebiet',
+      indicatorAreaKeys: ['id:T'],
+    };
+    const publicSection = {
+      indicatorId: 'U',
+      spatialUnitName: 'Gebiet',
+      indicatorAreaKeys: ['id:U'],
+    };
     const deniedPage: any = {
       id: 1,
       templateSection: privateSection,
@@ -216,8 +224,12 @@ describe('private result action boundaries with real Angular HTTP and state', ()
       sections: { indicators: [privateSection, publicSection], georesources: [] },
     });
     const pending = reporting.validateForDisplay();
+    const rejected = expect(pending).rejects.toThrow('Freigaben konnten nicht geprüft werden');
     probe().flush({}, { status: 404, statusText: 'Unavailable' });
-    (await pending)();
+    http
+      .expectOne((request) => request.url.endsWith('/indicators/U/K/without-geometry'))
+      .flush([{ ID: 'U' }]);
+    await rejected;
     expect(reporting.workingTemplate.pages).toEqual([publicPage]);
     expect(deniedPage.generatedData).toBeUndefined();
     expect(deniedPage.pageElements[0].tableData).toBeUndefined();
@@ -282,7 +294,12 @@ describe('private result action boundaries with real Angular HTTP and state', ()
 
   it('does not download a fully serialized old DOCX when a concurrent action discovers revocation', async () => {
     const reporting = TestBed.inject(ReportingService);
-    const section = { indicatorId: 'T', spatialUnitName: 'Gebiet', pageConfig: reporting.config };
+    const section = {
+      indicatorId: 'T',
+      spatialUnitName: 'Gebiet',
+      pageConfig: reporting.config,
+      indicatorAreaKeys: ['id:T'],
+    };
     reporting.setValue({
       ...reporting.currentValue,
       sections: { indicators: [section], georesources: [] },
@@ -322,7 +339,7 @@ describe('private result action boundaries with real Angular HTTP and state', ()
     try {
       jest.mocked(saveAs).mockClear();
       const oldDownload = component.generateReport('docx');
-      probe().flush([{ DATE_2020: 100 }]);
+      probe().flush([{ ID: 'T', DATE_2020: 100 }]);
       await Promise.race([
         serialized,
         oldDownload.then(() => {

@@ -1824,6 +1824,7 @@ export class IndicatorAddComponent implements OnInit {
               if (page.generatedData) {
                 page.generatedData.echarts[pageElement.type] = map.getDataURL({ pixelRatio: 2 });
               }
+              this.recordPageIndicator(page);
             }
           } else {
             if (page.generatedData && page.generatedData.isComplete) {
@@ -1872,6 +1873,9 @@ export class IndicatorAddComponent implements OnInit {
     this.selectedIndicator.geoJSON.features = createLowerCaseNameProperty(
       this.selectedIndicator.geoJSON.features
     );
+    const indicatorAreaKeys = this.reportingService.snapshotIndicatorAreas(
+      this.selectedIndicator.geoJSON.features
+    );
     if (
       this.selectedIndicator.geoJSON.features[0] &&
       !this.selectedIndicator.geoJSON.features[0].properties.bbox
@@ -1903,10 +1907,11 @@ export class IndicatorAddComponent implements OnInit {
               if (page.generatedData) {
                 page.generatedData.echarts[pageElement.type] = map.getDataURL({ pixelRatio: 2 });
               }
+              this.recordPageIndicator(page, indicatorAreaKeys);
             }
           } else {
             if (page.generatedData && page.generatedData.isComplete) {
-              await this.preparePageForIndicatorAdd(i, page);
+              await this.preparePageForIndicatorAdd(i, page, indicatorAreaKeys);
             }
           }
         }
@@ -2203,14 +2208,45 @@ export class IndicatorAddComponent implements OnInit {
       this.selectedSpatialUnit
     );
     assertCurrent();
+    const spatialUnitName =
+      this.selectedSpatialUnit.spatialUnitName ?? this.selectedSpatialUnit.spatialUnitLevel;
+    const pages = this.reportingService.clonedTemplate.pages.filter((page) => page.hidden !== true);
+    const preparedPage = pages.find(
+      (page) =>
+        page.templateSection?.indicatorAreaKeys &&
+        page.templateSection.indicatorId === this.selectedIndicator?.indicatorId &&
+        page.templateSection.spatialUnitName === spatialUnitName
+    );
+    let indicatorAreaKeys = preparedPage?.templateSection.indicatorAreaKeys;
+    if (this.selectedPoiLayer) {
+      const mapSections = pages
+        .filter((page) => page.pageElements.some((element) => element.type === 'map'))
+        .map((page) => page.templateSection);
+      const indicatorId = this.selectedIndicator?.indicatorId;
+      if (
+        mapSections.some(
+          (section) =>
+            section?.indicatorId !== indicatorId ||
+            (indicatorId && !section.indicatorAreaKeys?.length)
+        )
+      ) {
+        this.mapErrorNotificationService.displayMapApplicationError(
+          'Bitte die Karten des Erreichbarkeitsberichts erneut vorbereiten.'
+        );
+        return;
+      }
+      indicatorAreaKeys = indicatorId
+        ? [...new Set(mapSections.flatMap((section) => section.indicatorAreaKeys))]
+        : undefined;
+    }
     const templateSection = {
       applicableSpatialUnits: this.selectedIndicator?.applicableSpatialUnits,
       indicatorName: this.selectedIndicator ? this.selectedIndicator.indicatorName : '',
       indicatorId: this.selectedIndicator ? this.selectedIndicator.indicatorId : '',
+      indicatorAreaKeys,
       poiLayerName: this.selectedPoiLayer ? this.selectedPoiLayer.datasetName : '',
       georesourceId: this.selectedPoiLayer ? this.selectedPoiLayer.georesourceId : '',
-      spatialUnitName:
-        this.selectedSpatialUnit.spatialUnitName ?? this.selectedSpatialUnit.spatialUnitLevel,
+      spatialUnitName,
       absoluteLabelPositions: this.absoluteLabelPositions,
       echartsRegisteredMapNames: this.echartsRegisteredMapNames,
       echartsMaps: [],
@@ -2220,9 +2256,7 @@ export class IndicatorAddComponent implements OnInit {
     };
 
     // remove pages not visible
-    this.reportingService.clonedTemplate.pages = this.reportingService.clonedTemplate.pages.filter(
-      (e) => e.hidden !== true
-    );
+    this.reportingService.clonedTemplate.pages = pages;
 
     // echarts configs / table data were already captured onto each page/pageElement by
     // preparePageForIndicatorAdd during generation (page.generatedData, pageElement.echartsOptions,
@@ -3414,6 +3448,11 @@ export class IndicatorAddComponent implements OnInit {
       throw new Error("Diagrams can't be initialized since they were not prepared previously.");
     }
 
+    // Area selections and area pages do not cover the data used by the report overview.
+    const indicatorAreaKeys = this.selectedIndicator
+      ? this.reportingService.snapshotIndicatorAreas(this.selectedIndicator.geoJSON.features)
+      : undefined;
+
     // prepare O(1) access to geoJSON features used within each page
     // Reachability templates always resolve page.area via the POI/reachability dataset - an
     // optionally-added indicator is only an overlay and must never replace that lookup map. The
@@ -3481,7 +3520,7 @@ export class IndicatorAddComponent implements OnInit {
 
       const page = this.reportingService.clonedTemplate.pages[i];
       if (this.isPageInPreview(page, i)) {
-        await this.preparePageForIndicatorAdd(i, page);
+        await this.preparePageForIndicatorAdd(i, page, indicatorAreaKeys);
         processedPageIds.add(page.id);
         // Still prepare the hidden orientation twin above (so toggling it later is instant), but
         // only count visible pages towards the progress shown to the user.
@@ -3515,7 +3554,7 @@ export class IndicatorAddComponent implements OnInit {
 
       const page = this.reportingService.clonedTemplate.pages[i];
       if (!processedPageIds.has(page.id)) {
-        await this.preparePageForIndicatorAdd(i, page);
+        await this.preparePageForIndicatorAdd(i, page, indicatorAreaKeys);
         processedPageIds.add(page.id);
         if (this.showThisPage(page)) {
           totalPreparedCount++;
@@ -3583,14 +3622,22 @@ export class IndicatorAddComponent implements OnInit {
     };
   }
 
-  async preparePageForIndicatorAdd(idx: number, page: any) {
+  private recordPageIndicator(page: any, indicatorAreaKeys?: string[]) {
     page.templateSection = {
       ...page.templateSection,
       indicatorId: this.selectedIndicator?.indicatorId,
+      indicatorName: this.selectedIndicator?.indicatorName,
+      indicatorAreaKeys,
+      georesourceId: this.selectedPoiLayer?.georesourceId,
+      echartsRegisteredMapNames: this.echartsRegisteredMapNames,
       spatialUnitName:
         this.selectedSpatialUnit?.spatialUnitName ?? this.selectedSpatialUnit?.spatialUnitLevel,
       applicableSpatialUnits: this.selectedIndicator?.applicableSpatialUnits,
     };
+  }
+
+  async preparePageForIndicatorAdd(idx: number, page: any, indicatorAreaKeys?: string[]) {
+    this.recordPageIndicator(page, indicatorAreaKeys);
     const assertCurrent = this.privateAccess.capture(this.selectedIndicator);
     try {
       await this.prepareAuthorizedPage(idx, page);

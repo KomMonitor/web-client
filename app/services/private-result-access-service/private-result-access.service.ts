@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, firstValueFrom, tap } from 'rxjs';
@@ -45,24 +45,31 @@ export class PrivateResultAccessService {
       : indicator;
   }
 
-  private joins(indicator: any, spatialUnit?: any): any[] {
+  private spatialUnits(indicator: any): any[] {
     const metadata = this.metadata(indicator);
     // A report section can hold a copied marker. Also inspect the current store,
     // so a section made before a metadata reload cannot erase a known marker.
     const stored = this.indicators.getIndicatorMetadataById(metadata?.indicatorId ?? indicator);
-    const joins = [
-      ...(metadata?.applicableSpatialUnits ?? []),
-      ...(stored?.applicableSpatialUnits ?? []),
-    ];
+    return [...(metadata?.applicableSpatialUnits ?? []), ...(stored?.applicableSpatialUnits ?? [])];
+  }
+
+  private matchesSpatialUnit(join: any, spatialUnit: any): boolean {
     const id = spatialUnit?.spatialUnitId;
     const name =
       typeof spatialUnit === 'string'
         ? spatialUnit
         : (spatialUnit?.spatialUnitName ?? spatialUnit?.spatialUnitLevel);
+    return (
+      (id != null && join.spatialUnitId === id) || (name != null && join.spatialUnitName === name)
+    );
+  }
+
+  private joins(indicator: any, spatialUnit?: any): any[] {
+    const joins = this.spatialUnits(indicator);
     return joins.filter(
       (join, index) =>
         (join.privateResultGeneration != null || join.privateResultState != null) &&
-        (!spatialUnit || join.spatialUnitId === id || join.spatialUnitName === name) &&
+        (!spatialUnit || this.matchesSpatialUnit(join, spatialUnit)) &&
         joins.findIndex(
           (other) =>
             other.spatialUnitId === join.spatialUnitId &&
@@ -93,6 +100,51 @@ export class PrivateResultAccessService {
     };
   }
 
+  private async requestSpatialUnitFeatures(id: string, spatialUnitId: string): Promise<any[]> {
+    const response: any = await firstValueFrom(
+      this.http.get(
+        this.cache.getBaseUrlToKomMonitorDataAPI_spatialResource() +
+          '/indicators/' +
+          encodeURIComponent(id) +
+          '/' +
+          encodeURIComponent(spatialUnitId) +
+          '/without-geometry',
+        { headers: new HttpHeaders({ 'Cache-Control': 'no-cache' }) }
+      )
+    );
+    if (Array.isArray(response)) return response;
+    if (response?.type === 'FeatureCollection' && Array.isArray(response.features))
+      return response.features;
+    throw new Error('Ungültige Datenantwort');
+  }
+
+  /** Read the areas this report section can currently use, including ordinary indicators. */
+  async readSpatialUnitFeatures(
+    section: any
+  ): Promise<{ features: any[]; assertCurrent: () => void }> {
+    const assertCurrent = this.capture(section);
+    const unit = this.spatialUnits(section).find(
+      (join) => join.spatialUnitId && this.matchesSpatialUnit(join, section.spatialUnitName)
+    );
+    try {
+      if (!unit) throw new Error('Die Raumebene ist aktuell nicht verfügbar.');
+      const features = await this.requestSpatialUnitFeatures(
+        section.indicatorId,
+        unit.spatialUnitId
+      );
+      assertCurrent();
+      return { features, assertCurrent };
+    } catch (error) {
+      assertCurrent();
+      if (this.isMarked(section, section.spatialUnitName)) {
+        this.discard(section.indicatorId);
+      } else if (error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status)) {
+        return { features: [], assertCurrent };
+      }
+      throw error;
+    }
+  }
+
   /** Every action performs a fresh authenticated read, including when all values/images are cached. */
   async ensureAvailable(indicator: any, spatialUnit?: any): Promise<() => void> {
     const metadata = this.metadata(indicator);
@@ -101,19 +153,8 @@ export class PrivateResultAccessService {
     let joins = this.joins(indicator, spatialUnit);
     let authorizedEmpty = false;
     if (!joins.length && spatialUnit && this.isMarked(indicator)) {
-      const units = [
-        ...(metadata?.applicableSpatialUnits ?? []),
-        ...(this.indicators.getIndicatorMetadataById(id)?.applicableSpatialUnits ?? []),
-      ];
-      const name =
-        typeof spatialUnit === 'string'
-          ? spatialUnit
-          : (spatialUnit.spatialUnitName ?? spatialUnit.spatialUnitLevel);
       if (
-        !units.some(
-          (unit) =>
-            unit.spatialUnitId === spatialUnit.spatialUnitId || unit.spatialUnitName === name
-        )
+        !this.spatialUnits(indicator).some((unit) => this.matchesSpatialUnit(unit, spatialUnit))
       ) {
         joins = this.joins(indicator);
       }
@@ -121,27 +162,9 @@ export class PrivateResultAccessService {
     await Promise.all(
       joins.map(async (join) => {
         try {
-          const response: any = await firstValueFrom(
-            this.http.get(
-              this.cache.getBaseUrlToKomMonitorDataAPI_spatialResource() +
-                '/indicators/' +
-                encodeURIComponent(id) +
-                '/' +
-                encodeURIComponent(join.spatialUnitId) +
-                '/without-geometry',
-              { headers: new HttpHeaders({ 'Cache-Control': 'no-cache' }) }
-            )
-          );
+          const features = await this.requestSpatialUnitFeatures(id, join.spatialUnitId);
           assertCurrent();
-          // An authorized empty result is valid. An unexpected/login response is not proof of access.
-          if (
-            !Array.isArray(response) &&
-            !(response?.type === 'FeatureCollection' && Array.isArray(response.features))
-          ) {
-            throw new Error('Ungültige Datenantwort');
-          }
-          if ((Array.isArray(response) ? response : response.features).length === 0)
-            authorizedEmpty = true;
+          if (features.length === 0) authorizedEmpty = true;
         } catch {
           assertCurrent();
           this.discard(id);
