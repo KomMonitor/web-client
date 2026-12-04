@@ -700,6 +700,7 @@
     "STEP_ACCESS": {
       "SUBTITLE": "Angaben über Zugriffsrechte und Eigentümerschaft des Indikators",
       "NOTE_TEXT": "Hier können Sie die Zugriffsrechte und Eigentümerschaft des Indikators konfigurieren.",
+      "EDIT_MODE_READONLY": "Eigentümer, öffentlicher Zugriff und Zugriffsrechte werden beim Bearbeiten nur angezeigt und nicht gespeichert. Ändern lassen sie sich in der Indikatorliste über „{{action}}“ (Schloss-Symbol).",
       "OWNER_ORG": "Eigentümer-Organisation",
       "FILTER_ORG_PLACEHOLDER": "Organisation filtern",
       "SELECT_OWNER_ORG_OPTION": "-- Eigentümer-Organisation wählen --",

@@ -662,6 +662,58 @@ describe('IndicatorAddFormStateService', () => {
       expect(service.editIndicatorId).toBeNull();
     });
 
+    // Step 7 is display only in edit mode (review P2): the PATCH carries neither
+    // ownership, visibility nor permissions, so the step shows the dataset's values.
+    it('shows the owner by name in edit mode, else by its raw id', () => {
+      service.enterEditMode(dataset);
+      expect(service.ownerDisplayName).toBe('Stadt');
+
+      service.enterEditMode({ ...dataset, ownerId: 'org-unknown' });
+      expect(service.ownerDisplayName).toBe('org-unknown');
+
+      service.enterEditMode({ ...dataset, ownerId: undefined });
+      expect(service.ownerDisplayName).toBe('');
+    });
+
+    it('shows the dataset visibility in edit mode, even after a form reset', () => {
+      service.enterEditMode(dataset);
+
+      service.resetForm();
+
+      expect(service.isPublic).toBe(false);
+      expect(service.displayedIsPublic).toBe(true);
+    });
+
+    it('follows the owner and visibility fields outside edit mode', () => {
+      service.ownerOrganization = OWNER_UNIT;
+      service.isPublic = true;
+
+      expect(service.ownerDisplayName).toBe('Stadt');
+      expect(service.displayedIsPublic).toBe(true);
+    });
+
+    it('shows the role grid in edit mode even when the dataset has no owner', () => {
+      service.enterEditMode({ ...dataset, ownerId: undefined });
+
+      expect(service.showRoleForm).toBe(true);
+    });
+
+    it('keeps the dataset permissions when a metadata file is imported in edit mode', async () => {
+      const importFile = () =>
+        new File([JSON.stringify({ metadata: {}, permissions: ['p-imported'] })], 'metadata.json');
+      service.enterEditMode(dataset);
+
+      // Without a grid: the stored selection stays the dataset's.
+      await service.parseMetadataFromFile(importFile());
+      expect(service.getSelectedRoleIds()).toEqual(['p-view']);
+
+      // With a grid: the import does not re-check it.
+      const grid = fakeRoleGrid();
+      service.attachRoleGrid(grid as unknown as RoleManagementGridComponent);
+      await service.parseMetadataFromFile(importFile());
+      expect(grid.applyPermissions).not.toHaveBeenCalled();
+    });
+
     it('BUG: resetForm does not leave edit mode (documented)', () => {
       service.enterEditMode(dataset);
 

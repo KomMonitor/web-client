@@ -299,8 +299,10 @@ export class RoleManagementDataGridHelperService {
         input.type = 'checkbox';
         input.checked = isChecked;
 
-        // Disable viewer if dataset owner or if editor/creator selection implies viewer
+        // Disable viewer in a read-only grid, if dataset owner, or if editor/creator
+        // selection implies viewer
         if (
+          this.params.data._readOnly === true ||
           this.params.data.datasetOwner === true ||
           this.params.data._viewerDisabledBecauseOfEditor === true ||
           this.params.data._viewerDisabledBecauseOfCreator === true
@@ -372,8 +374,10 @@ export class RoleManagementDataGridHelperService {
         input.type = 'checkbox';
         input.checked = isChecked;
 
-        // Disable editor if dataset owner or if creator selection implies editor
+        // Disable editor in a read-only grid, if dataset owner, or if creator
+        // selection implies editor
         if (
+          this.params.data._readOnly === true ||
           this.params.data.datasetOwner === true ||
           this.params.data._editorDisabledBecauseOfCreator === true
         ) {
@@ -461,8 +465,8 @@ export class RoleManagementDataGridHelperService {
         input.type = 'checkbox';
         input.checked = isChecked;
 
-        // Disable creator if dataset owner is true
-        if (this.params.data.datasetOwner === true) {
+        // Disable creator in a read-only grid or if dataset owner is true
+        if (this.params.data._readOnly === true || this.params.data.datasetOwner === true) {
           input.disabled = true;
         } else {
           input.disabled = false;

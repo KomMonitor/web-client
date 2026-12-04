@@ -700,6 +700,7 @@
     "STEP_ACCESS": {
       "SUBTITLE": "Information about access rights and ownership of the indicator",
       "NOTE_TEXT": "Here you can configure the access rights and ownership of the indicator.",
+      "EDIT_MODE_READONLY": "Owner, public access and access rights are only shown here and are not saved when editing. Change them in the indicator list via “{{action}}” (lock icon).",
       "OWNER_ORG": "Owning organization",
       "FILTER_ORG_PLACEHOLDER": "Filter organization",
       "SELECT_OWNER_ORG_OPTION": "-- Select owning organization --",

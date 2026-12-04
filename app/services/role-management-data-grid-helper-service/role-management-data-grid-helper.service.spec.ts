@@ -85,6 +85,35 @@ describe('RoleManagementDataGridHelperService', () => {
     expect(options.rowData.every((row: any) => row !== undefined)).toBe(true);
   });
 
+  describe('checkbox renderers', () => {
+    const levels = ['viewer', 'editor', 'creator'] as const;
+
+    // One row holding all three permission levels, none of them checked.
+    function renderCheckbox(level: (typeof levels)[number], rowFlags: Record<string, boolean>) {
+      const components = service.getRoleManagementComponents();
+      const renderer = new components[`CheckboxRenderer_${level}`]();
+      renderer.init({
+        data: {
+          permissions: levels.map((permissionLevel) => ({
+            permissionId: `p-${permissionLevel}`,
+            permissionLevel,
+            isChecked: false,
+          })),
+          ...rowFlags,
+        },
+      });
+      return renderer.getGui() as HTMLInputElement;
+    }
+
+    it.each(levels)('disables the %s checkbox in a read-only row', (level) => {
+      expect(renderCheckbox(level, { _readOnly: true }).disabled).toBe(true);
+    });
+
+    it.each(levels)('leaves the %s checkbox enabled in an editable row', (level) => {
+      expect(renderCheckbox(level, {}).disabled).toBe(false);
+    });
+  });
+
   it('keeps the first two units on top and sorts the rest by name', () => {
     const accessControl = ['public', 'kommonitor', 'Zeta', 'Alpha'].map((name, i) => ({
       name,

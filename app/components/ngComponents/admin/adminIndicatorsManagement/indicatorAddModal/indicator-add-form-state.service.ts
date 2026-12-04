@@ -422,6 +422,24 @@ export class IndicatorAddFormStateService {
     this.addForm.controls.security.controls.isPublic.setValue(!!value);
   }
 
+  // Step 7 is display only in edit mode: the metadata PATCH carries neither
+  // ownership nor visibility, both are changed in the indicator's access dialog.
+  // These read the edited dataset there, so neither the owner picker's list (the
+  // owner may be outside it) nor a form reset can make the display wrong.
+  get ownerDisplayName(): string {
+    if (this.editMode) {
+      const ownerId = this.editIndicatorDataset?.ownerId;
+      if (!ownerId) {
+        return '';
+      }
+      return this.accessControlService.getAccessControlById(ownerId)?.name ?? ownerId;
+    }
+    return this.ownerOrganization?.name ?? '';
+  }
+  get displayedIsPublic(): boolean {
+    return this.editMode ? !!this.editIndicatorDataset?.isPublic : this.isPublic;
+  }
+
   // The role grid is the shared <app-role-management-grid> rendered by the step-7
   // access component. Because the step components are created/destroyed while
   // navigating the wizard, step 7 attaches its grid here on view init and detaches
@@ -1225,7 +1243,8 @@ export class IndicatorAddFormStateService {
     }
 
     // Parse role permissions: pre-check the imported permissions in the role grid.
-    if (this.metadataImportSettings.permissions) {
+    // Not in edit mode: the grid is read-only there and the PATCH would not send them.
+    if (!this.editMode && this.metadataImportSettings.permissions) {
       this.storedPermissionIds = [...this.metadataImportSettings.permissions];
       this.attachedRoleGrid?.applyPermissions(this.storedPermissionIds);
     }
@@ -1567,7 +1586,7 @@ export class IndicatorAddFormStateService {
    */
   rebuildRoleManagementGrid() {
     const ownerId = this.getSelectedOwnerId();
-    this.showRoleForm = !!ownerId;
+    this.showRoleForm = this.editMode || !!ownerId;
     this.storedPermissionIds = null;
     this.seedAttachedRoleGrid();
     this.roleGridRevision.update((revision) => revision + 1);
