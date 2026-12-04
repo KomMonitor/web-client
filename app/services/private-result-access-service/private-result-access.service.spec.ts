@@ -186,11 +186,13 @@ describe('private result action boundaries with real Angular HTTP and state', ()
 
   it('rechecks before opening a cached statistical sidebar', async () => {
     const sidebar = TestBed.inject(SidebarStateService);
+    const previousPanel = sidebar.activeElement();
+    expect(previousPanel).not.toBe('sidebarDiagramsCollapse');
     const pending = sidebar.toggleActive('sidebarDiagramsCollapse');
-    expect(sidebar.activeElement()).toBe('');
+    expect(sidebar.activeElement()).toBe(previousPanel);
     probe().flush({}, { status: 404, statusText: 'Unavailable' });
     await pending;
-    expect(sidebar.activeElement()).toBe('');
+    expect(sidebar.activeElement()).toBe(previousPanel);
     expect(selection.allFeaturesSum()).toBeUndefined();
   });
 
