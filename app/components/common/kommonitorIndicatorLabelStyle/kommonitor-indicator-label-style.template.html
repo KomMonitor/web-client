@@ -90,6 +90,17 @@
 				<i class="fas" ng-class="mode.icon"></i>
 			</span>
 
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Bei Kollision verschieben statt ausblenden: nutzt leaflet-mapwithlabels Spiralsuche
+			     + Hilfslinie (siehe leaflet-mapwithlabels.js: labelAvoidOverlap), damit optional alle
+			     Raumeinheiten beschriftet bleiben und trotzdem eindeutig zuordenbar sind. -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.avoidOverlap}"
+				ng-click="toggleAvoidOverlap()" title="Bei Kollision verschieben statt ausblenden (mit Hilfslinie)">
+				<i class="fas fa-arrows-up-down-left-right"></i>
+			</span>
+
 		</div>
 	</div>
 </div>

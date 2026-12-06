@@ -53,6 +53,11 @@ angular
 							$scope.onChangeIndicatorLabelBackgroundToggle();
 						};
 
+						$scope.toggleAvoidOverlap = function () {
+							labelConfig.avoidOverlap = !labelConfig.avoidOverlap;
+							$scope.onChangeIndicatorLabelStyle();
+						};
+
 						// the "Ausrichtung/Umbruch" toolbar group combines the "wrapEnabled" and "textAlign"
 						// config fields into a single, mutually exclusive 3-button toggle (like Word's
 						// paragraph alignment buttons): single line, or wrapped+centered, or wrapped+left

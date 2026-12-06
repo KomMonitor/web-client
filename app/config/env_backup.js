@@ -142,6 +142,7 @@ try {
     fontColor: "#000000",
     showBackground: false,
     backgroundColor: "#ffffff",
+    avoidOverlap: false, // if true, colliding labels are displaced (leaflet-mapwithlabels: labelAvoidOverlap) and connected to their spatial unit with a leader line, instead of being hidden
 
     // automatic line wrapping of long label texts; "wrapEnabled" and "textAlign" are also
     // user-configurable via the UI (kommonitorIndicatorLabelStyle), the remaining options below
