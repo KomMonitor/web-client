@@ -14,7 +14,13 @@ L.Layer.mergeOptions({
     labelPos: 'auto',
     labelStyle: {},
     labelRepeatAlongLines: false,
-    labelRepeatDistance: 200
+    labelRepeatDistance: 200,
+    // KomMonitor customization: when a label would otherwise be dropped entirely due to a collision,
+    // search a spiral of positions around its anchor instead and place it at the first (or, failing
+    // that, least-overlapping) free spot, connected back to its anchor with a leader line - see
+    // _spiralCandidates()/_updateLabels(). Off by default so existing usages keep their original
+    // "drop on collision" behavior.
+    labelAvoidOverlap: false
 });
 
 // LayerGroup has to be modified to prevent updating labels after the addition/removal of each single sublayer
@@ -40,6 +46,12 @@ L.MapWithLabels = L.Map.extend({
         L.Map.prototype.initialize.call(this, id, options);
         
         this._labels = {}; // labels, stored by their respective layerId
+        // leader lines (labelAvoidOverlap) are rendered as plain SVG <line>s in their own overlay,
+        // appended before _labelContainer so label text always paints on top of them; the <svg> itself
+        // is kept at 1x1px with overflow:visible so it never affects layout/hit-testing of its own
+        this._leaderLineSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        this._leaderLineSvg.setAttribute('class', 'leaflet-label-leaderline-container');
+        this.getPane(this.options.labelPane).appendChild(this._leaderLineSvg);
         this._labelContainer = L.DomUtil.create('div', '', this.getPane(this.options.labelPane));
         this.on('moveend', this._updateLabels);
         this.on('zoomanim', this._zoomAnim);
@@ -59,11 +71,36 @@ L.MapWithLabels = L.Map.extend({
                 size = layer.getIcon ? layer.getIcon().options.iconSize : [layer.getRadius() * 2, layer.getRadius() * 2];
             }
             
-            // geographic reference point of the label: 
+            // geographic reference point of the label:
             // position of the marker or centroid of polygon or central opint of polyline
-            let latLng = layer.getLatLng ? layer.getLatLng() :
-                geomType.endsWith('Polygon') ? L.PolyUtil.polygonCenter(layer._defaultShape(), this.options.crs)
-                                             : L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
+            let latLng;
+            if (layer.getLatLng) {
+                latLng = layer.getLatLng();
+            }
+            else if (geomType.endsWith('Polygon')) {
+                // KomMonitor customization: the plain polygon centroid can fall outside concave/
+                // irregular shapes (common for administrative/statistical spatial units). When labels
+                // may be displaced away from it anyway (labelAvoidOverlap), prefer a point turf.js
+                // guarantees lies inside the polygon, so a leader line's start point always looks
+                // correct. Falls back to the cheap centroid when turf isn't available/loaded or the
+                // layer can't be converted to GeoJSON.
+                latLng = null;
+                if (layer.options.labelAvoidOverlap && typeof turf !== 'undefined') {
+                    try {
+                        let pt = turf.pointOnFeature(layer.toGeoJSON());
+                        let c = pt.geometry.coordinates;
+                        latLng = L.latLng(c[1], c[0]);
+                    }
+                    catch (e) {
+                        latLng = null;
+                    }
+                }
+                if (!latLng)
+                    latLng = L.PolyUtil.polygonCenter(layer._defaultShape(), this.options.crs);
+            }
+            else {
+                latLng = L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
+            }
         
             let pri = layer.options.labelPriority ? typeof layer.options.labelPriority == "function" ? layer.options.labelPriority(layer) : layer.options.labelPriority : 0;
             // labels are stored by their layer ID
@@ -98,10 +135,22 @@ L.MapWithLabels = L.Map.extend({
             let lab = this._labels[l];
             let ls = lab.span;
             if (ls) {
-                let pos = this._latLngToNewLayerPoint(lab.latLng, e.zoom, e.center);
+                let anchorPos = this._latLngToNewLayerPoint(lab.latLng, e.zoom, e.center);
+                let pos = {...anchorPos};
                 this._addOffset(pos, lab.pos, lab.layer.options.labelGap, lab);
                 ls.style.top = `${pos.y}px`;
-                ls.style.left = `${pos.x}px`; 
+                ls.style.left = `${pos.x}px`;
+                // keep a displaced label's leader line attached to both its (possibly moving) anchor
+                // and its (possibly moving) label box while the zoom animation is in progress
+                if (lab.leaderLine) {
+                    let bb = { x1: pos.x, y1: pos.y, x2: pos.x + lab.lw, y2: pos.y + lab.lh };
+                    let toX = Math.max(bb.x1, Math.min(anchorPos.x, bb.x2));
+                    let toY = Math.max(bb.y1, Math.min(anchorPos.y, bb.y2));
+                    lab.leaderLine.setAttribute('x1', anchorPos.x);
+                    lab.leaderLine.setAttribute('y1', anchorPos.y);
+                    lab.leaderLine.setAttribute('x2', toX);
+                    lab.leaderLine.setAttribute('y2', toY);
+                }
             }
         }
     },
@@ -121,9 +170,46 @@ L.MapWithLabels = L.Map.extend({
                 pos.x -= label.anchor[0] + label.lw/2;
                 pos.y -= label.anchor[1] + label.lh/2;
                 break;
+            case 'spiral':
+                // KomMonitor customization: label was placed via _spiralCandidates() (labelAvoidOverlap);
+                // offsetX/offsetY (anchor -> label top-left corner) were recorded at placement time
+                pos.x += label.offsetX;
+                pos.y += label.offsetY;
+                break;
         }
     },
-        
+
+    _spiralCandidates(lw, lh, gap) {
+        /** KomMonitor customization: candidate label positions (as {dx, dy} top-left offsets from the
+         *  anchor point) on concentric rings around the anchor, closest ring first - analogous to how
+         *  overlapping markers are commonly "spiderfied" apart. Used by _updateLabels() as a fallback
+         *  once the regular labelPos candidates all collide, so a label is displaced only as far as
+         *  necessary to find free space instead of being dropped. */
+        let candidates = [];
+        let ringStep = Math.max(lw, lh, 16);
+        let numRings = 6;
+        let anglesPerRing = 12;
+        for (let ring = 1; ring <= numRings; ring++) {
+            let radius = gap + ring * ringStep;
+            for (let a = 0; a < anglesPerRing; a++) {
+                let angle = (2 * Math.PI * a) / anglesPerRing;
+                candidates.push({
+                    dx: Math.cos(angle) * radius - lw / 2,
+                    dy: Math.sin(angle) * radius - lh / 2
+                });
+            }
+        }
+        return candidates;
+    },
+
+    _createLeaderLine() {
+        /** KomMonitor customization: a single SVG <line> element for one spiral-displaced label */
+        let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('class', 'leaflet-label-leaderline');
+        this._leaderLineSvg.appendChild(line);
+        return line;
+    },
+
     _intersects(bb1, bb2) {
         /** checks if two bounding boxes intersect */
         let b1 = L.bounds([[bb1.x1, bb1.y1], [bb1.x2, bb1.y2]]), 
@@ -134,7 +220,8 @@ L.MapWithLabels = L.Map.extend({
     _updateLabels() {
         /** updates labels on map */
         this._labelContainer.innerHTML = ''; // remove all labels
-        
+        this._leaderLineSvg.innerHTML = ''; // remove all leader lines
+
         this._bbs=[]; // array of bounding boxes.
         let bb;
 
@@ -169,6 +256,9 @@ L.MapWithLabels = L.Map.extend({
                 pos = positions[j];
                 if (pos.x < mapx1 || pos.x > mapx2 || pos.y < mapy1 || pos.y > mapy2)
                     continue; // if the reference point is out of the viewport, do nothing
+                // KomMonitor customization: the un-offset anchor position, kept around (beyond the
+                // scope of the "fits" block below) for the spiral fallback and its leader line
+                let anchorPos = {...pos};
                 let markerbb = { 
                     x1: pos.x - lab.anchor[0], 
                     y1: pos.y - lab.anchor[1], 
@@ -204,7 +294,7 @@ L.MapWithLabels = L.Map.extend({
                     let po = lab.layer.options.labelPos == 'auto' ? this._labelPosOrder : [ lab.layer.options.labelPos ];
                     lab.lw = ls.clientWidth;
                     lab.lh = ls.clientHeight;
-                    
+
                     // try possible label positions
                     for (let posi in po) {
                         fits = true;
@@ -216,9 +306,9 @@ L.MapWithLabels = L.Map.extend({
                         if (bb.x1 > mapx2 || bb.x2 < mapx1 || bb.y1 > mapy2 || bb.y2 < mapy1) {
                             fits = false;
                         }
-                        else 
+                        else
                             this._bbs.some(b => {
-                                if (this._intersects(b,bb)) {                        
+                                if (this._intersects(b,bb)) {
                                     fits = false;
                                     return true;
                                 }
@@ -227,16 +317,62 @@ L.MapWithLabels = L.Map.extend({
                             lab.pos = lp;
                             break;
                         }
-                        pos = p; // if this position did not fit, return to original marker position and try next one                   
+                        pos = p; // if this position did not fit, return to original marker position and try next one
+                    }
+
+                    // KomMonitor customization: instead of dropping this label (the behavior below for
+                    // !fits), search a spiral of positions around its anchor and take the first free one,
+                    // or - if every candidate collides - the one with the fewest overlaps, so every label
+                    // stays visible; _addOffset's 'spiral' case + the leader line keep it attached to its
+                    // true anchor once placement succeeds below.
+                    if (!fits && lab.layer.options.labelAvoidOverlap) {
+                        let candidates = this._spiralCandidates(lab.lw, lab.lh, lab.layer.options.labelGap);
+                        let bestBb = null, bestOverlaps = Infinity;
+                        for (let c of candidates) {
+                            let cbb = { x1: anchorPos.x + c.dx, y1: anchorPos.y + c.dy, x2: anchorPos.x + c.dx + lab.lw, y2: anchorPos.y + c.dy + lab.lh };
+                            if (cbb.x1 > mapx2 || cbb.x2 < mapx1 || cbb.y1 > mapy2 || cbb.y2 < mapy1)
+                                continue; // candidate (fully) outside the viewport
+                            let overlaps = 0;
+                            this._bbs.forEach(b => { if (this._intersects(b, cbb)) overlaps++; });
+                            if (overlaps < bestOverlaps) {
+                                bestOverlaps = overlaps;
+                                bestBb = cbb;
+                                if (overlaps === 0)
+                                    break; // closest (ring-ordered) collision-free candidate wins
+                            }
+                        }
+                        if (bestBb) {
+                            bb = bestBb;
+                            pos = { x: bb.x1, y: bb.y1 };
+                            lab.offsetX = bb.x1 - anchorPos.x;
+                            lab.offsetY = bb.y1 - anchorPos.y;
+                            lab.pos = 'spiral';
+                            fits = true;
+                        }
                     }
                 }
-                if (fits) { 
+                if (fits) {
                     // place label if fits
                     n++;
                     this._bbs.push(bb);
                     this._bbs.push(markerbb);
                     lab.span.style.top = `${pos.y}px`;
-                    lab.span.style.left = `${pos.x}px`; 
+                    lab.span.style.left = `${pos.x}px`;
+                    // KomMonitor customization: connect a spiral-displaced label back to its true anchor
+                    // point with a leader line, so its feature association stays unambiguous
+                    if (lab.pos === 'spiral') {
+                        let toX = Math.max(bb.x1, Math.min(anchorPos.x, bb.x2));
+                        let toY = Math.max(bb.y1, Math.min(anchorPos.y, bb.y2));
+                        let line = this._createLeaderLine();
+                        line.setAttribute('x1', anchorPos.x);
+                        line.setAttribute('y1', anchorPos.y);
+                        line.setAttribute('x2', toX);
+                        line.setAttribute('y2', toY);
+                        lab.leaderLine = line;
+                    }
+                    else {
+                        lab.leaderLine = null;
+                    }
                     // check whether the respective marker also has to be (re-)displayed
                     if (lab.layer.options.markerWithLabelOnly) {
                         let o = lab.layer._icon || lab.layer._path;

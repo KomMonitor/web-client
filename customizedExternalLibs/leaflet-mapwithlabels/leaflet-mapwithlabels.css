@@ -6,3 +6,25 @@
     padding: 2px;
     /* text-shadow: -1px -1px #fff, 1px 1px #fff, -1px 1px #fff, 1px -1px #fff, 0 -1px #fff, 0 1px #fff;     */
 }
+
+/* KomMonitor customization: connects a label displaced away from its anchor (labelAvoidOverlap) back
+   to the feature it belongs to - see _createLeaderLine()/_updateLabels() in leaflet-mapwithlabels.js.
+   Bootstrap's "svg:not(:root) { overflow: hidden; }" (specificity 0,1,1) would otherwise clip every
+   leader line to this 1x1px element, since our own single-class selector (0,1,0) loses to it; the
+   "svg." tag qualifier here brings this rule to 0,1,1 and the extra ".leaflet-pane" ancestor class to
+   0,2,1, so it always wins regardless of stylesheet load order. */
+.leaflet-pane svg.leaflet-label-leaderline-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.leaflet-label-leaderline {
+    stroke: #666;
+    stroke-width: 1;
+    stroke-dasharray: 3, 2;
+}
