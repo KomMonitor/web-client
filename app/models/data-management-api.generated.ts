@@ -4,6 +4,56 @@
  */
 
 export interface paths {
+    "/v1/spatial-access-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSpatialAccessGrants"];
+        put?: never;
+        post: operations["addSpatialAccessGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/spatial-access-grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getSpatialAccessGrantById"];
+        put: operations["updateSpatialAccessGrant"];
+        post?: never;
+        delete: operations["deleteSpatialAccessGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/spatial-access-grants/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEffectiveSpatialAccessGrant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/georesources": {
         parameters: {
             query?: never;
@@ -2484,6 +2534,55 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description PUT replaces the entire input and retains the stored target spatial unit. List mode specifies featureIds, which may be empty. Reference mode uses both reference fields and omits featureIds. Omitting georesourceIds means an empty list. The caller must be able to see and manage newly referenced georesources. Existing references to georesources the caller cannot see may be retained unchanged. A georesource may be bound to only one target spatial unit. */
+        SpatialAccessGrantInput: {
+            /** @description Set on creation. A PUT must specify the stored target spatial unit. */
+            spatialUnitId: string;
+            organizationalUnitId: string;
+            name: string;
+            featureIds?: string[];
+            /** @default [] */
+            georesourceIds: string[];
+            referenceSpatialUnitId?: string;
+            referenceFeatureId?: string;
+        } & (unknown | unknown);
+        SpatialAccessGrantOverview: {
+            /** Format: uuid */
+            readonly id: string;
+            spatialUnitId: string;
+            organizationalUnitId: string;
+            name: string;
+            featureIds: string[];
+            georesourceIds: string[];
+            /** Format: date-time */
+            readonly createdAt: string;
+            /** Format: date-time */
+            readonly updatedAt: string;
+            referenceSpatialUnitId?: string;
+            referenceFeatureId?: string;
+            /** @enum {string} */
+            readonly assignmentStatus?: "AKTUELL" | "FEHLER" | "REFERENZ_FEHLT";
+            /** Format: date-time */
+            readonly assignmentComputedAt?: string;
+            readonly assignmentMessage?: string;
+        } & (unknown | unknown);
+        SpatialAccessGrantEffectiveType: {
+            /** @enum {string} */
+            resultType: "UNBESCHRAENKT" | "TEILMENGE" | "KEIN_LESERECHT";
+            featureIds?: string[];
+            contributingGrantIds: string[];
+        } & ({
+            /** @enum {unknown} */
+            resultType?: "TEILMENGE";
+        } | {
+            /** @enum {unknown} */
+            resultType?: "UNBESCHRAENKT" | "KEIN_LESERECHT";
+        });
+        SpatialAccessGrantError: {
+            code: string;
+            /** @description Safe message that omits details of other resources */
+            message: string;
+        };
         /** CommonMetadataType */
         CommonMetadataType: {
             /**
@@ -3183,6 +3282,7 @@ export interface components {
              * @example 3c9f8b12-0001-4a1b-9c33-1a2b3c4d5e01
              */
             ownerId: string;
+            privateResult?: components["schemas"]["PrivateResultWriteInput"];
         };
         /** IndicatorPropertiesWithoutGeomType */
         IndicatorPropertiesWithoutGeomType: {
@@ -3233,6 +3333,16 @@ export interface components {
             userPermissions?: components["schemas"]["PermissionLevelType"][];
             /** @description flag whether the resource is publicly accessible */
             isPublic?: boolean;
+            /**
+             * Format: int64
+             * @description Only for already visible marked joins. Current generation for expectedGeneration. Absence does not authorize legacy-join conversion.
+             */
+            readonly privateResultGeneration?: number;
+            /**
+             * @description Read-only guard state only; no provenance/source IDs. BLOCKED and FAILED never deliver regional values.
+             * @enum {string}
+             */
+            readonly privateResultState?: "ACTIVE" | "BLOCKED" | "FAILED";
         };
         /** LastModificationOverviewType */
         LastModificationOverviewType: {
@@ -4131,15 +4241,411 @@ export interface components {
         ClassificationTypeEnum: "QUANTITATIVE" | "QUALITATIVE";
         /** @enum {string} */
         IndicatorValueTypeEnum: "NUMERIC" | "CATEGORICAL";
+        /** @description Trusted private-result provenance, version 1. Optional only for unmarked legacy imports. Mandatory together with the independently validated producer header for marked joins and every private PA/PE result. actorSubject must equal the validated normal bearer sub; producerId must equal the independently allowed producer client. Target level must equal resolveSpatialUnitForImport(applicableSpatialUnit). expectedGeneration=0 only after server proof of a wholly new join. Retry with same producer/writeId and different body is 409. This schema is transport only, not activated product support. */
+        PrivateResultWriteInput: {
+            /** @enum {integer} */
+            version: 1;
+            /** @enum {string} */
+            policy: "PRIVATE_SOURCE_BOUND";
+            executionId: string;
+            /** @enum {string} */
+            executionType: "PERSONAL" | "TECHNICAL";
+            actorSubject: string;
+            /** @enum {string} */
+            producerId: "kommonitor-private-result-pe" | "kommonitor-private-result-pa";
+            targetSpatialUnitId: string;
+            /** Format: int64 */
+            expectedGeneration: number;
+            /** Format: uuid */
+            writeId: string;
+            outputDigest: string;
+            codeBindings: components["schemas"]["PrivateResultCodeBindingInput"][];
+            targetTimes: components["schemas"]["PrivateResultTargetTimeInput"][];
+        };
+        /** @description Exactly one entry for every actually written valueMapping.timestamp, using its existing ISO date type. Complete inputs for that time; an explicitly captured empty inputs list is allowed. No duplicate or unwritten target timestamp. Global per-PUT limits apply across all times. */
+        PrivateResultTargetTimeInput: {
+            /** Format: date */
+            timestamp: string;
+            sources: components["schemas"]["PrivateResultSourceInput"][];
+        };
+        /** @description One actually performed input read, including an explicitly captured empty usedRecords list. INDICATOR requires actual sourceJoinId and spatialUnitId; linked GEORESOURCE binds its actual spatialUnitId. Other absent join/level bindings are null. DATED requires original date components, UNDATED requires date=null. Derived indicator reads bind both returned origin headers, otherwise both are null. Historical revision is retained even if the source later recomputes. No source values, URLs, tokens or grants. RESOURCE also permits actually used non-feature metadata reads, always UNDATED with an explicit empty usedRecords list; resource/actual join bindings remain mandatory. */
+        PrivateResultSourceInput: {
+            /** @enum {string} */
+            resourceType: "INDICATOR" | "SPATIAL_UNIT" | "GEORESOURCE" | "PROCESS_SCRIPT";
+            resourceId: string;
+            sourceJoinId: string | null;
+            spatialUnitId: string | null;
+            /** @enum {string} */
+            readMode: "DATED" | "UNDATED";
+            date: {
+                year: number;
+                month: number;
+                day: number;
+            } | null;
+            selector: components["schemas"]["PrivateResultSelectorInput"];
+            usedRecords: components["schemas"]["PrivateResultUsedRecordInput"][];
+            /** Format: int64 */
+            privateResultGeneration: number | null;
+            /** Format: uuid */
+            privateResultRevision: string | null;
+        };
+        /** @description Actual used contribution, no source values. featureId is the existing business ID. recordId is the real record key if present, otherwise null; never invent per-cell IDs. Validity and geometry reference dates preserve the actual read, null only when absent. valueTimes lists all actually used value dates; empty for geometry-only reads. Actual interval/date consistency is checked by Data Management. */
+        PrivateResultUsedRecordInput: {
+            featureId: string;
+            recordId: string | null;
+            /** Format: date */
+            validStartDate: string | null;
+            /** Format: date */
+            validEndDate: string | null;
+            /** Format: date */
+            geometryDate: string | null;
+            valueTimes: string[];
+        };
+        /** @description Existing process/script ID and SHA256 of actually executed, server-approved bytes. Never caller code approval. */
+        PrivateResultCodeBindingInput: {
+            resourceId: string;
+            sha256: string;
+        };
+        /** @description Original DATED path components. Must form a real calendar date; no defaulting or date truncation. */
+        PrivateResultDateInput: {
+            year: number;
+            month: number;
+            day: number;
+        };
+        /** @description Closed v1 read selector. Collection/values have no feature identifiers; SINGLE_FEATURE requires featureId; SINGLE_FEATURE_RECORD requires both featureId and featureRecordId. RESOURCE is the exact non-feature script/metadata read, with empty parameters and usedRecords. These cross-field checks are mandatory in Data Management before the write. */
+        PrivateResultSelectorInput: {
+            /** @enum {string} */
+            type: "FEATURE_COLLECTION" | "VALUES_WITHOUT_GEOMETRY" | "SINGLE_FEATURE" | "SINGLE_FEATURE_RECORD" | "RESOURCE";
+            parameters: components["schemas"]["PrivateResultQueryParametersInput"];
+        };
+        /** @description Only normalized parameters of existing DM feature/value routes. Effective geometry simplification is explicit for feature routes. No URL, SQL, credential, grant or arbitrary query map. */
+        PrivateResultQueryParametersInput: {
+            /** @enum {string} */
+            simplifyGeometries?: "original" | "weak" | "medium" | "strong";
+            featureId?: string;
+            featureRecordId?: string;
+        };
+        /** @description Safe generic error only. Never include source IDs, payload fragments, token/producer headers or DB details. Closed reads all use the identical 404 envelope. */
+        PrivateResultError: {
+            /** @enum {string} */
+            code: "INVALID_PRIVATE_RESULT" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "WRITE_FAILED" | "VALIDATION_UNAVAILABLE";
+            /** @enum {string} */
+            message: "Invalid private-result wire contract or digest." | "Authentication required or invalid." | "Private-result write forbidden." | "Resource not available." | "Private-result target or generation conflict." | "Private-result wire limits exceeded." | "Private-result write failed; target remains closed." | "Private-result validation unavailable; no activation.";
+        };
     };
-    responses: never;
+    responses: {
+        /** @description Invalid input or conflicting binding. No changes were made. */
+        GrantBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "INVALID_GRANT",
+                 *       "message": "Die Freigabe enthält unzulässige Angaben."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description The existing authentication mechanism rejected missing or invalid credentials */
+        GrantUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /** @description The caller lacks management permission or the required read access to the reference */
+        GrantForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "FORBIDDEN",
+                 *       "message": "Für diesen Vorgang fehlt die Berechtigung."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description An individual lookup returns the same response for a missing grant and one the caller cannot manage */
+        GrantNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "NOT_FOUND",
+                 *       "message": "Der angefragte Eintrag ist nicht verfügbar."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description Deletion rejected because the target spatial unit still has grants */
+        GrantTargetConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "TARGET_HAS_GRANTS",
+                 *       "message": "Vor dem Löschen der Raumebene müssen ihre Freigaben entfernt werden."
+                 *     }
+                 */
+                "application/json": components["schemas"]["SpatialAccessGrantError"];
+            };
+        };
+        /** @description Invalid private-result wire contract or digest. No source identifiers, payloads, token headers or database details. */
+        PrivateResult400: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Authentication required or invalid. No source identifiers, payloads, token headers or database details. */
+        PrivateResult401: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Private-result write forbidden. No source identifiers, payloads, token headers or database details. */
+        PrivateResult403: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Resource not available. No source identifiers, payloads, token headers or database details. */
+        PrivateResult404: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Private-result target or generation conflict. No source identifiers, payloads, token headers or database details. */
+        PrivateResult409: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Private-result wire limits exceeded. No source identifiers, payloads, token headers or database details. */
+        PrivateResult413: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Private-result write failed; target remains closed. No source identifiers, payloads, token headers or database details. */
+        PrivateResult500: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+        /** @description Private-result validation unavailable; no activation. No source identifiers, payloads, token headers or database details. */
+        PrivateResult503: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PrivateResultError"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Exact existing join entry ID from this already authorized concrete indicator/spatial-unit response, including a regular empty result. Never emitted on denied responses or pure indicator metadata. */
+        "X-Kommonitor-Indicator-Join-Id": string;
+        /** @description Active guard generation bound to already authorized response bytes. Omitted for unmarked legacy joins. No private values or origin headers on closed/public-unavailable reads. */
+        "X-Kommonitor-Private-Result-Generation": number;
+        /** @description Active historical provenance revision bound to already authorized response bytes. Persist this exact revision for derived inputs. Omitted for unmarked legacy joins. */
+        "X-Kommonitor-Private-Result-Revision": string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getSpatialAccessGrants: {
+        parameters: {
+            query?: {
+                spatialUnitId?: string;
+                organizationalUnitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of grants the caller can manage. May be empty. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"][];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+        };
+    };
+    addSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpatialAccessGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Stored grant including the calculation result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+        };
+    };
+    getSpatialAccessGrantById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grant the caller can manage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    updateSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpatialAccessGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Input fully replaced. The target spatial unit is unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantOverview"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    deleteSpatialAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grant deleted. No response body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
+    getEffectiveSpatialAccessGrant: {
+        parameters: {
+            query: {
+                spatialUnitId: string;
+                organizationalUnitId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective read access in the canonical single-group context without roles (unrestricted, subset or no read access) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpatialAccessGrantEffectiveType"];
+                };
+            };
+            400: components["responses"]["GrantBadRequest"];
+            401: components["responses"]["GrantUnauthorized"];
+            403: components["responses"]["GrantForbidden"];
+            404: components["responses"]["GrantNotFound"];
+        };
+    };
     getGeoresources: {
         parameters: {
             query?: never;
@@ -4628,7 +5134,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
         };
@@ -5190,7 +5696,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -5298,7 +5804,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
         };
@@ -5336,7 +5842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -5651,7 +6157,10 @@ export interface operations {
     updateIndicatorAsBody: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Short-lived Bearer for trusted PA/PE persister only, independently validated with existing JwtDecoder (signature, fixed issuer, exp, nbf, DM audience, allowed client and bound service-account subject, private-result-producer role). Required with privateResult/marked writes; never forwarded from external callers, to scripts, reads or job output. Normal Authorization and actual source/target rights remain mandatory. Missing required setup is 503 without write. */
+                "X-Kommonitor-Producer-Authorization"?: string;
+            };
             path: {
                 /** @description unique identifier of the selected indicator dataset */
                 indicatorId: string;
@@ -5679,27 +6188,10 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description API key is missing or invalid */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            400: components["responses"]["PrivateResult400"];
+            401: components["responses"]["PrivateResult401"];
+            403: components["responses"]["PrivateResult403"];
+            404: components["responses"]["PrivateResult404"];
             /** @description Invalid input */
             405: {
                 headers: {
@@ -5707,6 +6199,10 @@ export interface operations {
                 };
                 content?: never;
             };
+            409: components["responses"]["PrivateResult409"];
+            413: components["responses"]["PrivateResult413"];
+            500: components["responses"]["PrivateResult500"];
+            503: components["responses"]["PrivateResult503"];
         };
     };
     deleteIndicatorById: {
@@ -5970,10 +6466,13 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -5997,13 +6496,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     deleteIndicatorByIdAndSpatialUnitId: {
@@ -6070,12 +6563,16 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getIndicatorPermissionsBySpatialUnitIdAndId: {
@@ -6265,6 +6762,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6292,13 +6792,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     deleteSingleIndicatorFeatureById: {
@@ -6371,6 +6865,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6398,13 +6895,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     updateIndicatorFeatureRecordAsBody: {
@@ -6539,6 +7030,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6566,13 +7060,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getIndicatorBySpatialUnitIdAndIdAndYearAndMonth: {
@@ -6601,10 +7089,13 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -6628,13 +7119,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     deleteIndicatorByIdAndYearAndMonth: {
@@ -6713,12 +7198,16 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getIndicatorBySpatialUnitIdAndIdAndYearAndMonthWithoutGeometry: {
@@ -6744,6 +7233,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6771,13 +7263,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getOrganizationalUnits: {
@@ -7033,6 +7519,13 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dependent resources or organizational units prevent deletion */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8636,7 +9129,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
         };
@@ -8884,7 +9377,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -8944,7 +9437,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
         };
@@ -8973,7 +9466,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -9178,10 +9671,13 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -9205,13 +9701,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     exportPublicIndicatorBySpatialUnitIdAndId: {
@@ -9234,12 +9724,16 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicSingleIndicatorFeatureById: {
@@ -9261,6 +9755,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9288,13 +9785,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicSingleIndicatorFeatureRecordById: {
@@ -9318,6 +9809,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9345,13 +9839,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicIndicatorBySpatialUnitIdAndIdWithoutGeometry: {
@@ -9371,6 +9859,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9398,13 +9889,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicIndicatorBySpatialUnitIdAndIdAndYearAndMonth: {
@@ -9433,10 +9918,13 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -9460,13 +9948,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     exportPublicIndicatorBySpatialUnitIdAndIdAndYearAndMonth: {
@@ -9495,12 +9977,16 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicIndicatorBySpatialUnitIdAndIdAndYearAndMonthWithoutGeometry: {
@@ -9526,6 +10012,9 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "X-Kommonitor-Indicator-Join-Id": components["headers"]["X-Kommonitor-Indicator-Join-Id"];
+                    "X-Kommonitor-Private-Result-Generation": components["headers"]["X-Kommonitor-Private-Result-Generation"];
+                    "X-Kommonitor-Private-Result-Revision": components["headers"]["X-Kommonitor-Private-Result-Revision"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9553,13 +10042,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            404: components["responses"]["PrivateResult404"];
         };
     };
     getPublicProcessScripts: {
@@ -10216,7 +10699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */
@@ -11001,6 +11484,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            409: components["responses"]["GrantTargetConflict"];
         };
     };
     updateSpatialUnitMetadataAsBody: {
@@ -11060,6 +11544,8 @@ export interface operations {
     getAllSpatialUnitFeaturesById: {
         parameters: {
             query?: {
+                /** @description Without this parameter the source CRS is retained. 4326 projects the authorized geometries to EPSG:4326 in longitude/latitude order. Invalid or unknown source CRS and transformation failures return 400. */
+                targetSrid?: 4326;
                 /** @description ontrols simplification of feature geometries. Each option will preserve topology to neighbour features. Simplification increases from 'weak' to 'strong', while 'original' will return original feature geometries without any simplification. */
                 simplifyGeometries?: "original" | "weak" | "medium" | "strong";
             };
@@ -11724,7 +12210,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octed-stream": string;
+                    "application/octet-stream": string;
                 };
             };
             /** @description Invalid status value */

@@ -1,6 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { KeycloakProfile } from 'keycloak-js';
 import { BehaviorSubject } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SelectionStateService } from 'services/selection-state-service/selection-state.service';
+import { FilterHelperService } from 'services/filter-helper-service/filter-helper.service';
+import { MapService } from 'services/map-service/map.service';
+import { ChartDisplayStateService } from 'services/chart-display-state-service/chart-display-state.service';
 import { AccessControlService } from 'services/access-control-service/access-control.service';
 import { AuthService } from 'services/auth-service/auth.service';
 import { CacheHelperServiceService } from 'services/cache-helper-service/cache-helper.service';
@@ -50,12 +55,62 @@ export class MetadataBootstrapService {
   private metadataFilterService = inject(MetadataFilterService);
   private optionTitleTooltipService = inject(OptionTitleTooltipService);
 
+  private selectionState = inject(SelectionStateService);
+  private filterHelper = inject(FilterHelperService);
+  private mapService = inject(MapService);
+  private chartDisplayState = inject(ChartDisplayStateService);
+  private context = this.authService.getAuthorizationContext();
+
+  constructor() {
+    this.authService.authorizationContext$
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe((context) => {
+        if (this.context === context) return;
+        this.context = context;
+        // Detach the old queue immediately. A slow response from the old person
+        // must neither hold up nor populate the next person's bootstrap.
+        this.inFlight = null;
+        this.lastRequestedFilter = undefined;
+        this.currentKeycloakUser = undefined;
+        this.accessControlService.applyLoginStateFromToken(undefined);
+        this.accessControlService.setAccessControl([]);
+        this.topicStore.setTopics([]);
+        this.spatialUnitStore.setSpatialUnits([]);
+        this.georesourceStore.setServices([]);
+        this.georesourceStore.setGeoresources([]);
+        this.indicatorStore.setIndicators([]);
+        this.indicatorStore.displayableIndicators = [];
+        this.processScriptStore.setProcessScripts([]);
+        this.processCatalogStore.invalidate();
+        this.topicHierarchyStore.topicIndicatorHierarchy = [];
+        this.topicHierarchyStore.headlineIndicatorHierarchy = [];
+        this.topicHierarchyStore.computationIndicatorHierarchy = [];
+        this.topicHierarchyStore.topicGeoresourceHierarchy = [];
+        this.topicHierarchyStore.topicGeoresourceHierarchy_unmappedEntries = {};
+        this.topicIndicatorHierarchy_forOrderView = [];
+        this.metadataFilterService.displayableIndicators_keywordFiltered = [];
+        this.selectionState.clearSelection();
+        this.chartDisplayState.indicatorAndMetadataAsBalance = undefined;
+        this.chartDisplayState.isBalanceChecked = false;
+        this.chartDisplayState.isMeasureOfValueChecked = false;
+        this.chartDisplayState.measureOfValue = undefined;
+        this.filterHelper.clearSelectedFeatures();
+        this.filterHelper.clearFilteredFeatures();
+        this.mapService.resetMapRefreshState();
+        this.setMetadataState(MetadataLoadingState.NONE);
+      });
+  }
+
+  private isCurrent(context: number): boolean {
+    return context === this.authService.getAuthorizationContext();
+  }
+
   private metadataLoadingSubject = new BehaviorSubject<MetadataLoadingState>(
     MetadataLoadingState.NONE
   );
   metadataLoading$ = this.metadataLoadingSubject.asObservable();
 
-  currentKeycloakUser!: KeycloakProfile;
+  currentKeycloakUser: KeycloakProfile | undefined;
 
   topicIndicatorHierarchy_forOrderView: any[] = [];
 
@@ -87,6 +142,7 @@ export class MetadataBootstrapService {
    * filter-narrowed load is correctly replaced by an unfiltered one).
    */
   ensureMetadataLoaded(filter = undefined): Promise<void> {
+    this.authService.getAuthorizationContext();
     const sameFilter = JSON.stringify(filter) === JSON.stringify(this.lastRequestedFilter);
     // Join only a load that is really still running — after a settled run,
     // inFlight may linger until its finally-cleanup microtask executes.
@@ -104,6 +160,7 @@ export class MetadataBootstrapService {
   }
 
   fetchAllMetadata(filter = undefined): Promise<void> {
+    this.authService.getAuthorizationContext();
     this.lastRequestedFilter = filter;
     return this.enqueue(() => this.runFetchAllMetadata(filter));
   }
@@ -126,7 +183,9 @@ export class MetadataBootstrapService {
 
   /** Runs `run` after the load in flight, if any, and makes it the one in flight. */
   private enqueue(run: () => Promise<void>): Promise<void> {
-    const next = this.inFlight ? this.inFlight.then(run, run) : run();
+    const context = this.authService.getAuthorizationContext();
+    const guarded = () => (this.isCurrent(context) ? run() : Promise.resolve());
+    const next = this.inFlight ? this.inFlight.then(guarded, guarded) : guarded();
     this.inFlight = next;
     // Only clear when no newer load has been chained on top of this one.
     const clear = () => {
@@ -140,26 +199,28 @@ export class MetadataBootstrapService {
   }
 
   private async runFetchAllMetadata(filter = undefined): Promise<void> {
+    const context = this.authService.getAuthorizationContext();
     this.setMetadataState(MetadataLoadingState.INPROGRESS);
 
     try {
       await this.cacheHelperService.init();
+      if (!this.isCurrent(context)) return;
       console.log('fetching all metadata from management component');
 
       if (this.authService.isAuthenticated()) {
+        this.accessControlService.applyLoginStateFromToken(this.authService.getTokenParsed());
         const loadUser$ = this.authService.loadUserProfile();
         if (loadUser$) {
           await loadUser$
             .then((profile) => {
+              if (!this.isCurrent(context)) return;
               // set user profile
               this.currentKeycloakUser = profile;
-              console.log('User logged in with email: ' + profile.email);
-
-              this.accessControlService.applyLoginStateFromToken(this.authService.getTokenParsed());
             })
             .catch(function () {
               console.log('Failed to load user profile');
             });
+          if (!this.isCurrent(context)) return;
           await this.fetchAccessControlMetadata(
             this.accessControlService.currentKeycloakLoginRoles
           );
@@ -170,6 +231,7 @@ export class MetadataBootstrapService {
         }
       }
 
+      if (!this.isCurrent(context)) return;
       // revise metadata fetching for protected endpoints
       const roles = this.accessControlService.currentKeycloakLoginRoles;
       await Promise.all([
@@ -181,10 +243,13 @@ export class MetadataBootstrapService {
         // Racing them independently meant that whichever settled first won, so on an
         // unlucky ordering the georesource metadata snapshot would bake in an empty WMS
         // list that never got rebuilt once the services fetch caught up.
-        this.fetchServices(roles, filter).then(() => this.fetchGeoresourcesMetadata(roles, filter)),
+        this.fetchServices(roles, filter).then(async () => {
+          if (this.isCurrent(context)) await this.fetchGeoresourcesMetadata(roles, filter);
+        }),
         this.fetchIndicatorsMetadata(roles, filter),
       ]);
 
+      if (!this.isCurrent(context)) return;
       this.rebuildDerivedMetadata(filter);
 
       console.log('Metadata fetched. Call initialize event.');
@@ -192,6 +257,7 @@ export class MetadataBootstrapService {
       this.setMetadataState(MetadataLoadingState.COMPLETE);
       this.onMetadataLoadingCompleted();
     } catch {
+      if (!this.isCurrent(context)) return;
       this.setMetadataState(MetadataLoadingState.ERROR);
       this.mapErrorNotificationService.displayMapApplicationError(
         'Beim Laden der erforderlichen Anwendungsdaten ist ein Fehler aufgetreten. Bitte wenden Sie sich an Ihren Administrator.'
@@ -200,6 +266,7 @@ export class MetadataBootstrapService {
   }
 
   private async runReloadDatasetMetadata(): Promise<void> {
+    const context = this.authService.getAuthorizationContext();
     const filter = this.lastRequestedFilter;
     const roles = this.accessControlService.currentKeycloakLoginRoles;
     const [spatialUnits, georesources, indicators] = await Promise.all([
@@ -207,6 +274,7 @@ export class MetadataBootstrapService {
       this.cacheHelperService.fetchGeoresourceMetadata(roles, filter),
       this.cacheHelperService.fetchIndicatorsMetadata(roles, filter),
     ]);
+    if (!this.isCurrent(context)) return;
     this.spatialUnitStore.setSpatialUnits(spatialUnits);
     this.georesourceStore.setGeoresources(georesources);
     this.indicatorStore.setIndicators(indicators);
@@ -228,27 +296,27 @@ export class MetadataBootstrapService {
   }
 
   async fetchTopicsMetadata(keycloakRolesArray) {
-    this.topicStore.setTopics(
-      await this.cacheHelperService.fetchTopicsMetadata(keycloakRolesArray)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchTopicsMetadata(keycloakRolesArray);
+    if (this.isCurrent(context)) this.topicStore.setTopics(data);
   }
 
   async fetchSpatialUnitsMetadata(keycloakRolesArray) {
-    this.spatialUnitStore.setSpatialUnits(
-      await this.cacheHelperService.fetchSpatialUnitsMetadata(keycloakRolesArray)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchSpatialUnitsMetadata(keycloakRolesArray);
+    if (this.isCurrent(context)) this.spatialUnitStore.setSpatialUnits(data);
   }
 
   async fetchGeoresourcesMetadata(keycloakRolesArray, filter: any = undefined) {
-    this.georesourceStore.setGeoresources(
-      await this.cacheHelperService.fetchGeoresourceMetadata(keycloakRolesArray, filter)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchGeoresourceMetadata(keycloakRolesArray, filter);
+    if (this.isCurrent(context)) this.georesourceStore.setGeoresources(data);
   }
 
   async fetchIndicatorsMetadata(keycloakRolesArray, filter: any = undefined) {
-    this.indicatorStore.setIndicators(
-      await this.cacheHelperService.fetchIndicatorsMetadata(keycloakRolesArray, filter)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchIndicatorsMetadata(keycloakRolesArray, filter);
+    if (this.isCurrent(context)) this.indicatorStore.setIndicators(data);
   }
 
   /**
@@ -258,17 +326,18 @@ export class MetadataBootstrapService {
    * does not fail the surrounding `Promise.all`.
    */
   async fetchIndicatorScriptsMetadata() {
+    const context = this.authService.getAuthorizationContext();
     const [schedules] = await Promise.all([
       this.processesApiService.fetchSchedules(),
       this.processCatalogStore.loadCatalogue(),
     ]);
-    this.processScriptStore.setProcessScripts(schedules);
+    if (this.isCurrent(context)) this.processScriptStore.setProcessScripts(schedules);
   }
 
   async fetchServices(keycloakRolesArray, filter = undefined) {
-    this.georesourceStore.setServices(
-      await this.cacheHelperService.fetchServices(keycloakRolesArray, filter)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchServices(keycloakRolesArray, filter);
+    if (this.isCurrent(context)) this.georesourceStore.setServices(data);
   }
 
   async reinitServices(): Promise<void> {
@@ -276,9 +345,10 @@ export class MetadataBootstrapService {
   }
 
   async fetchAccessControlMetadata(keycloakRolesArray) {
-    this.accessControlService.setAccessControl(
-      await this.cacheHelperService.fetchAccessControlMetadata(keycloakRolesArray)
-    );
+    const context = this.authService.getAuthorizationContext();
+    const data = await this.cacheHelperService.fetchAccessControlMetadata(keycloakRolesArray);
+    if (!this.isCurrent(context)) return;
+    this.accessControlService.setAccessControl(data);
     this.accessControlService.setCurrentKomMonitorLoginRoleNames();
     this.accessControlService.setCurrentKomMonitorLoginOrganizationalUnits();
   }

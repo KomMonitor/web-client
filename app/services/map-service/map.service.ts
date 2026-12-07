@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, ReplaySubject, Subject } from 'rxjs';
+import { BehaviorSubject, ReplaySubject, Subject, filter } from 'rxjs';
 import type { MapLayerOwner } from 'services/map-layer-registry-service/map-layer.model';
 
 export interface MapRefreshObject {
@@ -90,6 +90,7 @@ export type MapCommand =
   // map UI
   | { type: 'showLoadingIcon' }
   | { type: 'hideLoadingIcon' }
+  | { type: 'clearIndicator' }
   | { type: 'exportMap' }
   | { type: 'toggleExpertControls' }
   | { type: 'onGlobalFilterChange' };
@@ -168,8 +169,10 @@ export class MapService {
   // ReplaySubject(1) so the map component still receives the latest render
   // request even if it subscribes after the request was emitted (matches the
   // replay behavior of the former BehaviorSubject-based refresh state).
-  private indicatorRenderRequestSubject = new ReplaySubject<IndicatorRenderRequest>(1);
-  indicatorRenderRequest$ = this.indicatorRenderRequestSubject.asObservable();
+  private indicatorRenderRequestSubject = new ReplaySubject<IndicatorRenderRequest | null>(1);
+  indicatorRenderRequest$ = this.indicatorRenderRequestSubject
+    .asObservable()
+    .pipe(filter((request): request is IndicatorRenderRequest => request !== null));
 
   private mapCommandSubject = new Subject<MapCommand>();
   mapCommand$ = this.mapCommandSubject.asObservable();
@@ -234,6 +237,8 @@ export class MapService {
   }
 
   resetMapRefreshState() {
+    this._latestDiagramsUpdate = null;
+    this.indicatorRenderRequestSubject.next(null);
     this.mapRefreshStateSubject.next({
       values: {
         indicator: undefined,

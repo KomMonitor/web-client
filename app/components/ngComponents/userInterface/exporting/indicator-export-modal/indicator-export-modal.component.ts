@@ -125,7 +125,7 @@ export class IndicatorExportModalComponent implements OnInit {
             this.notificationSrvc.showSuccess(
               'Export wurde erstellt. Der Download wird gestartet …'
             );
-            return this.downloadFile(result.file.href);
+            return this.exportSrvc.downloadResult(result.file.href, params.indicators ?? []);
           }
           return EMPTY;
         }),

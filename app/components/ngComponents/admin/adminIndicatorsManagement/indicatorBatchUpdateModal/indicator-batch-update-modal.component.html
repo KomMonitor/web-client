@@ -325,6 +325,15 @@
                   </button>
                 </td>
               </tr>
+              @if (row.hasError('unsupportedMapping')) {
+                <tr>
+                  <td colspan="99" role="alert">
+                    Nicht unterstützte Mappingfelder {{ row.getError('unsupportedMapping') }}. Die
+                    Originaldefinition bleibt beim Export erhalten und ist für die Ausführung
+                    gesperrt.
+                  </td>
+                </tr>
+              }
               @if (expandedMappingRow() === i) {
                 <tr>
                   <td [attr.colspan]="99">
@@ -575,7 +584,7 @@
     id="indicator-batch-update-btn"
     type="button"
     class="btn btn-success"
-    [disabled]="runBlockers().length > 0"
+    [disabled]="loadingData() || runAttempted() || runBlockers().length > 0"
     [title]="
       (runBlockers().length ? runBlockers()[0] : 'ADMIN_INDICATORS.BATCH_MODAL.RUN_UPDATE')
         | translate

@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "scope": "Generation settings for the private-result models, version 1.",
+  "generator": {
+    "groupId": "org.openapitools",
+    "artifactId": "openapi-generator-maven-plugin",
+    "version": "7.23.0",
+    "generatorName": "spring"
+  },
+  "profiles": [
+    "generate-models",
+    "generate-api"
+  ],
+  "properties": {
+    "mdep.skip": "true",
+    "openapi.generator.maven.plugin.additionalProperties": "openApiNullable=false"
+  },
+  "modelSelection": [
+    "IndicatorPUTInputType",
+    "IndicatorSpatialUnitJoinItem",
+    "PrivateResultCodeBindingInput",
+    "PrivateResultDateInput",
+    "PrivateResultError",
+    "PrivateResultQueryParametersInput",
+    "PrivateResultSelectorInput",
+    "PrivateResultSourceInput",
+    "PrivateResultSourceInputDate",
+    "PrivateResultTargetTimeInput",
+    "PrivateResultUsedRecordInput",
+    "PrivateResultWriteInput"
+  ],
+  "apiSelection": [
+    "Indicators",
+    "IndicatorsPublic"
+  ],
+  "requiredModelFiles": [
+    "IndicatorPUTInputType.java",
+    "IndicatorSpatialUnitJoinItem.java",
+    "PrivateResultCodeBindingInput.java",
+    "PrivateResultDateInput.java",
+    "PrivateResultError.java",
+    "PrivateResultQueryParametersInput.java",
+    "PrivateResultSelectorInput.java",
+    "PrivateResultSourceInput.java",
+    "PrivateResultSourceInputDate.java",
+    "PrivateResultTargetTimeInput.java",
+    "PrivateResultUsedRecordInput.java",
+    "PrivateResultWriteInput.java"
+  ],
+  "requiredApiFiles": [
+    "IndicatorsApi.java",
+    "IndicatorsPublicApi.java"
+  ],
+  "templateDirectory": "generator-templates",
+  "templateFiles": [
+    {
+      "path": "generator-templates/model.mustache",
+      "sha256": "8528005c86d7faa75a8644ea10152abdddd3944bec719734fbe0effb70c7d0b2"
+    },
+    {
+      "path": "generator-templates/beanValidation.mustache",
+      "sha256": "4f18dcd2d33fd226af13c5988f3e1ece026e6dcafe2d8a83b185c704d9f62494"
+    }
+  ],
+  "normalizer": "REF_AS_PARENT_IN_ALLOF=true",
+  "reason": "Disable Jackson2 JsonNullable wrappers for existing Jackson3 runtime. Preserve schema-required nullable presence without contradictory @NotNull; non-null required fields keep validation. Actual required-property presence and all cross-field/schema/size/security checks remain mandatory in Data Management.",
+  "offline": "Use the assigned local Maven repository, empty -s and -gs settings, and an own aether trackingFilename. No downloads or user configuration.",
+  "commands": [
+    "mvn -o -B -s EMPTY -gs EMPTY -Dmaven.repo.local=LOCAL_REPO -Daether.enhancedLocalRepository.trackingFilename=OWN -Pgenerate-models -Dmdep.skip=true -Dkommonitor.codegen.models=IndicatorPUTInputType,IndicatorSpatialUnitJoinItem,PrivateResultCodeBindingInput,PrivateResultDateInput,PrivateResultError,PrivateResultQueryParametersInput,PrivateResultSelectorInput,PrivateResultSourceInput,PrivateResultSourceInputDate,PrivateResultTargetTimeInput,PrivateResultUsedRecordInput,PrivateResultWriteInput -Dopenapi.generator.maven.plugin.additionalProperties=openApiNullable=false generate-sources",
+    "mvn -o -B -s EMPTY -gs EMPTY -Dmaven.repo.local=LOCAL_REPO -Daether.enhancedLocalRepository.trackingFilename=OWN -Pgenerate-api -Dmdep.skip=true -Dkommonitor.codegen.apis=Indicators,IndicatorsPublic generate-sources"
+  ],
+  "sourceTemplate": {
+    "artifact": "org.openapitools:openapi-generator:7.23.0",
+    "jarSha256": "159fd245f18dbc78b3319ec5a64652eb2915cbe9511166ecbf1ed0b2ab600c83",
+    "path": "JavaSpring/beanValidation.mustache",
+    "change": "Only required AND not read-only AND not nullable gets @NotNull."
+  }
+}

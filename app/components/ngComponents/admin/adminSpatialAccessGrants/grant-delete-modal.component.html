@@ -1,0 +1,35 @@
+<div class="modal-header">
+  <h2 class="modal-title fs-5">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate }}</h2>
+  <button
+    type="button"
+    class="btn-close"
+    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.CANCEL' | translate"
+    [disabled]="saving()"
+    (click)="cancel()"
+  ></button>
+</div>
+<div class="modal-body">
+  <p class="text-break">
+    {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE_CONFIRM' | translate: { name: grant.name } }}
+  </p>
+  @if (error()) {
+    <p class="alert alert-danger" role="alert">{{ error() }}</p>
+  }
+</div>
+<div class="modal-footer">
+  <button
+    type="button"
+    class="btn btn-secondary"
+    ngbAutofocus
+    [disabled]="saving()"
+    (click)="cancel()"
+  >
+    {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.CANCEL' | translate }}
+  </button>
+  <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirm()">
+    {{
+      (saving() ? 'ADMIN_SPATIAL_ACCESS_GRANTS.SAVING' : 'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE')
+        | translate
+    }}
+  </button>
+</div>

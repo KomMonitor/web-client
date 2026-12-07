@@ -51,18 +51,22 @@
 }
 
 /*
- * Absolutely positioned rather than a CDK overlay: the modal presets are all
- * `scrollable: true`, so this extends the scrollable body the way the marker
- * dropdowns in the same row already do.
+ * The bounded-panel directive places this inline panel within the modal body.
+ * The grid shrinks and scrolls while the search field remains visible.
  */
 .km-icon-panel {
   position: absolute;
   top: 100%;
   left: 0;
   z-index: 1000;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: 330px;
-  max-width: 90vw;
+  // The containing form column can be much narrower than the viewport.
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px;
   margin: 2px 0 0;
   background-color: #fff;
@@ -73,10 +77,12 @@
 }
 
 .icon-search {
+  flex: 0 0 auto;
   margin-bottom: 8px;
 }
 
 .icon-grid {
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 2px;

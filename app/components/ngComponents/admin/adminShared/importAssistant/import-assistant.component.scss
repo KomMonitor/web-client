@@ -1,0 +1,816 @@
+:host {
+  display: block;
+}
+
+.in-workspace details.assistant-help,
+.in-workspace details.mapping-reuse {
+  padding: 10px 12px;
+  margin: 0 0 14px;
+}
+.in-workspace details.mapping-reuse summary {
+  cursor: pointer;
+  color: #176d8d;
+  font-size: 12px;
+}
+.in-workspace details.mapping-reuse[open] summary {
+  margin-bottom: 12px;
+}
+.assistant-map:empty {
+  display: none;
+}
+.step-intro {
+  margin: 0 0 22px;
+  color: #627782;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.mapping-reuse {
+  margin: 0 0 22px;
+  padding: 18px 0;
+  border-bottom: 1px solid #d5e3e9;
+}
+.mapping-reuse p,
+.section-caption {
+  font-size: 12px;
+  color: #627782;
+  line-height: 1.7;
+}
+.basis-fields {
+  padding: 20px;
+  border: 1px solid #d5e3e9;
+  border-radius: 7px;
+  background: #fcfefe;
+  margin-bottom: 20px;
+}
+.mapping-save {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #d5e3e9;
+}
+.review-summary-card {
+  border: 1px solid #d5e3e9;
+  border-radius: 7px;
+  background: #fcfefe;
+  padding: 21px;
+  margin-bottom: 22px;
+}
+.review-summary-card dl {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 7px 12px;
+  font-size: 12px;
+}
+.review-summary-card dt {
+  color: #627782;
+  font-weight: 400;
+}
+.review-summary-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.review-summary-card p {
+  font-size: 12px;
+  color: #627782;
+  line-height: 1.7;
+}
+@media (max-width: 560px) {
+  .review-summary-card {
+    padding: 16px 13px;
+  }
+  .review-summary-card dl {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .basis-fields {
+    padding: 14px;
+  }
+}
+
+.in-workspace {
+  color: #183b4e;
+  font:
+    13px/1.6 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+.in-workspace .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #176d8d;
+}
+.in-workspace .assistant-toolbar:first-of-type {
+  margin-top: 8px;
+}
+.in-workspace h2 {
+  font:
+    600 30px/1.3 Bahnschrift,
+    'Arial Narrow',
+    sans-serif;
+}
+.in-workspace h3 {
+  font:
+    600 21px/1.3 Bahnschrift,
+    'Arial Narrow',
+    sans-serif;
+  margin: 24px 0 13px;
+}
+.in-workspace h4 {
+  font-size: 16px;
+}
+.in-workspace label {
+  font-size: 13px;
+  font-weight: 400;
+}
+.in-workspace .field-hint,
+.in-workspace small {
+  font-size: 11px;
+  color: #627782;
+}
+.in-workspace .btn {
+  font-size: 12px;
+  padding: 10px 16px;
+}
+.in-workspace .form-control,
+.in-workspace .form-select {
+  font-size: 13px;
+  color: #183b4e;
+  border-color: #bbd0da;
+  min-height: 42px;
+}
+.in-workspace details {
+  border: 1px solid #d9e4e9;
+  background: #f6fafb;
+  border-radius: 5px;
+  padding: 14px 17px;
+  margin: 18px 0;
+}
+.in-workspace summary {
+  color: #176d8d;
+  font-size: 12px;
+}
+.in-workspace .assistant-help {
+  margin: 0 0 22px;
+}
+.in-workspace .file-drop {
+  border-width: 1px;
+  border-radius: 6px;
+  background: #f2f8fa;
+  padding: 22px;
+  grid-column: 1 / -1;
+}
+.in-workspace .file-drop.has-file {
+  padding: 16px 20px;
+}
+.in-workspace .source-analysis-panel {
+  border: 1px solid #cfdee6;
+  border-radius: 6px;
+  padding: 22px;
+  background: #fcfefe;
+}
+.in-workspace .has-file label {
+  margin: 0;
+}
+.in-workspace [hidden] {
+  display: none !important;
+}
+.picked-file {
+  display: block;
+  margin: 9px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.file-action {
+  display: block;
+  color: #176d8d;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.in-workspace .has-file input[type='file'] {
+  font-size: 12px;
+  min-height: 32px;
+}
+.in-workspace .additional-series {
+  margin: 22px 0;
+}
+.column-reference {
+  margin: 22px 0;
+}
+.column-reference h3 {
+  font-size: 16px;
+}
+.analysis-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+}
+.analysis-columns article {
+  min-width: 0;
+  padding: 12px 10px;
+  border: 1px solid #d6e5ec;
+  border-radius: 5px;
+  background: #f1f7f9;
+}
+.analysis-columns strong {
+  display: block;
+  font:
+    13px/1.4 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.analysis-columns span {
+  display: block;
+  font-size: 10px;
+  color: #627782;
+  margin: 3px 0 7px;
+}
+.analysis-columns ul {
+  margin: 0;
+  padding: 7px 0 0;
+  border-top: 1px solid #bbd0da;
+  list-style: none;
+}
+.analysis-columns li {
+  font-size: 11px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.mapping-tabs {
+  display: flex;
+  border-bottom: 1px solid #bdd5df;
+  margin: 20px 0;
+}
+.mapping-tabs button {
+  flex: 1;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #183b4e;
+  padding: 12px;
+  text-align: left;
+}
+.mapping-tabs button[aria-pressed='true'] {
+  border-bottom-color: #176d8d;
+  background: #eaf4f8;
+  color: #176d8d;
+}
+.in-workspace fieldset {
+  border: 1px solid #d9e4e9;
+  border-radius: 6px;
+  padding: 18px;
+  margin: 18px 0;
+  background: #fcfefe;
+}
+.in-workspace legend {
+  font-size: 16px;
+  font-weight: 600;
+  float: none;
+  width: auto;
+}
+@media (max-width: 560px) {
+  .in-workspace h2 {
+    font-size: 25px;
+  }
+  .analysis-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.file-drop {
+  border: 2px dashed #80aabb;
+  padding: 16px;
+  min-width: 0;
+}
+.import-assistant {
+  --assistant-accent: #176d8d;
+  color: #263640;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.assistant-toolbar,
+.assistant-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.assistant-toolbar {
+  justify-content: space-between;
+}
+h2 {
+  font-size: 24px;
+  margin: 0;
+  font-weight: 600;
+}
+h3 {
+  font-size: 20px;
+  margin: 24px 0 16px;
+  font-weight: 600;
+}
+h4 {
+  font-size: 18px;
+  margin: 20px 0 12px;
+}
+.assistant-steps {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #c7d3da;
+  margin-bottom: 16px;
+}
+.assistant-steps button {
+  flex: 1;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: #eef3f5;
+  padding: 12px 8px;
+  color: #344854;
+  font: inherit;
+}
+.assistant-steps button.current {
+  color: #125d79;
+  border-color: var(--assistant-accent);
+  font-weight: 600;
+}
+.assistant-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+label {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  margin: 8px 0 12px;
+}
+input,
+select,
+textarea {
+  min-height: 40px;
+  margin-top: 4px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 400;
+}
+.check-line {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-weight: 400;
+}
+.check-line input {
+  min-height: 24px;
+  width: 24px;
+  flex: 0 0 24px;
+  margin-top: 0;
+  accent-color: var(--assistant-accent);
+}
+.field-hint,
+small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: #465b66;
+  margin-top: 4px;
+}
+.btn {
+  min-height: 40px;
+  font-size: 16px;
+  white-space: normal;
+}
+.btn-primary {
+  background: var(--assistant-accent);
+  border-color: var(--assistant-accent);
+  color: #fff;
+}
+.btn-outline-secondary {
+  color: #405660;
+  border-color: #657b86;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #176d8d;
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.65;
+}
+details {
+  padding: 12px 0;
+  border-bottom: 1px solid #d6dfe3;
+}
+summary {
+  min-height: 32px;
+  cursor: pointer;
+  color: #234f65;
+  font-weight: 600;
+}
+.assistant-help {
+  margin-bottom: 16px;
+}
+.assistant-message {
+  padding: 12px 16px;
+  background: #edf4f6;
+  border-left: 4px solid var(--assistant-accent);
+}
+.assistant-target-settings {
+  background: #f4f6f7;
+  padding: 0 16px 16px;
+  margin: 16px 0;
+  overflow: auto;
+}
+.assistant-target-settings h3 {
+  padding-top: 16px;
+}
+.assistant-crs,
+.assistant-confirm,
+.assistant-result {
+  padding: 16px;
+  background: #f1f5f6;
+  margin: 16px 0;
+  border-left: 4px solid #176d8d;
+}
+.finding-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.finding-summary button {
+  padding: 12px;
+  background: #f4f6f7;
+  color: #293f4a;
+  border: 1px solid #b5c6cf;
+  border-radius: 4px;
+  text-align: left;
+  font: inherit;
+}
+.finding-summary span {
+  display: block;
+}
+.finding-summary .current {
+  border: 2px solid var(--assistant-accent);
+}
+.assistant-findings {
+  max-height: 260px;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.finding {
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #f1f5f6;
+  border-left: 4px solid #526c7b;
+}
+.finding-ERROR {
+  background: #fff0ed;
+  border-color: #ab3025;
+}
+.finding-WARNING,
+.finding-DECISION {
+  background: #fff6e8;
+  border-color: #996012;
+}
+.assistant-table {
+  max-height: 400px;
+  overflow: auto;
+  margin: 16px 0;
+  border: 1px solid #c7d3da;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  caption-side: top;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #3d5360;
+}
+th,
+td {
+  min-width: 140px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #d6dfe3;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: #e7eff3;
+  font-weight: 600;
+  color: #284b5d;
+  z-index: 1;
+}
+tbody th {
+  font-weight: 600;
+}
+tbody tr:nth-child(even) {
+  background: #f4f7f8;
+}
+td.numeric {
+  text-align: right;
+}
+.assistant-map {
+  width: 100%;
+  height: 300px;
+  background: #e7eff3;
+  margin: 12px 0;
+}
+p,
+li,
+dd {
+  overflow-wrap: anywhere;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 3fr;
+  gap: 8px 16px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .assistant-steps {
+    flex-direction: column;
+  }
+  .btn,
+  select,
+  input {
+    min-height: 44px;
+  }
+  .check-line input {
+    min-height: 24px;
+  }
+}
+
+.mapping-file-input {
+  display: none;
+}
+.in-workspace .btn-outline-secondary {
+  background: #fff;
+  color: #214b60;
+  border-color: #b6ccd7;
+}
+.in-workspace .btn-link {
+  color: #176d8d;
+  text-decoration: underline;
+  border: 0;
+  background: transparent;
+  padding-left: 0;
+}
+.in-workspace .btn:focus-visible {
+  outline: 3px solid #176d8d;
+  outline-offset: 3px;
+}
+:host ::ng-deep .in-workspace app-timeseries-mapping-form {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:host ::ng-deep .in-workspace app-timeseries-mapping-form button {
+  min-height: 40px;
+  border: 1px solid #b6ccd7;
+  border-radius: 4px;
+  padding: 9px 14px;
+  background: #fff;
+  color: #214b60;
+  font-size: 12px;
+}
+
+/* Keep the complete dynamic forms in the reference's compact type/spacing system. */
+.in-workspace {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.in-workspace .mapping-reuse {
+  padding: 0 0 18px;
+}
+.in-workspace .mapping-reuse h3 {
+  margin-top: 0;
+}
+.in-workspace .assistant-fields > p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #627782;
+  align-self: center;
+  margin: 0;
+}
+.in-workspace .has-file label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 16px;
+}
+.in-workspace .has-file label > .picked-file {
+  grid-column: 1;
+  margin: 0;
+}
+.in-workspace .has-file label > button {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.in-workspace .form-control,
+.in-workspace .form-select {
+  font-size: 12px;
+}
+.in-workspace label {
+  font-size: 12px;
+}
+.in-workspace .analysis-columns strong {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .in-workspace .has-file label {
+    display: block;
+  }
+  .in-workspace .has-file label > button {
+    margin-top: 12px;
+  }
+  .in-workspace .source-analysis-panel {
+    padding: 16px 13px;
+  }
+}
+
+/* Accepted final design: one quiet work surface with compact secondary tools. */
+.in-workspace {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.in-workspace h2 {
+  font-size: 28px;
+  margin-bottom: 0;
+}
+.in-workspace h3 {
+  font-size: 19px;
+  margin: 20px 0 14px;
+}
+.in-workspace .step-intro {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+.in-workspace .source-analysis-panel,
+.in-workspace .basis-fields,
+.in-workspace .review-summary-card {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.in-workspace details,
+.in-workspace details.assistant-help,
+.in-workspace details.mapping-reuse {
+  border: 0;
+  border-top: 1px solid #d9e4e9;
+  border-radius: 0;
+  padding: 13px 0;
+  margin: 18px 0 0;
+  background: transparent;
+}
+.in-workspace .assistant-help {
+  margin-bottom: 18px;
+}
+.in-workspace summary {
+  min-height: 0;
+  font-size: 12px;
+}
+.in-workspace .file-drop {
+  border-radius: 5px;
+  padding: 16px 18px;
+}
+.in-workspace .has-file label {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.in-workspace .form-control,
+.in-workspace .form-select {
+  min-height: 40px;
+  font-size: 13px;
+}
+.in-workspace label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.in-workspace .mapping-rows {
+  display: block;
+  border: 1px solid #d9e4e9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.in-workspace .mapping-rows > label {
+  display: grid;
+  grid-template-columns: minmax(150px, 39%) minmax(0, 1fr);
+  gap: 8px 18px;
+  align-items: center;
+  margin: 0;
+  padding: 12px;
+  border-bottom: 1px solid #d9e4e9;
+}
+.in-workspace .mapping-rows > label:last-child {
+  border-bottom: 0;
+}
+.in-workspace .mapping-rows input,
+.in-workspace .mapping-rows select {
+  margin: 0;
+}
+.in-workspace .mapping-rows .field-hint {
+  grid-column: 2;
+}
+.in-workspace .review-summary-card .review-list {
+  display: block;
+  margin-bottom: 18px;
+}
+.in-workspace .review-list > div {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid #d9e4e9;
+}
+.in-workspace .review-list .btn {
+  min-height: 24px;
+  padding: 0;
+  font-size: 11px;
+}
+.in-workspace .finding-summary {
+  gap: 8px;
+}
+.in-workspace .finding-summary button {
+  font-size: 11px;
+  padding: 10px;
+}
+.in-workspace .assistant-findings {
+  max-height: none;
+}
+.in-workspace .check-line {
+  font-weight: 400;
+}
+.in-workspace .check-line input {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  flex-basis: 16px;
+  margin-top: 2px;
+}
+@media (max-width: 600px) {
+  .in-workspace .mapping-rows > label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .in-workspace .mapping-rows .field-hint {
+    grid-column: 1;
+  }
+  .in-workspace .review-list > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+  }
+  .in-workspace .review-list dt {
+    grid-column: 1 / -1;
+  }
+}
+
+.in-workspace .btn-primary {
+  background: #176d8d;
+  border-color: #176d8d;
+}
+.in-workspace .has-file label > button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.in-workspace .assistant-confirm {
+  margin: 14px 0 20px;
+  padding: 13px 16px;
+}
+.in-workspace .review-summary-card .review-list > div {
+  padding: 12px 0;
+}
+.in-workspace .assistant-confirm p {
+  margin-bottom: 10px;
+}
+
+/* The app's primary-button rule uses these variables with !important. */
+.in-workspace {
+  --kommonitor-primary: #176d8d;
+  --kommonitor-dark: #115770;
+}
+
+/* Leaflet's panes and controls must stay inside the scrolling content layer. */
+.assistant-map {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  overflow: hidden;
+}

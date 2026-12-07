@@ -1,4 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { lastValueFrom } from 'rxjs';
 import * as L from 'leaflet';
@@ -25,6 +27,25 @@ import { ReachabilityStateService } from 'services/reachability-state-service/re
   providedIn: 'root',
 })
 export class ReachabilityMapHelperService {
+  private privateAccess = inject(PrivateResultAccessService);
+  constructor() {
+    this.privateAccess.invalidated$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((id) => {
+      for (const [domId, parts] of this.mapPartsMap) {
+        if (parts.privateIndicator?.indicatorId === id) {
+          this.removeOldLayers_reachabilityIndicatorStatistics(domId);
+          delete parts.privateIndicator;
+        }
+      }
+      this.reachabilityStateService.indicatorStatistics =
+        this.reachabilityStateService.indicatorStatistics.filter((entry) => {
+          if (entry.indicator?.indicatorId !== id) return true;
+          delete entry.coverageResult;
+          delete entry.indicator.geoJSON;
+          entry.active = false;
+          return false;
+        });
+    });
+  }
   private http = inject(HttpClient);
   private envConfigService = inject(EnvConfigService);
   private classificationState = inject(ClassificationStateService);
@@ -111,6 +132,9 @@ export class ReachabilityMapHelperService {
   }
 
   async takeScreenshot_image(domId: string, overridedPluginOptions?: any) {
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      this.mapPartsMap.get(domId)?.privateIndicator
+    );
     const node: any = document.getElementById(domId);
     const options = overridedPluginOptions || {
       quality: 1.0,
@@ -119,7 +143,9 @@ export class ReachabilityMapHelperService {
     };
 
     try {
-      return await domtoimage.toJpeg(node, options);
+      const image = await domtoimage.toJpeg(node, options);
+      assertCurrent();
+      return image;
     } catch (error) {
       console.log('Error while exporting map view.');
       console.error(error);
@@ -653,7 +679,7 @@ export class ReachabilityMapHelperService {
   ): Promise<any> {
     const [year, month, day] = timestamp.split('-');
     const url = `${this.cacheHelperService.getBaseUrlToKomMonitorDataAPI_spatialResource()}/indicators/${indicatorId}/${spatialUnitId}/${year}/${month}/${day}?${this.geometrySimplification.simplifyGeometriesParameterName}=${this.geometrySimplification.simplifyGeometries}`;
-    return await lastValueFrom(this.http.get(url));
+    return await lastValueFrom(this.privateAccess.read(indicatorId, this.http.get(url)));
   }
 
   onEachFeatureIndicator(
@@ -708,6 +734,7 @@ export class ReachabilityMapHelperService {
   }
 
   async setupIndicator(indicatorStatisticsCandidate: any) {
+    const assertCurrent = this.privateAccess.capture(indicatorStatisticsCandidate.indicator);
     const { indicatorId } = indicatorStatisticsCandidate.indicator;
     const { spatialUnitId } = indicatorStatisticsCandidate.spatialUnit;
     const { timestamp } = indicatorStatisticsCandidate;
@@ -720,6 +747,7 @@ export class ReachabilityMapHelperService {
       spatialUnitId,
       timestamp
     );
+    assertCurrent();
     indicatorStatisticsCandidate.indicator.geoJSON = indicatorMetadataAndGeoJSON.geoJSON;
     return indicatorMetadataAndGeoJSON;
   }
@@ -733,6 +761,10 @@ export class ReachabilityMapHelperService {
     const mapParts = this.mapPartsMap.get(domId);
     this.removeOldLayers_reachabilityIndicatorStatistics(domId);
 
+    const assertCurrent = await this.privateAccess.ensureAvailable(
+      indicatorStatisticsCandidate.indicator,
+      indicatorStatisticsCandidate.spatialUnit
+    );
     const indicatorMetadataAndGeoJSON = await this.setupIndicator(indicatorStatisticsCandidate);
     const { timestamp } = indicatorStatisticsCandidate;
     const indicatorPropertyName = this.envConfigService.indicatorDatePrefix + timestamp;
@@ -761,6 +793,8 @@ export class ReachabilityMapHelperService {
       defaultBrew,
       indicatorStatisticsCandidate
     );
+    assertCurrent();
+    mapParts.privateIndicator = indicatorMetadataAndGeoJSON;
     const indicatorLegendControl = this.generateIndicatorLegend(defaultBrew);
     indicatorLegendControl.addTo(mapParts.map);
     mapParts.indicatorLegendControl = indicatorLegendControl;
