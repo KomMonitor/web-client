@@ -32,8 +32,7 @@ import { IndicatorClassificationStateService } from './indicator-classification-
 
 /**
  * Wizard steps that carry required fields, in stepper order — the order the
- * submit walks to find the first incomplete step. `references` and
- * `referenceValues` have none.
+ * submit walks to find the first incomplete step. `references` has none.
  */
 export const REQUIRED_STEP_KEYS = [
   'metadata',
@@ -156,7 +155,6 @@ export class IndicatorAddFormStateService {
       invalid: () => this.classification.revealed() && this.classification.invalid(),
       onLeave: () => this.classification.revealed.set(true),
     },
-    { key: 'referenceValues', label: 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES' },
     {
       key: 'security',
       label: 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE',
@@ -183,9 +181,6 @@ export class IndicatorAddFormStateService {
     security.controls.ownerOrganization.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.rebuildRoleManagementGrid());
-    this.addForm.controls.referenceValues.controls.comparisonValueType.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.onComparisonValueTypeChange());
   }
 
   // Basic form data
@@ -495,106 +490,6 @@ export class IndicatorAddFormStateService {
   availableIndicators: any[] = [];
   availableGeoresources: any[] = [];
   availableTopics: any[] = [];
-
-  // Step 6: Regional Comparison Values
-  private get referenceValuesStep() {
-    return this.addForm.controls.referenceValues;
-  }
-  get comparisonValueType(): string | null {
-    return this.referenceValuesStep.controls.comparisonValueType.value;
-  }
-  set comparisonValueType(value: string | null) {
-    this.referenceValuesStep.controls.comparisonValueType.setValue(value ?? null);
-  }
-  get comparisonValue(): number | null {
-    return this.referenceValuesStep.controls.comparisonValue.value;
-  }
-  set comparisonValue(value: number | null) {
-    this.referenceValuesStep.controls.comparisonValue.setValue(value ?? null);
-  }
-  get comparisonRegion(): string | null {
-    return this.referenceValuesStep.controls.comparisonRegion.value;
-  }
-  set comparisonRegion(value: string | null) {
-    this.referenceValuesStep.controls.comparisonRegion.setValue(value ?? null);
-  }
-  get comparisonTimeframe(): string | null {
-    return this.referenceValuesStep.controls.comparisonTimeframe.value;
-  }
-  set comparisonTimeframe(value: string | null) {
-    this.referenceValuesStep.controls.comparisonTimeframe.setValue(value ?? null);
-  }
-  get comparisonDescription(): string {
-    return this.referenceValuesStep.controls.comparisonDescription.value;
-  }
-  set comparisonDescription(value: string) {
-    this.referenceValuesStep.controls.comparisonDescription.setValue(value ?? '');
-  }
-  get evaluationDirection(): string | null {
-    return this.referenceValuesStep.controls.evaluationDirection.value;
-  }
-  set evaluationDirection(value: string | null) {
-    this.referenceValuesStep.controls.evaluationDirection.setValue(value ?? null);
-  }
-  get toleranceRange(): number | null {
-    return this.referenceValuesStep.controls.toleranceRange.value;
-  }
-  set toleranceRange(value: number | null) {
-    this.referenceValuesStep.controls.toleranceRange.setValue(value ?? null);
-  }
-
-  // Additional comparison values (staging row + the collected list)
-  get additionalComparisonType(): string | null {
-    return this.referenceValuesStep.controls.additionalComparisonType.value;
-  }
-  set additionalComparisonType(value: string | null) {
-    this.referenceValuesStep.controls.additionalComparisonType.setValue(value ?? null);
-  }
-  get additionalComparisonValue(): number | null {
-    return this.referenceValuesStep.controls.additionalComparisonValue.value;
-  }
-  set additionalComparisonValue(value: number | null) {
-    this.referenceValuesStep.controls.additionalComparisonValue.setValue(value ?? null);
-  }
-  get additionalComparisonDescription(): string {
-    return this.referenceValuesStep.controls.additionalComparisonDescription.value;
-  }
-  set additionalComparisonDescription(value: string) {
-    this.referenceValuesStep.controls.additionalComparisonDescription.setValue(value ?? '');
-  }
-  additionalComparisonValues: Array<{ type: string; value: number; description: string }> = [];
-
-  // Benchmarking configuration
-  get enableBenchmarking(): boolean {
-    return this.referenceValuesStep.controls.enableBenchmarking.value;
-  }
-  set enableBenchmarking(value: boolean) {
-    this.referenceValuesStep.controls.enableBenchmarking.setValue(!!value);
-  }
-  get benchmarkingVisualizationType(): string | null {
-    return this.referenceValuesStep.controls.benchmarkingVisualizationType.value;
-  }
-  set benchmarkingVisualizationType(value: string | null) {
-    this.referenceValuesStep.controls.benchmarkingVisualizationType.setValue(value ?? null);
-  }
-  get greenThreshold(): number | null {
-    return this.referenceValuesStep.controls.greenThreshold.value;
-  }
-  set greenThreshold(value: number | null) {
-    this.referenceValuesStep.controls.greenThreshold.setValue(value ?? null);
-  }
-  get yellowThreshold(): number | null {
-    return this.referenceValuesStep.controls.yellowThreshold.value;
-  }
-  set yellowThreshold(value: number | null) {
-    this.referenceValuesStep.controls.yellowThreshold.setValue(value ?? null);
-  }
-  get redThreshold(): number | null {
-    return this.referenceValuesStep.controls.redThreshold.value;
-  }
-  set redThreshold(value: number | null) {
-    this.referenceValuesStep.controls.redThreshold.setValue(value ?? null);
-  }
 
   // Step 7: Access Control and Ownership
   // Base list of organizations the user may assign as owner (full accessControl
@@ -1443,24 +1338,6 @@ export class IndicatorAddFormStateService {
 
     // Step 5 classification reset handled by this.classification.reset() above.
 
-    // Reset Step 6: Regional Comparison Values
-    this.comparisonValueType = null;
-    this.comparisonValue = null;
-    this.comparisonRegion = null;
-    this.comparisonTimeframe = null;
-    this.comparisonDescription = '';
-    this.evaluationDirection = null;
-    this.toleranceRange = null;
-    this.additionalComparisonType = null;
-    this.additionalComparisonValue = null;
-    this.additionalComparisonDescription = '';
-    this.additionalComparisonValues = [];
-    this.enableBenchmarking = false;
-    this.benchmarkingVisualizationType = null;
-    this.greenThreshold = null;
-    this.yellowThreshold = null;
-    this.redThreshold = null;
-
     // Reset Step 7: Access Control and Ownership
     this.loadOwnerOrganizations();
 
@@ -1712,56 +1589,6 @@ export class IndicatorAddFormStateService {
 
   // Step 5 classification methods moved to IndicatorClassificationStateService
   // (accessible via `this.classification`).
-
-  // Step 6: Regional Comparison Methods
-  onComparisonValueTypeChange() {
-    // Reset comparison value when type changes
-    if (this.comparisonValueType === null) {
-      this.comparisonValue = null;
-    }
-  }
-
-  addAdditionalComparisonValue() {
-    if (this.additionalComparisonType && this.additionalComparisonValue !== null) {
-      // Check if this comparison already exists
-      const existingComparison = this.additionalComparisonValues.find(
-        (comparison) =>
-          comparison.type === this.additionalComparisonType &&
-          comparison.value === this.additionalComparisonValue
-      );
-
-      if (!existingComparison) {
-        this.additionalComparisonValues.push({
-          type: this.additionalComparisonType,
-          value: this.additionalComparisonValue,
-          description: this.additionalComparisonDescription || '',
-        });
-
-        // Reset additional comparison inputs
-        this.additionalComparisonType = null;
-        this.additionalComparisonValue = null;
-        this.additionalComparisonDescription = '';
-      }
-    }
-  }
-
-  removeAdditionalComparisonValue(index: number) {
-    if (index >= 0 && index < this.additionalComparisonValues.length) {
-      this.additionalComparisonValues.splice(index, 1);
-    }
-  }
-
-  getComparisonTypeDisplayName(type: string): string {
-    const typeMap: { [key: string]: string } = {
-      target: 'Zielwert',
-      average: 'Durchschnittswert',
-      median: 'Medianwert',
-      best_practice: 'Best Practice',
-      threshold: 'Schwellenwert',
-      custom: 'Benutzerdefiniert',
-    };
-    return typeMap[type] || type;
-  }
 
   // Step 7: Access Control Methods
 

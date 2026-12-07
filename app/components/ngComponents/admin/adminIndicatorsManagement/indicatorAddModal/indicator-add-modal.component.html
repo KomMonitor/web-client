@@ -180,11 +180,6 @@
           <app-indicator-add-step5-classification></app-indicator-add-step5-classification>
         }
 
-        <!-- Step 6: Regional Comparison Values -->
-        @if (state.stepper.isActive('referenceValues')) {
-          <app-indicator-add-step6-comparison></app-indicator-add-step6-comparison>
-        }
-
         <!-- Step 7: Access Control and Ownership -->
         @if (state.stepper.isActive('security')) {
           <app-indicator-add-step7-access></app-indicator-add-step7-access>

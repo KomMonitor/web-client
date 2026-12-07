@@ -137,7 +137,6 @@ describe('IndicatorAddModalComponent', () => {
       false, // topics
       false, // references
       false, // classification
-      false, // referenceValues
       false, // security
     ]);
   });
