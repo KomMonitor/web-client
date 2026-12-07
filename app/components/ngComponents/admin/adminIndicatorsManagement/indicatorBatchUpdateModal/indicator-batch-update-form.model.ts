@@ -245,6 +245,7 @@ export function collectBatchRunBlockers(form: BatchUpdateFormGroup): string[] {
   };
 
   rows.forEach((row) => {
+    if (row.hasError('unsupportedMapping')) add(BATCH_RUN_BLOCKER_KEYS.converter);
     if (row.controls.indicatorId.invalid) {
       add(BATCH_RUN_BLOCKER_KEYS.name);
     }

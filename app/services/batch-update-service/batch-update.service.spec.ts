@@ -73,8 +73,33 @@ describe('BatchUpdateService', () => {
     expect(importerHelper.updateIndicator.mock.calls[0][5]).toBe(true);
     expect(importerHelper.updateIndicator.mock.calls[1][5]).toBe(false);
     expect(results).toEqual([
-      { label: 'Indikator A', resourceId: 'ind-1', status: 'success', message: '' },
+      {
+        label: 'Indikator A',
+        resourceId: 'ind-1',
+        status: 'success',
+        message: '',
+        response: { uri: 'ok' },
+        dryRun: { uri: 'ok' },
+      },
     ]);
+  });
+
+  it('preserves an actual partial commit response instead of reporting success', async () => {
+    const response = { errors: ['second feature rejected'], importedFeatures: ['001'] };
+    importerHelper.updateIndicator
+      .mockResolvedValueOnce({ errors: [] })
+      .mockResolvedValueOnce(response);
+    const results = await service.runBatchUpdate('indicator', [row()]);
+    expect(results[0]).toMatchObject({ status: 'partial', response, errors: response.errors });
+  });
+
+  it('marks a lost commit response unknown and never retries it', async () => {
+    importerHelper.updateIndicator
+      .mockResolvedValueOnce({ errors: [] })
+      .mockRejectedValueOnce({ status: 0 });
+    const results = await service.runBatchUpdate('indicator', [row()]);
+    expect(results[0].status).toBe('unknown');
+    expect(importerHelper.updateIndicator).toHaveBeenCalledTimes(2);
   });
 
   it('passes the pre-built property mapping and put body through unchanged', async () => {

@@ -126,12 +126,14 @@ export const BASE_LAYER_FACTORIES: Record<string, BaseLayerFactory> = {
 
 /** The Leaflet layer of a base layer entry, or `null` for an unknown `layerType`. */
 export function createBaseLayer(config: BaseLayerConfig): any {
-  return BASE_LAYER_FACTORIES[config.layerType]?.create(config) ?? null;
+  return isSupportedBaseLayer(config)
+    ? BASE_LAYER_FACTORIES[config.layerType].create(config)
+    : null;
 }
 
 /** Whether a factory exists for the `layerType` of the entry. */
 export function isSupportedBaseLayer(config: BaseLayerConfig): boolean {
-  return !!BASE_LAYER_FACTORIES[config.layerType];
+  return Object.hasOwn(BASE_LAYER_FACTORIES, config.layerType);
 }
 
 /**

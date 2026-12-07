@@ -51,7 +51,12 @@ export class BatchUpdateService {
     const results: BatchUpdateRowResult[] = [];
 
     for (const [index, row] of rows.entries()) {
-      results.push(await this.runRow(resourceType, row));
+      try {
+        await options.beforeRow?.(row, index);
+        results.push(await this.runRow(resourceType, row));
+      } catch (error) {
+        results.push(this.errorResult(row, formatBatchRowError(error)));
+      }
       options.onProgress?.(index + 1, rows.length);
     }
 
@@ -62,16 +67,17 @@ export class BatchUpdateService {
     resourceType: BatchResourceType,
     row: BatchUpdateRow
   ): Promise<BatchUpdateRowResult> {
-    const converterDefinition = this.resourceImport.buildConverterDefinition(row.converter);
+    const converterDefinition =
+      row.definitions?.converter ?? this.resourceImport.buildConverterDefinition(row.converter);
 
     let datasourceTypeDefinition: DatasourceTypeDefinition | null;
     try {
       // Called once per row and reused for both calls below: for a FILE data
       // source this uploads the file, so rebuilding it between dry run and
       // commit would upload the same file twice.
-      datasourceTypeDefinition = await this.resourceImport.buildDatasourceTypeDefinition(
-        row.datasource
-      );
+      datasourceTypeDefinition =
+        row.definitions?.dataSource ??
+        (await this.resourceImport.buildDatasourceTypeDefinition(row.datasource));
     } catch (error) {
       return this.errorResult(row, formatBatchRowError(error));
     }
@@ -85,8 +91,10 @@ export class BatchUpdateService {
       };
     }
 
+    let commitAttempted = false;
+    let dryRun: ImporterResponse | undefined;
     try {
-      const dryRun = await this.callImporter(
+      dryRun = await this.callImporter(
         resourceType,
         row,
         converterDefinition,
@@ -98,10 +106,12 @@ export class BatchUpdateService {
         return {
           ...this.errorResult(row, formatBatchRowError(dryRun.errors)),
           errors: this.importerHelper.getErrorsFromImporterResponse(dryRun),
+          dryRun,
         };
       }
 
-      await this.callImporter(
+      commitAttempted = true;
+      const response = await this.callImporter(
         resourceType,
         row,
         converterDefinition,
@@ -109,9 +119,33 @@ export class BatchUpdateService {
         false
       );
 
-      return { label: row.label, resourceId: row.resourceId, status: 'success', message: '' };
+      if (response.errors?.length) {
+        return {
+          ...this.errorResult(row, formatBatchRowError(response.errors)),
+          status: response.importedFeatures?.length ? 'partial' : 'error',
+          errors: response.errors,
+          response,
+          dryRun,
+        };
+      }
+      return {
+        label: row.label,
+        resourceId: row.resourceId,
+        status: 'success',
+        message: '',
+        response,
+        dryRun,
+      };
     } catch (error) {
-      return this.errorResult(row, formatBatchRowError(error));
+      const status = (error as { status?: number })?.status;
+      const refused =
+        status !== undefined && [400, 401, 403, 404, 405, 410, 413, 415, 422].includes(status);
+      return {
+        ...this.errorResult(row, formatBatchRowError(error)),
+        status: commitAttempted && !refused ? 'unknown' : 'error',
+        dryRun,
+        transportError: error,
+      };
     }
   }
 

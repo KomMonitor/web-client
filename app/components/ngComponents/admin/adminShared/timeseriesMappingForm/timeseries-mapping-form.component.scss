@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.series-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.series-editor label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: #183b4e;
+}
+.series-editor input,
+.series-editor select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  font: inherit;
+  color: #183b4e;
+  border: 1px solid #bbd0da;
+  border-radius: 4px;
+  padding: 8px;
+  background: white;
+}
+.series-editor button {
+  min-height: 42px;
+}
+.series-list {
+  margin-top: 16px;
+}
+.series-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #d9e4e9;
+}
+.series-entry > div {
+  min-width: 0;
+}
+.series-entry strong,
+.series-entry span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.series-entry span,
+.series-empty {
+  color: #627782;
+  font-size: 13px;
+}
+.series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.series-editor button,
+.series-actions button {
+  white-space: normal;
+}
+.series-editor :focus-visible,
+.series-actions :focus-visible {
+  outline: 3px solid #176d8d;
+  outline-offset: 3px;
+}
+
+.series-editor button,
+.series-actions button {
+  border: 1px solid #b6ccd7;
+  border-radius: 4px;
+  padding: 9px 14px;
+  background: #fff;
+  color: #214b60;
+  font:
+    400 12px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.series-actions .btn-link {
+  border-color: transparent;
+  text-decoration: underline;
+}
+.series-editor button:disabled,
+.series-actions button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
