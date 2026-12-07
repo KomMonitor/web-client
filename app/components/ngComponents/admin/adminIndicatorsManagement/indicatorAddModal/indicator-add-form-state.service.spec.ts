@@ -1,3 +1,9 @@
+// Only the download is faked; the import tests read real files through readJsonFile.
+jest.mock('util/json-file.util', () => ({
+  ...jest.requireActual('util/json-file.util'),
+  downloadJson: jest.fn(),
+}));
+
 import { effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
@@ -9,6 +15,7 @@ import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-
 import { TopicMetadataStoreService } from 'services/topic-metadata-store-service/topic-metadata-store.service';
 import { TopicHierarchyService } from 'services/topic-hierarchy-service/topic-hierarchy.service';
 import { IndicatorPOSTInputType } from 'models/data-management-api';
+import { downloadJson } from 'util/json-file.util';
 
 import { IndicatorAddFormStateService } from './indicator-add-form-state.service';
 import { IndicatorClassificationStateService } from './indicator-classification-state.service';
@@ -996,6 +1003,87 @@ describe('IndicatorAddFormStateService', () => {
       await service.parseMetadataFromFile(asFile(JSON.stringify({ somethingElse: true })));
 
       expect(service.indicatorMetadataImportError).toContain('Struktur der Datei');
+    });
+
+    describe('regional reference values', () => {
+      const editDataset = {
+        indicatorId: 'ind-7',
+        indicatorName: 'Alt',
+        applicableDates: ['2021-12-31', '2022-12-31'],
+        regionalReferenceValues: [{ referenceDate: '2021-12-31', regionalSum: 3000 }],
+      };
+      const importFile = (extra: object) =>
+        asFile(JSON.stringify({ metadata: { description: 'B' }, ...extra }));
+
+      it('replaces the rows with the values of the file in edit mode', async () => {
+        service.enterEditMode(editDataset);
+
+        await service.parseMetadataFromFile(
+          importFile({
+            regionalReferenceValues: [
+              { referenceDate: '2022-12-31', regionalAverage: 148 },
+              // No row for this date: ignored.
+              { referenceDate: '2018-12-31', regionalSum: 1 },
+            ],
+          })
+        );
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31' },
+          { referenceDate: '2022-12-31', regionalAverage: 148 },
+        ]);
+      });
+
+      it('leaves the rows alone when the file has no such field', async () => {
+        service.enterEditMode(editDataset);
+
+        await service.parseMetadataFromFile(importFile({}));
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000 },
+          { referenceDate: '2022-12-31' },
+        ]);
+      });
+
+      it('ignores the field when creating', async () => {
+        await service.parseMetadataFromFile(
+          importFile({ regionalReferenceValues: [{ referenceDate: '2022-12-31', regionalSum: 1 }] })
+        );
+
+        expect(service.regionalReferenceValueRows()).toEqual([]);
+      });
+    });
+  });
+
+  describe('onExportIndicatorAddMetadata', () => {
+    const exported = () => JSON.parse((downloadJson as jest.Mock).mock.calls.at(-1)[1]);
+
+    beforeEach(() => (downloadJson as jest.Mock).mockClear());
+
+    it('writes the values the PATCH would send in edit mode', () => {
+      service.enterEditMode({
+        indicatorId: 'ind-7',
+        indicatorName: 'Alt',
+        applicableDates: ['2022-12-31'],
+        regionalReferenceValues: [{ referenceDate: '2019-12-31', regionalSum: 2000 }],
+      });
+      service.regionalReferenceValueRows()[0].regionalAverage = 148;
+
+      service.onExportIndicatorAddMetadata();
+
+      expect(exported().regionalReferenceValues).toEqual([
+        { referenceDate: '2022-12-31', regionalAverage: 148 },
+        { referenceDate: '2019-12-31', regionalSum: 2000 },
+      ]);
+      expect(exported().regionalReferenceValues).toEqual(
+        service.buildPatchBody_indicators_v3().regionalReferenceValues
+      );
+    });
+
+    it('leaves the field out when creating', () => {
+      service.onExportIndicatorAddMetadata();
+
+      expect('regionalReferenceValues' in exported()).toBe(false);
     });
   });
 

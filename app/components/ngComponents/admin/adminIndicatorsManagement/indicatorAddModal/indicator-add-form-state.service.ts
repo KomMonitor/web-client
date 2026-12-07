@@ -1047,10 +1047,7 @@ export class IndicatorAddFormStateService {
         georesourceId: ref.georesourceMetadata.georesourceId,
         referenceDescription: ref.referenceDescription,
       })),
-      regionalReferenceValues: collectRegionalReferenceValues(
-        this.regionalReferenceValueRows(),
-        this.editIndicatorDataset?.regionalReferenceValues
-      ),
+      regionalReferenceValues: this.collectedRegionalReferenceValues(),
     };
 
     if (this.showCustomCommaValue && this.indicatorPrecision !== null) {
@@ -1058,6 +1055,17 @@ export class IndicatorAddFormStateService {
     }
 
     return patchBody;
+  }
+
+  /**
+   * The regional reference values as the PATCH sends them. Also written into the
+   * metadata export, so the file holds exactly what saving would store.
+   */
+  private collectedRegionalReferenceValues() {
+    return collectRegionalReferenceValues(
+      this.regionalReferenceValueRows(),
+      this.editIndicatorDataset?.regionalReferenceValues
+    );
   }
 
   // Import/Export functionality
@@ -1167,6 +1175,19 @@ export class IndicatorAddFormStateService {
       this.storedPermissionIds = [...this.metadataImportSettings.permissions];
       this.attachedRoleGrid?.applyPermissions(this.storedPermissionIds);
     }
+
+    // Regional reference values (step 6, edit mode only): the file's values
+    // replace the table. A file without the field leaves the table alone — the
+    // AngularJS dialog emptied every row then, e.g. for a file exported while
+    // creating, which never carries the field.
+    if (this.editMode && Array.isArray(this.metadataImportSettings.regionalReferenceValues)) {
+      this.regionalReferenceValueRows.set(
+        buildRegionalReferenceValueRows(
+          this.editIndicatorDataset?.applicableDates,
+          this.metadataImportSettings.regionalReferenceValues
+        )
+      );
+    }
   }
 
   onExportIndicatorAddMetadata() {
@@ -1237,6 +1258,10 @@ export class IndicatorAddFormStateService {
     // Add role permissions
     metadataExport.permissions = this.getSelectedRoleIds();
 
+    if (this.editMode) {
+      metadataExport.regionalReferenceValues = this.collectedRegionalReferenceValues();
+    }
+
     const name = this.datasetName;
     const metadataJSON = JSON.stringify(metadataExport);
     let fileName = 'Indikator_Metadaten_Export';
@@ -1285,6 +1310,8 @@ export class IndicatorAddFormStateService {
         classificationMethod: 'regional_default',
         items: [],
       },
+      // Only the metadata PATCH carries them, so only an edit-mode file does.
+      ...(this.editMode ? { regionalReferenceValues: [] } : {}),
     };
   }
 

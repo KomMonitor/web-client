@@ -26,6 +26,16 @@ describe('regional reference values', () => {
       expect(stored[0].regionalSum).toBe(3500);
     });
 
+    it('takes over only numbers in the three value fields', () => {
+      const stored = [
+        { referenceDate: '2022-12-31', regionalSum: '3500', regionalAverage: 148, note: 'x' },
+      ] as any;
+
+      expect(buildRegionalReferenceValueRows(['2022-12-31'], stored)).toEqual([
+        { referenceDate: '2022-12-31', regionalAverage: 148 },
+      ]);
+    });
+
     it('returns no rows without dates', () => {
       expect(buildRegionalReferenceValueRows(undefined, [{ referenceDate: '2022-12-31' }])).toEqual(
         []

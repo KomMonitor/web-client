@@ -25,6 +25,9 @@ const isNumber = (value: unknown): value is number =>
  * The rows are copies: the grid edits them in place, and the stored entries
  * belong to the indicator metadata in the store, which must stay as it is when
  * the wizard is cancelled.
+ *
+ * Only the three value fields are taken over, and only when they hold a
+ * number: the entries may come from a hand-edited metadata file.
  */
 export function buildRegionalReferenceValueRows(
   applicableDates: readonly string[] | null | undefined,
@@ -32,7 +35,14 @@ export function buildRegionalReferenceValueRows(
 ): RegionalReferenceValueRow[] {
   return (applicableDates ?? []).map((referenceDate) => {
     const entry = (stored ?? []).find((candidate) => candidate?.referenceDate === referenceDate);
-    return { ...entry, referenceDate };
+    const row: RegionalReferenceValueRow = { referenceDate };
+    for (const field of REGIONAL_REFERENCE_VALUE_FIELDS) {
+      const value = entry?.[field];
+      if (isNumber(value)) {
+        row[field] = value;
+      }
+    }
+    return row;
   });
 }
 
