@@ -1,0 +1,31 @@
+<div>
+  <h2 class="fs-title text-center">
+    {{ 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES' | translate }}
+  </h2>
+  <h3 class="fs-subtitle text-center">
+    {{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.SUBTITLE' | translate }}
+  </h3>
+  @if (state.regionalReferenceValueRows().length === 0) {
+    <div class="alert alert-info">
+      {{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.NO_DATES' | translate }}
+    </div>
+  } @else {
+    <p>{{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.INTRO' | translate }}</p>
+    <ag-grid-angular
+      class="ag-theme-alpine"
+      style="height: 50vh; width: 100%"
+      [rowData]="state.regionalReferenceValueRows()"
+      [columnDefs]="columnDefs"
+      [gridOptions]="gridOptions"
+    >
+    </ag-grid-angular>
+  }
+  <div class="stepper-buttons">
+    <button type="button" class="btn btn-outline-secondary" (click)="state.previousStep()">
+      {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
+    </button>
+    <button type="button" class="btn btn-primary" (click)="state.nextStep()">
+      {{ 'ADMIN_SHARED_UI.STEP.NEXT' | translate }}
+    </button>
+  </div>
+</div>

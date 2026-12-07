@@ -142,4 +142,31 @@ describe('KommonitorIndicatorDataGridHelperService', () => {
       HOSTILE_PAYLOAD,
     ]);
   });
+
+  describe('regional reference values grid', () => {
+    it('keeps the date fixed and makes the three values editable numbers', () => {
+      const columns = service.buildDataGridColumnConfig_regionalReferenceValues();
+      const { defaultColDef } = service.buildRegionalReferenceValuesGridOptions();
+
+      expect(columns.map((col) => col.field)).toEqual([
+        'referenceDate',
+        'regionalSum',
+        'regionalAverage',
+        'spatiallyUnassignable',
+      ]);
+      expect(columns[0].editable).toBe(false);
+      expect(defaultColDef?.editable).toBe(true);
+      for (const column of columns.slice(1)) {
+        expect(column.editable).toBeUndefined();
+        expect(column.cellDataType).toBe('number');
+        expect(column.cellEditorParams?.precision).toBeUndefined();
+      }
+    });
+
+    it('commits an open cell when the grid loses focus', () => {
+      expect(service.buildRegionalReferenceValuesGridOptions().stopEditingWhenCellsLoseFocus).toBe(
+        true
+      );
+    });
+  });
 });

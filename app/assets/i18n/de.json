@@ -623,6 +623,11 @@
       "HIGHEST_VALUE": "höchster Wert",
       "RANGE_HINT": "Farbe · Label · Wertebereich (Grenzen editierbar, von niedrig nach hoch)"
     },
+    "STEP_REFERENCE_VALUES": {
+      "SUBTITLE": "Optionale gesamtregionale Vergleichswerte: Summe, Mittelwert und räumlich nicht zuordenbare Anzahl je Zeitpunkt",
+      "INTRO": "Vergleichswerte lassen sich nur für Zeitpunkte hinterlegen, für die der Indikator bereits Werte hat. Zeilen ohne Wert werden nicht gespeichert.",
+      "NO_DATES": "Der Indikator hat noch keine Zeitpunkte. Vergleichswerte lassen sich erst hinterlegen, wenn Indikatorwerte importiert sind."
+    },
     "STEP_ACCESS": {
       "SUBTITLE": "Angaben über Zugriffsrechte und Eigentümerschaft des Indikators",
       "NOTE_TEXT": "Hier können Sie die Zugriffsrechte und Eigentümerschaft des Indikators konfigurieren.",

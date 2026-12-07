@@ -623,6 +623,11 @@
       "HIGHEST_VALUE": "highest value",
       "RANGE_HINT": "Color · label · value range (breaks editable, low to high)"
     },
+    "STEP_REFERENCE_VALUES": {
+      "SUBTITLE": "Optional region-wide reference values: total, average and spatially unassignable count per date",
+      "INTRO": "Reference values can only be entered for dates the indicator already has values for. Rows without a value are not saved.",
+      "NO_DATES": "The indicator has no dates yet. Reference values can be entered once indicator values have been imported."
+    },
     "STEP_ACCESS": {
       "SUBTITLE": "Information about access rights and ownership of the indicator",
       "NOTE_TEXT": "Here you can configure the access rights and ownership of the indicator.",

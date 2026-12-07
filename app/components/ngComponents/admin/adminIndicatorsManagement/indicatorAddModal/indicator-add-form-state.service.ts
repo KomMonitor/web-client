@@ -29,6 +29,11 @@ import {
   buildIndicatorReferenceDraftForm,
 } from './indicator-add-form.model';
 import { IndicatorClassificationStateService } from './indicator-classification-state.service';
+import {
+  buildRegionalReferenceValueRows,
+  collectRegionalReferenceValues,
+  RegionalReferenceValueRow,
+} from './regional-reference-values.model';
 
 /**
  * Wizard steps that carry required fields, in stepper order — the order the
@@ -154,6 +159,12 @@ export class IndicatorAddFormStateService {
       label: 'ADMIN_SHARED_UI.STEP_LABELS.CLASSIFICATION_OPTIONS',
       invalid: () => this.classification.revealed() && this.classification.invalid(),
       onLeave: () => this.classification.revealed.set(true),
+    },
+    {
+      key: 'referenceValues',
+      label: 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES',
+      // The POST does not carry the values, and a new indicator has no dates yet.
+      when: () => this.editMode,
     },
     {
       key: 'security',
@@ -490,6 +501,12 @@ export class IndicatorAddFormStateService {
   availableIndicators: any[] = [];
   availableGeoresources: any[] = [];
   availableTopics: any[] = [];
+
+  // Step 6 (edit mode only): one row per indicator date. The grid edits these
+  // row objects in place; they are copies, so the indicator metadata in the
+  // store stays as it is when the wizard is cancelled. Kept here rather than in
+  // the step component, which is destroyed on every step change.
+  readonly regionalReferenceValueRows = signal<RegionalReferenceValueRow[]>([]);
 
   // Step 7: Access Control and Ownership
   // Base list of organizations the user may assign as owner (full accessControl
@@ -957,6 +974,11 @@ export class IndicatorAddFormStateService {
     // Step 5 — classification mapping (type, palette, breaks, labels, colors, categories)
     this.classification.applyMapping(dataset.defaultClassificationMapping);
 
+    // Step 6 — regional reference values, one row per indicator date
+    this.regionalReferenceValueRows.set(
+      buildRegionalReferenceValueRows(dataset.applicableDates, dataset.regionalReferenceValues)
+    );
+
     // Step 7 — ownership / access. Pre-filled for display only; the metadata
     // PATCH does not carry ownership or permissions (managed separately).
     this.isPublic = dataset.isPublic ?? false;
@@ -972,9 +994,9 @@ export class IndicatorAddFormStateService {
    * Builds the metadata PATCH body for editing an existing indicator, following
    * the KomMonitor Data Management API v3 schema `IndicatorMetadataPATCHInputType`.
    * Mirrors {@link buildPostBody_indicators_v3} but omits ownership/permissions
-   * (handled via separate endpoints) and preserves the indicator's existing
-   * `characteristicValue` and `regionalReferenceValues`, which this wizard does
-   * not edit.
+   * (handled via separate endpoints), preserves the indicator's existing
+   * `characteristicValue`, which this wizard does not edit, and sends the
+   * regional reference values from step 6.
    */
   buildPatchBody_indicators_v3() {
     const topicReference =
@@ -1025,8 +1047,10 @@ export class IndicatorAddFormStateService {
         georesourceId: ref.georesourceMetadata.georesourceId,
         referenceDescription: ref.referenceDescription,
       })),
-      // Preserve the existing regional reference values unchanged (not edited here).
-      regionalReferenceValues: this.editIndicatorDataset?.regionalReferenceValues ?? [],
+      regionalReferenceValues: collectRegionalReferenceValues(
+        this.regionalReferenceValueRows(),
+        this.editIndicatorDataset?.regionalReferenceValues
+      ),
     };
 
     if (this.showCustomCommaValue && this.indicatorPrecision !== null) {
@@ -1337,6 +1361,9 @@ export class IndicatorAddFormStateService {
     this.filteredGeoresources = this.availableGeoresources || [];
 
     // Step 5 classification reset handled by this.classification.reset() above.
+
+    // Reset Step 6: Regional reference values
+    this.regionalReferenceValueRows.set([]);
 
     // Reset Step 7: Access Control and Ownership
     this.loadOwnerOrganizations();

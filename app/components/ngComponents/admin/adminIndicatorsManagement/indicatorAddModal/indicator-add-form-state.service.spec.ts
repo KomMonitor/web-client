@@ -360,16 +360,72 @@ describe('IndicatorAddFormStateService', () => {
       expect('permissions' in body).toBe(false);
     });
 
-    it('preserves characteristicValue and regionalReferenceValues from the source dataset', () => {
-      service.editIndicatorDataset = {
-        characteristicValue: 'Anteil',
-        regionalReferenceValues: [{ referenceValue: 42 }],
-      };
+    it('preserves characteristicValue from the source dataset', () => {
+      service.editIndicatorDataset = { characteristicValue: 'Anteil' };
 
       const body = service.buildPatchBody_indicators_v3();
 
       expect(body.characteristicValue).toBe('Anteil');
-      expect(body.regionalReferenceValues).toEqual([{ referenceValue: 42 }]);
+    });
+
+    describe('regional reference values (step 6)', () => {
+      const STEP_LABEL = 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES';
+      let stored: { referenceDate: string; regionalSum?: number; regionalAverage?: number }[];
+      let dataset: any;
+
+      beforeEach(() => {
+        stored = [
+          { referenceDate: '2021-12-31', regionalSum: 3000, regionalAverage: 144 },
+          { referenceDate: '2019-12-31', regionalSum: 2000 },
+        ];
+        dataset = {
+          indicatorId: 'ind-7',
+          indicatorName: 'Alt',
+          applicableDates: ['2021-12-31', '2022-12-31'],
+          regionalReferenceValues: stored,
+        };
+      });
+
+      it('builds one row per indicator date when entering edit mode', () => {
+        service.enterEditMode(dataset);
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000, regionalAverage: 144 },
+          { referenceDate: '2022-12-31' },
+        ]);
+      });
+
+      it('sends the edited rows and keeps the entries for dates without a row', () => {
+        service.enterEditMode(dataset);
+        const [first, second] = service.regionalReferenceValueRows();
+        // What the grid does: edit the row objects in place, null for a cleared cell.
+        first.regionalAverage = null;
+        second.regionalSum = 3500;
+
+        const body = service.buildPatchBody_indicators_v3();
+
+        expect(body.regionalReferenceValues).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000 },
+          { referenceDate: '2022-12-31', regionalSum: 3500 },
+          { referenceDate: '2019-12-31', regionalSum: 2000 },
+        ]);
+      });
+
+      it('leaves the source dataset alone when a row is edited', () => {
+        service.enterEditMode(dataset);
+
+        service.regionalReferenceValueRows()[0].regionalSum = 1;
+
+        expect(stored[0].regionalSum).toBe(3000);
+      });
+
+      it('offers the step only in edit mode', () => {
+        expect(service.stepper.steps.map((step) => step.label)).not.toContain(STEP_LABEL);
+
+        service.enterEditMode(dataset);
+
+        expect(service.stepper.steps.map((step) => step.label)).toContain(STEP_LABEL);
+      });
     });
 
     it('falls back to null / [] without a source dataset', () => {
