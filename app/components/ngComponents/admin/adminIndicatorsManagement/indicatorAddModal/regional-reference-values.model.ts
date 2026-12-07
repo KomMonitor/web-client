@@ -7,7 +7,7 @@ export const REGIONAL_REFERENCE_VALUE_FIELDS = [
   'spatiallyUnassignable',
 ] as const;
 
-type RegionalReferenceValueField = (typeof REGIONAL_REFERENCE_VALUE_FIELDS)[number];
+export type RegionalReferenceValueField = (typeof REGIONAL_REFERENCE_VALUE_FIELDS)[number];
 
 /**
  * One grid row of the reference values step. The grid's number editor writes

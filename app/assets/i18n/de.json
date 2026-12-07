@@ -626,7 +626,16 @@
     "STEP_REFERENCE_VALUES": {
       "SUBTITLE": "Optionale gesamtregionale Vergleichswerte: Summe, Mittelwert und räumlich nicht zuordenbare Anzahl je Zeitpunkt",
       "INTRO": "Vergleichswerte lassen sich nur für Zeitpunkte hinterlegen, für die der Indikator bereits Werte hat. Zeilen ohne Wert werden nicht gespeichert.",
-      "NO_DATES": "Der Indikator hat noch keine Zeitpunkte. Vergleichswerte lassen sich erst hinterlegen, wenn Indikatorwerte importiert sind."
+      "NO_DATES": "Der Indikator hat noch keine Zeitpunkte. Vergleichswerte lassen sich erst hinterlegen, wenn Indikatorwerte importiert sind.",
+      "CSV_TITLE": "Aus CSV-Datei übernehmen",
+      "CSV_HINT": "Die Datei braucht eine Kopfzeile und eine Spalte mit dem Zeitpunkt (JJJJ-MM-TT); Summe, Mittelwert und räumlich nicht zuordenbare Anzahl sind optional. Übernommen werden nur die zugeordneten Spalten und nur für die Zeitpunkte in der Datei, alle anderen Werte bleiben. Eine leere Zelle löscht den Wert.",
+      "CSV_SELECT_FILE": "CSV-Datei wählen",
+      "CSV_NONE": "-- keine --",
+      "CSV_APPLY": "Übernehmen",
+      "CSV_RESULT": "Werte aus {{matched}} Zeile(n) übernommen. Gespeichert werden sie erst mit „Änderungen speichern“.",
+      "CSV_UNMATCHED": "{{count}} Zeile(n) der Datei passen zu keinem Zeitpunkt des Indikators und wurden übersprungen.",
+      "CSV_INVALID": "{{count}} Wert(e) waren keine Zahl; dort bleibt der bisherige Wert.",
+      "CSV_READ_ERROR": "Die Datei ließ sich nicht als CSV-Datei mit Kopfzeile lesen."
     },
     "STEP_ACCESS": {
       "SUBTITLE": "Angaben über Zugriffsrechte und Eigentümerschaft des Indikators",

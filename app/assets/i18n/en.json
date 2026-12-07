@@ -626,7 +626,16 @@
     "STEP_REFERENCE_VALUES": {
       "SUBTITLE": "Optional region-wide reference values: total, average and spatially unassignable count per date",
       "INTRO": "Reference values can only be entered for dates the indicator already has values for. Rows without a value are not saved.",
-      "NO_DATES": "The indicator has no dates yet. Reference values can be entered once indicator values have been imported."
+      "NO_DATES": "The indicator has no dates yet. Reference values can be entered once indicator values have been imported.",
+      "CSV_TITLE": "Take over from a CSV file",
+      "CSV_HINT": "The file needs a header row and a column with the date (YYYY-MM-DD); total, average and spatially unassignable count are optional. Only the mapped columns are taken over, and only for the dates in the file; all other values stay. An empty cell clears the value.",
+      "CSV_SELECT_FILE": "Choose CSV file",
+      "CSV_NONE": "-- none --",
+      "CSV_APPLY": "Take over",
+      "CSV_RESULT": "Took over values from {{matched}} row(s). They are stored only with “Save changes”.",
+      "CSV_UNMATCHED": "{{count}} row(s) of the file match none of the indicator's dates and were skipped.",
+      "CSV_INVALID": "{{count}} value(s) were not a number; the previous value stays there.",
+      "CSV_READ_ERROR": "The file could not be read as a CSV file with a header row."
     },
     "STEP_ACCESS": {
       "SUBTITLE": "Information about access rights and ownership of the indicator",

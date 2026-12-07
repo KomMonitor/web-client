@@ -23,8 +23,6 @@ export const BroadcastMessage = {
   AppendExportButtonsForTable: 'AppendExportButtonsForTable',
   ApplyNoDataDisplay: 'applyNoDataDisplay',
   AvailableRolesUpdate: 'availableRolesUpdate',
-  CSVFromFileFinishedIndicatorRegionalReferenceValues:
-    'CSVFromFileFinished_indicatorRegionalReferenceValues',
   ChangeIndicatorDate: 'changeIndicatorDate',
   ChangeStartPointsSourceFromLayer: 'changeStartPointsSource_fromLayer',
   // BUG: kommonitor-data-setup currently sends the mis-cased 'DisableBalance';

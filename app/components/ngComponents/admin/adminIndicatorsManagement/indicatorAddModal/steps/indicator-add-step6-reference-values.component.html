@@ -19,6 +19,97 @@
       [gridOptions]="gridOptions"
     >
     </ag-grid-angular>
+
+    <div class="mt-3">
+      <h4>{{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_TITLE' | translate }}</h4>
+      <p>{{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_HINT' | translate }}</p>
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        id="regionalReferenceValuesCsvButton"
+        (click)="csvFileInput.click()"
+      >
+        <i class="fas fa-file-csv"></i>&nbsp;&nbsp;{{
+          'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_SELECT_FILE' | translate
+        }}
+      </button>
+      <input
+        #csvFileInput
+        hidden
+        type="file"
+        accept=".csv,text/csv"
+        (change)="onCsvFileSelected($event)"
+      />
+      @if (csvFile(); as file) {
+        <span class="ms-2"
+          ><i>{{ file.name }}</i></span
+        >
+      }
+
+      @if (csvReadError()) {
+        <div class="alert alert-danger mt-2">
+          {{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_READ_ERROR' | translate }}
+        </div>
+      }
+
+      @if (csvFile(); as file) {
+        <div class="row mt-2" [formGroup]="csvMapping">
+          @for (field of csvFields; track field.key) {
+            <div class="col-md-3 col-sm-6 col-12">
+              <div class="form-group">
+                <label [for]="'regionalReferenceValuesCsv-' + field.key"
+                  >{{ field.label | translate }}{{ field.key === 'date' ? ' *' : '' }}</label
+                >
+                <select
+                  class="form-control"
+                  [id]="'regionalReferenceValuesCsv-' + field.key"
+                  [formControlName]="field.key"
+                >
+                  <option [ngValue]="null">
+                    {{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_NONE' | translate }}
+                  </option>
+                  @for (column of file.columns; track column) {
+                    <option [ngValue]="column">{{ column }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          id="regionalReferenceValuesCsvApply"
+          [disabled]="csvMapping.invalid"
+          (click)="applyCsv()"
+        >
+          {{ 'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_APPLY' | translate }}
+        </button>
+      }
+
+      @if (csvResult(); as result) {
+        <div class="alert alert-info mt-2" id="regionalReferenceValuesCsvResult">
+          {{
+            'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_RESULT'
+              | translate: { matched: result.matched }
+          }}
+          @if (result.unmatched > 0) {
+            <br />
+            {{
+              'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_UNMATCHED'
+                | translate: { count: result.unmatched }
+            }}
+          }
+          @if (result.invalidValues > 0) {
+            <br />
+            {{
+              'ADMIN_INDICATORS.STEP_REFERENCE_VALUES.CSV_INVALID'
+                | translate: { count: result.invalidValues }
+            }}
+          }
+        </div>
+      }
+    </div>
   }
   <div class="stepper-buttons">
     <button type="button" class="btn btn-outline-secondary" (click)="state.previousStep()">
