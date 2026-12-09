@@ -107,3 +107,13 @@
 	opacity: 0;
 	pointer-events: none;
 }
+
+/* "X/Y Labels werden dargestellt" (kommonitor-map.component.js: "labelstats" listener on the
+   leaflet-mapwithlabels map) - a quiet status line below the toolbar, not another button, so it
+   reads as information rather than another option to click */
+.indicatorLabelStatsBanner {
+	margin-top: 4px;
+	padding: 4px 8px;
+	font-size: 12px;
+	color: #555;
+}
