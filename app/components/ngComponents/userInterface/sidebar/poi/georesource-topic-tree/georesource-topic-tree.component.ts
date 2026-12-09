@@ -37,6 +37,7 @@ import { GeoresourceWfsElementComponent } from '../georesource-wfs-element/geore
 })
 export class GeoresourceTopicTreeComponent implements OnChanges {
   @Input() topics: GeoresourcesTopicsHierarchy[] = [];
+  @Input() expandedGeoresourceIds: string[] = [];
   @Input() showFavSelection = false;
   @Input() showPerDatasetDateColumn = true;
   @Input() topicFavItems: string[] = [];
@@ -58,9 +59,10 @@ export class GeoresourceTopicTreeComponent implements OnChanges {
   collapsedTopicIds: string[] = [];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['topics']) {
+    if (changes['topics'] || changes['expandedGeoresourceIds']) {
       this.collapsedTopicIds = [];
       this.initCollapsedState(this.topics);
+      this.expandTopicsForGeoresources(this.topics, new Set(this.expandedGeoresourceIds));
     }
   }
 
@@ -99,5 +101,26 @@ export class GeoresourceTopicTreeComponent implements OnChanges {
         this.initCollapsedState(topic.subTopics);
       }
     });
+  }
+
+  private expandTopicsForGeoresources(
+    topics: GeoresourcesTopicsHierarchy[],
+    georesourceIds: Set<string>
+  ): boolean {
+    let containsSharedGeoresource = false;
+
+    for (const topic of topics) {
+      const containsSharedDataset = [...topic.poiData, ...topic.loiData, ...topic.aoiData].some(
+        (dataset) => georesourceIds.has(dataset.georesourceId)
+      );
+      const containsSharedChild = this.expandTopicsForGeoresources(topic.subTopics, georesourceIds);
+
+      if (containsSharedDataset || containsSharedChild) {
+        this.collapsedTopicIds = this.collapsedTopicIds.filter((id) => id !== topic.topicId);
+        containsSharedGeoresource = true;
+      }
+    }
+
+    return containsSharedGeoresource;
   }
 }

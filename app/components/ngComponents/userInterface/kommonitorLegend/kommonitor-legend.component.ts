@@ -561,7 +561,13 @@ export class KommonitorLegendComponent implements OnInit {
   }
 
   onClickShareLinkButton() {
-    this.shareHelperService.generateCurrentShareLink(this.selectedHierarchyId);
+    const selectedGeoresourceIds = this.georesourceStore.displayableGeoresources_keywordFiltered
+      .filter((georesource) => georesource.isSelected)
+      .map((georesource) => georesource.georesourceId);
+    this.shareHelperService.generateCurrentShareLink(
+      this.selectedHierarchyId,
+      selectedGeoresourceIds
+    );
 
     /* Copy to clipboard */
     if (navigator && navigator.clipboard) {

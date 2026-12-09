@@ -180,6 +180,21 @@ export class GeoresourceLayerService {
     this.loadingData = false;
   }
 
+  showSharedGeoresources(georesourceIds: string[]) {
+    if (georesourceIds.length === 0) return;
+
+    this.filterService.refreshPreppedHierarchy();
+    for (const georesourceId of georesourceIds) {
+      const georesource = this.georesourceStore.displayableGeoresources_keywordFiltered.find(
+        (dataset) => dataset.georesourceId === georesourceId
+      );
+      if (georesource && (georesource.isPOI || georesource.isLOI || georesource.isAOI)) {
+        georesource.isSelected = true;
+        this.handleGeoresourceOnMap(georesource);
+      }
+    }
+  }
+
   onChangeSelectedFavDate(georesourceDataset, event) {
     georesourceDataset.selectedDate =
       georesourceDataset.availablePeriodsOfValidity[event.srcElement.value];

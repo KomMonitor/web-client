@@ -11,6 +11,8 @@ import * as L from 'leaflet';
 import { ClassificationStateService } from 'services/classification-state-service/classification-state.service';
 import { FilterHelperService } from 'services/filter-helper-service/filter-helper.service';
 import { GeoresourceLayerManagerService } from 'services/georesource-layer-manager-service/georesource-layer-manager.service';
+import { GeoresourceLayerService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-layer.service';
+import { ShareHelperService } from 'services/share-helper-service/share-helper.service';
 import {
   type ClassificationResult,
   IndicatorClassificationService,
@@ -310,6 +312,11 @@ describe('KommonitorMapComponent', () => {
       const clearWms = jest
         .spyOn(TestBed.inject(OgcLayerManagerService), 'clearWmsAfterCatalogReload')
         .mockImplementation(() => undefined);
+      const showSharedGeoresources = jest
+        .spyOn(TestBed.inject(GeoresourceLayerService), 'showSharedGeoresources')
+        .mockImplementation(() => undefined);
+      const sharedGeoresourceIds = ['g-1', 'g-2'];
+      TestBed.inject(ShareHelperService).sharedGeoresourceIds = sharedGeoresourceIds;
       TestBed.inject(MetadataBootstrapService).setMetadataState(MetadataLoadingState.COMPLETE);
 
       (component as any).onMetadataLoaded();
@@ -319,6 +326,7 @@ describe('KommonitorMapComponent', () => {
       (component as any).onMetadataLoaded();
       expect(clearGeoresources).toHaveBeenCalledTimes(1);
       expect(clearWms).toHaveBeenCalledTimes(1);
+      expect(showSharedGeoresources).toHaveBeenCalledWith(sharedGeoresourceIds);
     });
   });
 

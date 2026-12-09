@@ -333,6 +333,13 @@ export class EnvConfigService {
     window.__env.initialIndicatorId = value;
   }
 
+  get hideIndicator(): boolean {
+    return window.__env.hideIndicator === true || window.__env.hideIndicator === 'true';
+  }
+  set hideIndicator(value: boolean) {
+    window.__env.hideIndicator = value;
+  }
+
   get initialSpatialUnitName(): any {
     return window.__env.initialSpatialUnitName;
   }

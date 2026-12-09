@@ -15,6 +15,10 @@ describe('GeoresourceLayerService', () => {
   let service: GeoresourceLayerService;
   let http: HttpTestingController;
   let mapService: Record<string, jest.Mock>;
+  let georesourceFilterService: {
+    preppedTopicGeoresourceHierarchy: any[];
+    refreshPreppedHierarchy: jest.Mock;
+  };
   let poi: any;
   let catalogue: any[];
   let topic: any;
@@ -39,6 +43,10 @@ describe('GeoresourceLayerService', () => {
       loiData: [],
       aoiData: [],
       subTopics: [],
+    };
+    georesourceFilterService = {
+      preppedTopicGeoresourceHierarchy: [topic],
+      refreshPreppedHierarchy: jest.fn(),
     };
     mapService = {
       showLoadingIcon: jest.fn(),
@@ -70,7 +78,7 @@ describe('GeoresourceLayerService', () => {
         },
         {
           provide: GeoresourceFilterService,
-          useValue: { preppedTopicGeoresourceHierarchy: [topic] },
+          useValue: georesourceFilterService,
         },
         {
           provide: TopicHierarchyStoreService,
@@ -116,6 +124,17 @@ describe('GeoresourceLayerService', () => {
     expect(mapService['addPoiGeoresourceGeoJSON']).not.toHaveBeenCalled();
     expect(mapService['hideLoadingIcon']).toHaveBeenCalled();
     expect(service.loadingData).toBe(false);
+  });
+
+  it('shows shared georesources without waiting for the sidebar component', () => {
+    poi.isSelected = false;
+
+    service.showSharedGeoresources(['g-1', 'missing']);
+
+    expect(georesourceFilterService.refreshPreppedHierarchy).toHaveBeenCalledTimes(1);
+    expect(poi.isSelected).toBe(true);
+    http.expectOne(url).flush(geoJSON);
+    expect(mapService['addPoiGeoresourceGeoJSON']).toHaveBeenCalledTimes(1);
   });
 
   it('still removes a georesource when it is deselected', () => {

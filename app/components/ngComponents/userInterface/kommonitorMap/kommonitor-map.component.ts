@@ -13,6 +13,7 @@ import { FileLayerManagerService } from 'services/file-layer-manager-service/fil
 import { FilterHelperService } from 'services/filter-helper-service/filter-helper.service';
 import { GenericMapHelperService } from 'services/generic-map-helper-service/generic-map-helper.service';
 import { GeoresourceLayerManagerService } from 'services/georesource-layer-manager-service/georesource-layer-manager.service';
+import { ShareHelperService } from 'services/share-helper-service/share-helper.service';
 import {
   ClassificationResult,
   IndicatorClassificationService,
@@ -49,6 +50,7 @@ import {
   GeoJSONFeature,
   ReachabilityStateService,
 } from 'services/reachability-state-service/reachability-state.service';
+import { GeoresourceLayerService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-layer.service';
 
 import { indicatorBaseOpacity, relativeToBaseOpacity } from './indicator-opacity';
 
@@ -85,6 +87,8 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
   private reachabilityMapHelperService = inject(ReachabilityMapHelperService);
   private featurePopupHelperService = inject(FeaturePopupHelperService);
   private georesourceLayerManager = inject(GeoresourceLayerManagerService);
+  private georesourceLayerService = inject(GeoresourceLayerService);
+  private shareHelperService = inject(ShareHelperService);
   private ogcLayerManager = inject(OgcLayerManagerService);
   private fileLayerManager = inject(FileLayerManagerService);
   private reachabilityLayerManager = inject(ReachabilityLayerManagerService);
@@ -442,7 +446,8 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
   /**
    * Runs once the map view exists and the metadata are loaded: at startup and
    * after every reload (global filter change). Brings the outlines in line
-   * with the spatial units and drops the layers of reloaded catalogues.
+   * with the spatial units, drops layers of reloaded catalogues, and restores
+   * any georesources requested by the share link.
    */
   private onMetadataLoaded() {
     if (!this.map) return;
@@ -451,6 +456,9 @@ export class KommonitorMapComponent implements OnInit, AfterViewInit {
     this.refreshSpatialUnitOutlines();
     this.georesourceLayerManager.clearAfterCatalogReload();
     this.ogcLayerManager.clearWmsAfterCatalogReload();
+    this.georesourceLayerService.showSharedGeoresources(
+      this.shareHelperService.sharedGeoresourceIds
+    );
   }
 
   // hands the layer managers a narrow context; the Leaflet instance itself

@@ -24,20 +24,27 @@ export class ShareHelperService {
   paramName_sharing = 'share';
   paramName_loginRequired = 'login';
   paramName_indicatorId = 'ind';
+  paramName_hideIndicator = 'hideIndicator';
+  paramName_georesourceIds = 'georesources';
   paramName_spatialUnitName = 'spu';
   paramName_hierarchyId = 'hierarchy';
   paramName_zoomLevel = 'zoom';
   paramName_latitude = 'lat';
   paramName_longitude = 'lon';
+  sharedGeoresourceIds: string[] = [];
 
   /**
-   * Applies the "ind"/"spu"/"hierarchy"/"lat"/"lon"/"zoom" query params of a shared link (if
-   * present) to EnvConfigService's "initial..." fields, which the initial-selection code (data
-   * setup, legend hierarchy filter, map viewport) reads once metadata has loaded. Must run
-   * before that initial selection happens - called from UserInterfaceComponent.ngOnInit.
+   * Applies shared-link query params to EnvConfigService's "initial..." fields and stores the
+   * requested georesource ids for the initial-selection code. Must run before that selection
+   * happens - called from UserInterfaceComponent.ngOnInit.
    */
   init() {
     const queryParams = this.route.snapshot.queryParamMap;
+
+    if (queryParams.has(this.paramName_hideIndicator)) {
+      this.envConfigService.hideIndicator =
+        queryParams.get(this.paramName_hideIndicator) === 'true';
+    }
 
     // No need to parse sharing params if sharing is not true
     if (queryParams.get(this.paramName_sharing) !== 'true') {
@@ -57,6 +64,15 @@ export class ShareHelperService {
   }
 
   applyQueryParams(queryParams: ParamMap) {
+    this.sharedGeoresourceIds = (queryParams.get(this.paramName_georesourceIds) ?? '')
+      .split(',')
+      .map((georesourceId) => georesourceId.trim())
+      .filter(Boolean);
+
+    if (queryParams.has(this.paramName_hideIndicator)) {
+      this.envConfigService.hideIndicator =
+        queryParams.get(this.paramName_hideIndicator) === 'true';
+    }
     if (queryParams.has(this.paramName_indicatorId)) {
       this.envConfigService.initialIndicatorId = queryParams.get(this.paramName_indicatorId);
     }
@@ -79,13 +95,14 @@ export class ShareHelperService {
     }
   }
 
-  generateCurrentShareLink(selectedHierarchyId?: string) {
+  generateCurrentShareLink(selectedHierarchyId?: string, georesourceIds: string[] = []) {
     this.currentShareLink = '';
 
     this.setShareLinkParam_mapExtent();
     this.setShareLinkParam_currentIndicatorId();
     this.setShareLinkParam_currentSpatialUnitName();
     this.setShareLinkParam_currentHierarchyId(selectedHierarchyId);
+    this.setShareLinkParam_currentGeoresourceIds(georesourceIds);
 
     // regerenate the share link from all current parameters
     this.currentShareLink = this.generateFullUrl();
@@ -113,6 +130,12 @@ export class ShareHelperService {
   }
 
   setShareLinkParam_currentIndicatorId() {
+    if (this.envConfigService.hideIndicator) {
+      this.queryParamMap.delete(this.paramName_indicatorId);
+      this.setShareLinkParam(this.paramName_hideIndicator, 'true');
+      return;
+    }
+
     this.setShareLinkParam(
       this.paramName_indicatorId,
       this.selectionState.selectedIndicator.indicatorId
@@ -149,6 +172,14 @@ export class ShareHelperService {
     } else {
       // no hierarchy filter active - don't carry a stale one over from a previous call
       this.queryParamMap.delete(this.paramName_hierarchyId);
+    }
+  }
+
+  setShareLinkParam_currentGeoresourceIds(georesourceIds: string[]) {
+    if (georesourceIds.length > 0) {
+      this.setShareLinkParam(this.paramName_georesourceIds, georesourceIds.join(','));
+    } else {
+      this.queryParamMap.delete(this.paramName_georesourceIds);
     }
   }
 

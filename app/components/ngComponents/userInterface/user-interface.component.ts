@@ -99,6 +99,9 @@ export class UserInterfaceComponent implements OnInit {
 
     this.globalFilterHelperService.init();
     this.shareHelperService.init();
+    if (this.shareHelperService.sharedGeoresourceIds.length > 0) {
+      this.sidebarState.setActive('sidebarPoiCollapse');
+    }
 
     if (this.authService.isAuthenticated()) {
       this.favService.init();

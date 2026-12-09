@@ -9,6 +9,7 @@ import { TopicHierarchyStoreService } from 'services/topic-hierarchy-store-servi
 import { GeoresourceLayerService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-layer.service';
 import { GeoresourceFavoritesService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-favorites.service';
 import { GeoresourceFilterService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-filter.service';
+import { ShareHelperService } from 'services/share-helper-service/share-helper.service';
 import {
   GeoresourcesDataset,
   GeoresourcesTopicsHierarchy,
@@ -45,6 +46,7 @@ export class GeoresourceCatalogueTabComponent {
   protected layerService = inject(GeoresourceLayerService);
   protected favoritesService = inject(GeoresourceFavoritesService);
   protected filterService = inject(GeoresourceFilterService);
+  protected shareHelperService = inject(ShareHelperService);
 
   @Input() showFavSelection = false;
 

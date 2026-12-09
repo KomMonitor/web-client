@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { APP_BASE_HREF, PlatformLocation } from '@angular/common';
 import { MOCK_PLATFORM_LOCATION_CONFIG, MockPlatformLocation } from '@angular/common/testing';
+import { convertToParamMap } from '@angular/router';
 
 import { ShareHelperService } from './share-helper.service';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
@@ -35,10 +36,25 @@ describe('ShareHelperService', () => {
 
       expect(service.queryParamMap.has(service.paramName_hierarchyId)).toBe(false);
     });
+
+    it('parses comma-separated georesource ids from a share link', () => {
+      service.applyQueryParams(convertToParamMap({ georesources: 'id1, id2,,id3 ' }));
+
+      expect(service.sharedGeoresourceIds).toEqual(['id1', 'id2', 'id3']);
+    });
+
     it('applies hideIndicator=true as a startup option', () => {
       service.applyQueryParams(convertToParamMap({ hideIndicator: 'true' }));
 
       expect(TestBed.inject(EnvConfigService).hideIndicator).toBe(true);
+    });
+
+    it('adds and clears georesource ids in generated share-link parameters', () => {
+      service.setShareLinkParam_currentGeoresourceIds(['id1', 'id2']);
+      expect(service.queryParamMap.get('georesources')).toBe('id1,id2');
+
+      service.setShareLinkParam_currentGeoresourceIds([]);
+      expect(service.queryParamMap.has('georesources')).toBe(false);
     });
   });
 });
