@@ -39,7 +39,11 @@ L.LayerGroup.include({
 
 L.MapWithLabels = L.Map.extend({
     options: {
-        labelPane: 'tooltipPane'
+        labelPane: 'tooltipPane',
+        // KomMonitor customization: see _updateLabels() - bounds how many extra rounds are spent
+        // shrinking already-placed neighboring labels (one more px each round, down to their own
+        // labelMinFontSize) to free up room for a label that still doesn't fit otherwise
+        labelNeighborShrinkRounds: 5
     },
 
     _labelPosOrder: ['r', 'l'],
@@ -182,14 +186,10 @@ L.MapWithLabels = L.Map.extend({
 
     _updateLabels() {
         /** updates labels on map */
-        this._labelContainer.innerHTML = ''; // remove all labels
 
-        this._bbs=[]; // array of bounding boxes.
-        let bb;
-
-        // KomMonitor customization: order labels by priority, then by on-screen geometry size
-        // ascending - smaller/more tightly packed features claim the scarce free space around them
-        // before their larger neighbors do, instead of losing out purely because of insertion order
+        // order labels by priority, then by on-screen geometry size ascending - smaller/more tightly
+        // packed features claim the scarce free space around them before their larger neighbors do,
+        // instead of losing out purely because of insertion order
         this._labelPriOrder = [];
         for (let l in this._labels) {
             let lab = this._labels[l]
@@ -205,10 +205,61 @@ L.MapWithLabels = L.Map.extend({
         let mapx2 = mapx1 + this._container.clientWidth,
             mapy2 = mapy1 + this._container.clientHeight;
 
-        // placing labels in priority order
+        // KomMonitor customization: a label that still doesn't fit even at its own labelMinFontSize
+        // is retried for a few rounds - each round additionally shrinks (one more px, down to its own
+        // labelMinFontSize) whichever already-placed neighboring labels were actually found blocking
+        // it in the previous round, so a dense cluster can still gain a label that would otherwise
+        // have been omitted entirely, at the cost of its neighbors reading a little smaller. Bounded
+        // to a handful of rounds (labelNeighborShrinkRounds) and stops early once a round makes no
+        // further progress, so this never turns into an unbounded search.
+        let capFontSize = {}; // label id -> font-size ceiling to start that label's placement attempt at
+        let result;
+        for (let round = 0; round < this.options.labelNeighborShrinkRounds; round++) {
+            result = this._placeLabelsOnce(mapx1, mapy1, mapx2, mapy2, capFontSize);
+            if (result.failures.length === 0)
+                break; // everything that can be shown, is shown - no need for a further round
+            let progressed = false;
+            for (let f of result.failures) {
+                for (let blockerId of f.blockers) {
+                    let actualSize = result.fontSizeById[blockerId];
+                    let minFont = this._labels[blockerId].layer.options.labelMinFontSize || 1;
+                    if (actualSize > minFont) {
+                        let newCap = actualSize - 1;
+                        if (capFontSize[blockerId] === undefined || newCap < capFontSize[blockerId]) {
+                            capFontSize[blockerId] = newCap;
+                            progressed = true;
+                        }
+                    }
+                }
+            }
+            if (!progressed)
+                break; // every blocking neighbor is already at its own labelMinFontSize - further rounds would repeat the same result
+        }
+
+        // KomMonitor customization: lets UI code (e.g. the "X/Y Labels werden dargestellt" banner in
+        // kommonitorIndicatorLabelStyle) show how many of the currently eligible labels actually ended
+        // up visible, without having to poll the DOM or _labels itself
+        this.fire('labelstats', { shown: result.shown, total: this._labelPriOrder.length });
+    },
+
+    _placeLabelsOnce(mapx1, mapy1, mapx2, mapy2, capFontSize) {
+        /** KomMonitor customization: places every label exactly once, in priority/size order
+         *  (this._labelPriOrder), given a per-label font-size starting ceiling (`capFontSize`, set by
+         *  _updateLabels()'s neighbor-shrink rounds - undefined means "start at full size" as before).
+         *  Returns how many labels ended up shown, which ones still failed to fit - each together with
+         *  the ids of the already-placed neighbors that were found blocking it - and the font size
+         *  every successfully placed label actually rendered at, so _updateLabels() can decide which
+         *  neighbors to shrink further in the next round. */
+        this._labelContainer.innerHTML = ''; // remove all labels
+        this._bbs = []; // bounding boxes of everything placed so far, tagged with their owning label's id (if any)
+        let bb;
         let n = 0;
-        for(let i = 0; i < this._labelPriOrder.length; i++) {
-            let lab = this._labels[this._labelPriOrder[i].id]; // the label to place
+        let failures = [];
+        let fontSizeById = {};
+
+        for (let i = 0; i < this._labelPriOrder.length; i++) {
+            let ownId = this._labelPriOrder[i].id;
+            let lab = this._labels[ownId]; // the label to place
             let lt = typeof lab.label == 'function' ? lab.label(lab.layer) : lab.label; // label text
             let pos = this.latLngToLayerPoint(lab.latLng); // label reference point pixel position
             let positions = [];
@@ -255,6 +306,7 @@ L.MapWithLabels = L.Map.extend({
                 // set label text
                 ls.innerHTML = lt;
 
+                let finalFontSize = null;
                 if (fits) {
                     // possible label positions
                     let po = lab.layer.options.labelPos == 'auto' ? this._labelPosOrder : [ lab.layer.options.labelPos ];
@@ -281,36 +333,74 @@ L.MapWithLabels = L.Map.extend({
                         }
                         return false;
                     };
+                    // KomMonitor customization: which already-placed neighbors blocked every candidate
+                    // position tried above - only called once this label still doesn't fit at all, so
+                    // _updateLabels() knows whom to shrink further in the next round
+                    const findBlockers = (po) => {
+                        let blockers = new Set();
+                        for (let posi in po) {
+                            let lp = po[posi];
+                            let p = {...anchorPos};
+                            this._addOffset(p, lp, lab.layer.options.labelGap, lab);
+                            let cbb = { x1: p.x, y1: p.y, x2: p.x + lab.lw, y2: p.y + lab.lh };
+                            if (cbb.x1 > mapx2 || cbb.x2 < mapx1 || cbb.y1 > mapy2 || cbb.y2 < mapy1)
+                                continue;
+                            this._bbs.forEach(b => {
+                                if (b.ownerId != null && this._intersects(b, cbb, tol))
+                                    blockers.add(b.ownerId);
+                            });
+                        }
+                        return blockers;
+                    };
+
+                    // KomMonitor customization: a label recruited (in a previous round) as a blocker of
+                    // some other, still-missing label starts this attempt already shrunk to `cap`
+                    // instead of at full size, freeing up a little extra room from the very first try
+                    let originalFontSize = parseFloat(getComputedStyle(ls).fontSize);
+                    let startFontSize = originalFontSize;
+                    let cap = capFontSize[ownId];
+                    if (cap !== undefined && cap < startFontSize) {
+                        startFontSize = cap;
+                        ls.style.fontSize = startFontSize + 'px';
+                        lab.lw = ls.clientWidth;
+                        lab.lh = ls.clientHeight;
+                    }
 
                     fits = tryPositions(po);
+                    if (fits)
+                        finalFontSize = startFontSize;
 
-                    // KomMonitor customization: for short labels, try shrinking the font size in 1px
-                    // steps down to labelMinFontSize rather than omitting the label outright - it stays
+                    // KomMonitor customization (B): for short labels, try shrinking the font size in 1px
+                    // steps down to labelMinFontSize before omitting the label outright - it stays
                     // exactly on its own geometry, just a little smaller, which is how dense clusters of
                     // small adjacent spatial units end up with as many labels shown as possible without
                     // ever displacing one away from its own feature.
                     if (!fits && lab.layer.options.labelMinFontSize) {
-                        let originalFontSize = parseFloat(getComputedStyle(ls).fontSize);
-                        for (let fs = originalFontSize - 1; fs >= lab.layer.options.labelMinFontSize && !fits; fs--) {
+                        for (let fs = startFontSize - 1; fs >= lab.layer.options.labelMinFontSize && !fits; fs--) {
                             ls.style.fontSize = fs + 'px';
                             lab.lw = ls.clientWidth;
                             lab.lh = ls.clientHeight;
                             fits = tryPositions(po);
+                            if (fits)
+                                finalFontSize = fs;
                         }
-                        if (!fits) {
-                            // shrinking didn't help either - restore full size/dimensions before this
-                            // label is dropped below
-                            ls.style.fontSize = originalFontSize + 'px';
-                            lab.lw = ls.clientWidth;
-                            lab.lh = ls.clientHeight;
-                        }
+                    }
+                    if (!fits) {
+                        // still doesn't fit even at its own smallest size - record which already-placed
+                        // neighbors are blocking it (see _updateLabels()), then restore full size/
+                        // dimensions before this label is dropped below
+                        failures.push({ id: ownId, blockers: [...findBlockers(po)] });
+                        ls.style.fontSize = originalFontSize + 'px';
+                        lab.lw = ls.clientWidth;
+                        lab.lh = ls.clientHeight;
                     }
                 }
                 if (fits) {
                     // place label if fits
                     n++;
-                    this._bbs.push(bb);
-                    this._bbs.push(markerbb);
+                    fontSizeById[ownId] = finalFontSize;
+                    this._bbs.push({ ...bb, ownerId: ownId });
+                    this._bbs.push({ ...markerbb, ownerId: null });
                     lab.span.style.top = `${pos.y}px`;
                     lab.span.style.left = `${pos.x}px`;
                     // check whether the respective marker also has to be (re-)displayed
@@ -336,11 +426,7 @@ L.MapWithLabels = L.Map.extend({
                 lab.span.style.left = `${pos.x}px`;
             }
         }
-
-        // KomMonitor customization: lets UI code (e.g. the "X/Y Labels werden dargestellt" banner in
-        // kommonitorIndicatorLabelStyle) show how many of the currently eligible labels actually ended
-        // up visible, without having to poll the DOM or _labels itself
-        this.fire('labelstats', { shown: n, total: this._labelPriOrder.length });
+        return { shown: n, failures: failures, fontSizeById: fontSizeById };
     },
     _positionsOnLinestring(ls, dist) {
         /** returns a list of [x, y] label positions along a linestring (L.Polyline) in `dist` pixel distances */
