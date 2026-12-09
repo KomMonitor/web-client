@@ -2,6 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import * as L from 'leaflet';
+import {
+  PoiPresentationService,
+  POI_SIZES,
+} from 'services/poi-presentation-service/poi-presentation.service';
 
 import { GenericMapHelperService } from './generic-map-helper.service';
 
@@ -17,6 +21,33 @@ describe('GenericMapHelperService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  it('scales marker and shadow geometry together and keeps the marker above its shadow', () => {
+    const poiPresentationService = TestBed.inject(PoiPresentationService);
+    poiPresentationService.selectedPoiSize = POI_SIZES[3];
+
+    const { options } = service.createCustomMarker(
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'Point', coordinates: [7.4, 51.5] },
+      },
+      'symbol',
+      'A',
+      'white',
+      'blue',
+      'home',
+      {}
+    );
+    const scale = POI_SIZES[3].scaleFactor;
+    const iconOptions = options.icon.options;
+
+    expect(iconOptions.iconSize).toEqual([35 * scale, 45 * scale]);
+    expect(iconOptions.iconAnchor).toEqual([17 * scale, 42 * scale]);
+    expect(iconOptions.shadowSize).toEqual([36 * scale, 16 * scale]);
+    expect(iconOptions.shadowAnchor).toEqual([10 * scale, 12 * scale]);
+    expect(options.zIndexOffset).toBe(1);
   });
 
   describe('panes of POI markers', () => {

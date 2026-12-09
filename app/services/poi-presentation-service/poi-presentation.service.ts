@@ -18,10 +18,15 @@ export interface PoiMarkerColor {
 }
 
 export const POI_SIZES: PoiSize[] = [
-  { id: 0, label: 'sehr klein', iconClassName: 'vector-marker-icon-extra-small', scaleFactor: 5 },
-  { id: 1, label: 'klein', iconClassName: 'vector-marker-icon-small', scaleFactor: 0.75 },
+  {
+    id: 0,
+    label: 'sehr klein',
+    iconClassName: 'vector-marker-icon-extra-small',
+    scaleFactor: 0.75,
+  },
+  { id: 1, label: 'klein', iconClassName: 'vector-marker-icon-small', scaleFactor: 0.85 },
   { id: 2, label: 'mittel', iconClassName: 'vector-marker-icon-middlesized', scaleFactor: 1 },
-  { id: 3, label: 'groß', iconClassName: 'vector-marker-icon-large', scaleFactor: 1.25 },
+  { id: 3, label: 'groß', iconClassName: 'vector-marker-icon-large', scaleFactor: 1.1 },
 ];
 
 export const DEFAULT_POI_SIZE: PoiSize = POI_SIZES[2];

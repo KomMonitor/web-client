@@ -98,12 +98,17 @@ export class GenericMapHelperService {
     if (poiFeature.properties['geocoder_geocoderank'] == 2) poiMarkerColor = 'green';
     // With a pane, icon and shadow go into the layer's own pane, so they fade and stack with it.
     const paneOptions = pane ? { pane, shadowPane: pane } : {};
+    const markerScale = this.poiPresentationService.selectedPoiSize.scaleFactor;
 
     const customMarker = L.AwesomeMarkers.icon({
       icon: this.iconTranslate.translate(poiSymbolBootstrap3Name),
       prefix: 'fa',
       markerColor: poiMarkerColor,
       iconColor: poiSymbolColor,
+      iconSize: [35 * markerScale, 45 * markerScale],
+      iconAnchor: [17 * markerScale, 42 * markerScale],
+      shadowSize: [36 * markerScale, 16 * markerScale],
+      shadowAnchor: [10 * markerScale, 12 * markerScale],
       extraClasses: `${this.poiPresentationService.selectedPoiSize.iconClassName} vector-marker-icon-color-${poiMarkerColor}`,
     });
 
@@ -113,7 +118,7 @@ export class GenericMapHelperService {
       // LAT LON order
       newMarker = L.marker(
         [Number(poiFeature.geometry.coordinates[1]), Number(poiFeature.geometry.coordinates[0])],
-        { icon: customMarker, ...paneOptions }
+        { icon: customMarker, ...paneOptions, zIndexOffset: 1 }
       );
 
       //populate the original geoJSOn feature to the marker layer!
@@ -127,7 +132,7 @@ export class GenericMapHelperService {
           Number(poiFeature.geometry.coordinates[0][1]),
           Number(poiFeature.geometry.coordinates[0][0]),
         ],
-        { icon: customMarker, ...paneOptions }
+        { icon: customMarker, ...paneOptions, zIndexOffset: 1 }
       );
 
       //populate the original geoJSOn feature to the marker layer!
