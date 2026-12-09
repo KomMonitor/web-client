@@ -16,11 +16,23 @@ L.Layer.mergeOptions({
     labelRepeatAlongLines: false,
     labelRepeatDistance: 200,
     // KomMonitor customization: when a label would otherwise be dropped entirely due to a collision,
-    // search a spiral of positions around its anchor instead and place it at the first (or, failing
-    // that, least-overlapping) free spot, connected back to its anchor with a leader line - see
+    // search a spiral of positions around its anchor instead and place it at the first fully
+    // collision-free spot, connected back to its anchor with a leader line - see
     // _spiralCandidates()/_updateLabels(). Off by default so existing usages keep their original
     // "drop on collision" behavior.
-    labelAvoidOverlap: false
+    labelAvoidOverlap: false,
+    // lowest font size (px) tried - in 1px steps - before a colliding label is displaced at all; only
+    // relevant while labelAvoidOverlap is true. A short label (e.g. a 2-3 character id) that still
+    // sits exactly on its own geometry at a slightly smaller size reads better than a full-size label
+    // moved away with a leader line.
+    labelMinFontSize: 8,
+    // bounding boxes up to this many pixels apart are not treated as a collision at all, in any of the
+    // checks below - avoids triggering displacement/leader lines over trivial near-misses
+    labelOverlapTolerance: 0,
+    // a spiral candidate is only accepted if it has at most this many remaining overlaps (0 = only
+    // fully collision-free spots are accepted); anything worse is left out instead, per the idea that
+    // an omitted label beats one shown in a visually ambiguous spot
+    labelMaxAcceptableOverlaps: 0
 });
 
 // LayerGroup has to be modified to prevent updating labels after the addition/removal of each single sublayer
@@ -85,9 +97,14 @@ L.MapWithLabels = L.Map.extend({
                 // correct. Falls back to the cheap centroid when turf isn't available/loaded or the
                 // layer can't be converted to GeoJSON.
                 latLng = null;
+                // KomMonitor customization (C): cached GeoJSON of this feature, reused by _updateLabels()
+                // to test (via turf point-in-polygon) whether a candidate displaced position still lies
+                // inside the feature's own geometry, before resorting to the external pixel spiral
+                let geoJSON = null;
                 if (layer.options.labelAvoidOverlap && typeof turf !== 'undefined') {
                     try {
-                        let pt = turf.pointOnFeature(layer.toGeoJSON());
+                        geoJSON = layer.toGeoJSON();
+                        let pt = turf.pointOnFeature(geoJSON);
                         let c = pt.geometry.coordinates;
                         latLng = L.latLng(c[1], c[0]);
                     }
@@ -101,17 +118,18 @@ L.MapWithLabels = L.Map.extend({
             else {
                 latLng = L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
             }
-        
+
             let pri = layer.options.labelPriority ? typeof layer.options.labelPriority == "function" ? layer.options.labelPriority(layer) : layer.options.labelPriority : 0;
             // labels are stored by their layer ID
             this._labels[layerId] = {
                 label: layer.options.label,
-                anchor: anchor, 
+                anchor: anchor,
                 size: size,
                 latLng: latLng,
                 layer: layer,
                 geomType: geomType,
-                priority: pri
+                priority: pri,
+                geoJSON: typeof geoJSON != 'undefined' ? geoJSON : null
             }
             if (updateLabels)
                 this._updateLabels();
@@ -179,18 +197,18 @@ L.MapWithLabels = L.Map.extend({
         }
     },
 
-    _spiralCandidates(lw, lh, gap) {
+    _spiralCandidates(lw, lh, gap, maxRadius) {
         /** KomMonitor customization: candidate label positions (as {dx, dy} top-left offsets from the
          *  anchor point) on concentric rings around the anchor, closest ring first - analogous to how
          *  overlapping markers are commonly "spiderfied" apart. Used by _updateLabels() as a fallback
          *  once the regular labelPos candidates all collide, so a label is displaced only as far as
-         *  necessary to find free space instead of being dropped. */
+         *  necessary to find free space instead of being dropped. The search is capped at `maxRadius`
+         *  (tied to the feature's own on-screen size - see _geomPixelSize()) so a label is never pushed
+         *  into territory that clearly belongs to a different, far-away feature. */
         let candidates = [];
         let ringStep = Math.max(lw, lh, 16);
-        let numRings = 6;
         let anglesPerRing = 12;
-        for (let ring = 1; ring <= numRings; ring++) {
-            let radius = gap + ring * ringStep;
+        for (let radius = gap + ringStep; radius <= maxRadius; radius += ringStep) {
             for (let a = 0; a < anglesPerRing; a++) {
                 let angle = (2 * Math.PI * a) / anglesPerRing;
                 candidates.push({
@@ -202,6 +220,18 @@ L.MapWithLabels = L.Map.extend({
         return candidates;
     },
 
+    _geomPixelSize(layer) {
+        /** KomMonitor customization: approximate current on-screen size (px) of a layer's geometry -
+         *  used to scale the spiral search radius to the feature's own size and to prioritize smaller/
+         *  more tightly packed features when placing labels (see _updateLabels()) */
+        if (!layer.getBounds)
+            return null;
+        let b = layer.getBounds();
+        let sw = this.latLngToLayerPoint(b.getSouthWest());
+        let ne = this.latLngToLayerPoint(b.getNorthEast());
+        return { w: Math.abs(ne.x - sw.x), h: Math.abs(sw.y - ne.y) };
+    },
+
     _createLeaderLine() {
         /** KomMonitor customization: a single SVG <line> element for one spiral-displaced label */
         let line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -210,10 +240,11 @@ L.MapWithLabels = L.Map.extend({
         return line;
     },
 
-    _intersects(bb1, bb2) {
-        /** checks if two bounding boxes intersect */
-        let b1 = L.bounds([[bb1.x1, bb1.y1], [bb1.x2, bb1.y2]]), 
-            b2 = L.bounds([[bb2.x1, bb2.y1], [bb2.x2, bb2.y2]]);
+    _intersects(bb1, bb2, tolerance = 0) {
+        /** checks if two bounding boxes intersect; `tolerance` (px, KomMonitor customization) shrinks
+         *  both boxes first, so near-misses up to that many pixels apart are not treated as a collision */
+        let b1 = L.bounds([[bb1.x1 + tolerance, bb1.y1 + tolerance], [bb1.x2 - tolerance, bb1.y2 - tolerance]]),
+            b2 = L.bounds([[bb2.x1 + tolerance, bb2.y1 + tolerance], [bb2.x2 - tolerance, bb2.y2 - tolerance]]);
         return b1.intersects(b2);
     },
     
@@ -225,14 +256,31 @@ L.MapWithLabels = L.Map.extend({
         this._bbs=[]; // array of bounding boxes.
         let bb;
 
-        // order labels by priority
+        // order labels by priority, then (while labelAvoidOverlap is on) by on-screen geometry size
+        // ascending - smaller/more tightly packed features claim the scarce free space around them
+        // before their larger neighbors do, instead of losing out purely because of insertion order
         this._labelPriOrder = [];
         for (let l in this._labels) {
             let lab = this._labels[l]
-            this._labelPriOrder.push({ id: l, p: lab.priority });
+            let area = Infinity;
+            if (lab.layer.options.labelAvoidOverlap) {
+                let size = this._geomPixelSize(lab.layer);
+                if (size)
+                    area = size.w * size.h;
+            }
+            this._labelPriOrder.push({ id: l, p: lab.priority, area: area });
         }
-        this._labelPriOrder.sort((a, b) => (b.p - a.p));
-        
+        this._labelPriOrder.sort((a, b) => (b.p - a.p) || (a.area - b.area));
+
+        // KomMonitor customization (A): pixel anchor position of every label, computed once up front
+        // (stable for the whole update pass) - used by the external spiral fallback below to reject
+        // candidate positions that would end up visually closer to a different feature's anchor than
+        // to the label's own, which is the main cause of "which label belongs to which polygon?" doubt
+        let allAnchors = [];
+        for (let l in this._labels) {
+            allAnchors.push({ id: l, pos: this.latLngToLayerPoint(this._labels[l].latLng) });
+        }
+
         // calculate pixelcoordinates of the current map view extent
         let maptr = this._panes.mapPane.style.transform.substring(12).split(', ');
         let mapx1 = -parseFloat(maptr[0]), mapy1=-parseFloat(maptr[1]);
@@ -294,46 +342,110 @@ L.MapWithLabels = L.Map.extend({
                     let po = lab.layer.options.labelPos == 'auto' ? this._labelPosOrder : [ lab.layer.options.labelPos ];
                     lab.lw = ls.clientWidth;
                     lab.lh = ls.clientHeight;
+                    let tol = lab.layer.options.labelOverlapTolerance || 0;
+                    lab.insideGeometry = false;
 
-                    // try possible label positions
-                    for (let posi in po) {
-                        fits = true;
-                        let lp = po[posi];
-                        let p = {...pos}; // copy position for later
-                        this._addOffset(pos, lp, lab.layer.options.labelGap, lab);
-                        bb = { x1: pos.x, y1: pos.y, x2: pos.x+lab.lw, y2: pos.y+lab.lh };
-                        // check if label fits in view
-                        if (bb.x1 > mapx2 || bb.x2 < mapx1 || bb.y1 > mapy2 || bb.y2 < mapy1) {
-                            fits = false;
+                    // tries each candidate in `po`, at the label's current (lab.lw/lab.lh) size; records
+                    // the winning position/bounding box in the enclosing pos/bb on success
+                    const tryPositions = (po) => {
+                        for (let posi in po) {
+                            let lp = po[posi];
+                            let p = {...anchorPos};
+                            this._addOffset(p, lp, lab.layer.options.labelGap, lab);
+                            let cbb = { x1: p.x, y1: p.y, x2: p.x + lab.lw, y2: p.y + lab.lh };
+                            if (cbb.x1 > mapx2 || cbb.x2 < mapx1 || cbb.y1 > mapy2 || cbb.y2 < mapy1)
+                                continue; // candidate (fully) outside the viewport
+                            if (!this._bbs.some(b => this._intersects(b, cbb, tol))) {
+                                lab.pos = lp;
+                                bb = cbb;
+                                pos = p;
+                                return true;
+                            }
                         }
-                        else
-                            this._bbs.some(b => {
-                                if (this._intersects(b,bb)) {
-                                    fits = false;
-                                    return true;
-                                }
-                            }); // check for conflicts with already existing labels
-                        if (fits) {
-                            lab.pos = lp;
-                            break;
+                        return false;
+                    };
+
+                    fits = tryPositions(po);
+
+                    // KomMonitor customization (B): for short labels, try shrinking the font size in
+                    // 1px steps down to labelMinFontSize before displacing the label at all - a smaller
+                    // label that stays exactly on its own geometry beats a full-size one moved away with
+                    // a leader line
+                    if (!fits && lab.layer.options.labelAvoidOverlap && lab.layer.options.labelMinFontSize) {
+                        let originalFontSize = parseFloat(getComputedStyle(ls).fontSize);
+                        for (let fs = originalFontSize - 1; fs >= lab.layer.options.labelMinFontSize && !fits; fs--) {
+                            ls.style.fontSize = fs + 'px';
+                            lab.lw = ls.clientWidth;
+                            lab.lh = ls.clientHeight;
+                            fits = tryPositions(po);
                         }
-                        pos = p; // if this position did not fit, return to original marker position and try next one
+                        if (!fits) {
+                            // shrinking didn't help - restore full size/dimensions for the spiral fallback below
+                            ls.style.fontSize = originalFontSize + 'px';
+                            lab.lw = ls.clientWidth;
+                            lab.lh = ls.clientHeight;
+                        }
                     }
 
-                    // KomMonitor customization: instead of dropping this label (the behavior below for
-                    // !fits), search a spiral of positions around its anchor and take the first free one,
-                    // or - if every candidate collides - the one with the fewest overlaps, so every label
-                    // stays visible; _addOffset's 'spiral' case + the leader line keep it attached to its
-                    // true anchor once placement succeeds below.
+                    // KomMonitor customization (C): before leaving the polygon entirely via the
+                    // (pixel-space) spiral below, try a few small offsets that are confirmed - via
+                    // turf's point-in-polygon test - to still lie inside the feature's own geometry.
+                    // No leader line is needed for these: the label still visibly sits on its own shape.
+                    if (!fits && lab.layer.options.labelAvoidOverlap && lab.geoJSON && lab.geomType.endsWith('Polygon') && typeof turf !== 'undefined') {
+                        let smallRadius = Math.max(lab.lw, lab.lh, 16) * 2;
+                        let candidates = this._spiralCandidates(lab.lw, lab.lh, lab.layer.options.labelGap, smallRadius);
+                        for (let c of candidates) {
+                            let cbb = { x1: anchorPos.x + c.dx, y1: anchorPos.y + c.dy, x2: anchorPos.x + c.dx + lab.lw, y2: anchorPos.y + c.dy + lab.lh };
+                            if (cbb.x1 > mapx2 || cbb.x2 < mapx1 || cbb.y1 > mapy2 || cbb.y2 < mapy1)
+                                continue; // candidate (fully) outside the viewport
+                            let cLatLng = this.layerPointToLatLng([(cbb.x1 + cbb.x2) / 2, (cbb.y1 + cbb.y2) / 2]);
+                            let inside = false;
+                            try {
+                                inside = turf.booleanPointInPolygon([cLatLng.lng, cLatLng.lat], lab.geoJSON);
+                            }
+                            catch (e) {
+                                inside = false;
+                            }
+                            if (!inside || this._bbs.some(b => this._intersects(b, cbb, tol)))
+                                continue;
+                            bb = cbb;
+                            pos = { x: bb.x1, y: bb.y1 };
+                            lab.offsetX = bb.x1 - anchorPos.x;
+                            lab.offsetY = bb.y1 - anchorPos.y;
+                            lab.pos = 'spiral';
+                            lab.insideGeometry = true;
+                            fits = true;
+                            break;
+                        }
+                    }
+
+                    // KomMonitor customization (F): instead of dropping this label (the behavior below
+                    // for !fits), search a spiral of positions around its anchor and take the first
+                    // collision-free one, capped to a radius relative to the feature's own on-screen
+                    // size so a label is never pushed into clearly "someone else's" territory; a spot
+                    // that still overlaps more than labelMaxAcceptableOverlaps is rejected outright - an
+                    // omitted label beats one shown in a visually ambiguous spot. _addOffset's 'spiral'
+                    // case + the leader line keep it attached to its true anchor once placed below.
+                    // (A) candidates are additionally rejected unless the label's own anchor is closer
+                    // to them than any other label's anchor, so a displaced label never reads as
+                    // belonging to a neighboring feature instead of its own.
                     if (!fits && lab.layer.options.labelAvoidOverlap) {
-                        let candidates = this._spiralCandidates(lab.lw, lab.lh, lab.layer.options.labelGap);
+                        let geomSize = this._geomPixelSize(lab.layer);
+                        let maxRadius = Math.max(geomSize ? geomSize.w : 0, geomSize ? geomSize.h : 0, lab.lw, lab.lh) * 3;
+                        let candidates = this._spiralCandidates(lab.lw, lab.lh, lab.layer.options.labelGap, maxRadius);
+                        let ownId = this._labelPriOrder[i].id;
                         let bestBb = null, bestOverlaps = Infinity;
                         for (let c of candidates) {
                             let cbb = { x1: anchorPos.x + c.dx, y1: anchorPos.y + c.dy, x2: anchorPos.x + c.dx + lab.lw, y2: anchorPos.y + c.dy + lab.lh };
                             if (cbb.x1 > mapx2 || cbb.x2 < mapx1 || cbb.y1 > mapy2 || cbb.y2 < mapy1)
                                 continue; // candidate (fully) outside the viewport
+                            let cx = (cbb.x1 + cbb.x2) / 2, cy = (cbb.y1 + cbb.y2) / 2;
+                            let dOwn = Math.hypot(cx - anchorPos.x, cy - anchorPos.y);
+                            let closerToOther = allAnchors.some(a => a.id !== ownId && Math.hypot(cx - a.pos.x, cy - a.pos.y) < dOwn);
+                            if (closerToOther)
+                                continue; // (A) would visually read as belonging to a different feature
                             let overlaps = 0;
-                            this._bbs.forEach(b => { if (this._intersects(b, cbb)) overlaps++; });
+                            this._bbs.forEach(b => { if (this._intersects(b, cbb, tol)) overlaps++; });
                             if (overlaps < bestOverlaps) {
                                 bestOverlaps = overlaps;
                                 bestBb = cbb;
@@ -341,7 +453,7 @@ L.MapWithLabels = L.Map.extend({
                                     break; // closest (ring-ordered) collision-free candidate wins
                             }
                         }
-                        if (bestBb) {
+                        if (bestBb && bestOverlaps <= lab.layer.options.labelMaxAcceptableOverlaps) {
                             bb = bestBb;
                             pos = { x: bb.x1, y: bb.y1 };
                             lab.offsetX = bb.x1 - anchorPos.x;
@@ -359,8 +471,9 @@ L.MapWithLabels = L.Map.extend({
                     lab.span.style.top = `${pos.y}px`;
                     lab.span.style.left = `${pos.x}px`;
                     // KomMonitor customization: connect a spiral-displaced label back to its true anchor
-                    // point with a leader line, so its feature association stays unambiguous
-                    if (lab.pos === 'spiral') {
+                    // point with a leader line, so its feature association stays unambiguous - not
+                    // needed when the displaced position is still inside the feature's own geometry (C)
+                    if (lab.pos === 'spiral' && !lab.insideGeometry) {
                         let toX = Math.max(bb.x1, Math.min(anchorPos.x, bb.x2));
                         let toY = Math.max(bb.y1, Math.min(anchorPos.y, bb.y2));
                         let line = this._createLeaderLine();
