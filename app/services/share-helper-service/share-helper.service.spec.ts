@@ -6,6 +6,7 @@ import { APP_BASE_HREF, PlatformLocation } from '@angular/common';
 import { MOCK_PLATFORM_LOCATION_CONFIG, MockPlatformLocation } from '@angular/common/testing';
 
 import { ShareHelperService } from './share-helper.service';
+import { EnvConfigService } from 'services/env-config-service/env-config.service';
 
 describe('ShareHelperService', () => {
   let service: ShareHelperService;
@@ -33,6 +34,11 @@ describe('ShareHelperService', () => {
       service.setShareLinkParam_currentHierarchyId(undefined);
 
       expect(service.queryParamMap.has(service.paramName_hierarchyId)).toBe(false);
+    });
+    it('applies hideIndicator=true as a startup option', () => {
+      service.applyQueryParams(convertToParamMap({ hideIndicator: 'true' }));
+
+      expect(TestBed.inject(EnvConfigService).hideIndicator).toBe(true);
     });
   });
 });

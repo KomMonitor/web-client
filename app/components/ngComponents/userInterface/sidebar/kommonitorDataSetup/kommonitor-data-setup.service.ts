@@ -151,9 +151,10 @@ export class KommonitorDataSetupService {
   }
 
   isTopicContainingSelectedIndicator(topic: IndicatorsTopicsHierarchy): boolean {
-    const indicatorMatch = topic.indicatorData.some(
-      (e) => e.indicatorId === this.selectionState.selectedIndicator.indicatorId
-    );
+    const selectedIndicatorId = this.selectionState.selectedIndicator?.indicatorId;
+    const indicatorMatch =
+      selectedIndicatorId !== undefined &&
+      topic.indicatorData.some((e) => e.indicatorId === selectedIndicatorId);
     const wmsMatch = topic.wmsData.some((e) => e.isSelected === true);
 
     if (indicatorMatch || wmsMatch) return true;

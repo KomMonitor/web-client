@@ -258,6 +258,13 @@ describe('KommonitorDataSetupService', () => {
 
       expect(service.isTopicContainingSelectedIndicator(topicNode)).toBe(false);
     });
+
+    it('does not match an indicator when no indicator is selected', () => {
+      selectionState.selectedIndicator = undefined;
+      const topicNode = baseTopic({ indicatorData: [{ indicatorId: 'i-1' }] as any });
+
+      expect(service.isTopicContainingSelectedIndicator(topicNode)).toBe(false);
+    });
   });
 
   describe('getFirstSpatialUnitForSelectedIndicator', () => {

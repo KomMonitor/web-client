@@ -151,6 +151,14 @@ export class KommonitorDataSetupComponent implements OnInit {
 
     this.prepareHeadlineIndicatorTopics();
 
+    if (this.envConfigService.hideIndicator) {
+      this.selectionState.selectedIndicator = undefined;
+      this.selectionState.selectedDate = undefined;
+      this.loadingData = false;
+      this.mapService.hideLoadingIcon();
+      return;
+    }
+
     if (
       this.indicatorStore.displayableIndicators == null ||
       this.indicatorStore.displayableIndicators == undefined ||
