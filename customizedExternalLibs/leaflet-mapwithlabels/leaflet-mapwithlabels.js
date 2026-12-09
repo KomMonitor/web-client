@@ -86,34 +86,38 @@ L.MapWithLabels = L.Map.extend({
             // geographic reference point of the label:
             // position of the marker or centroid of polygon or central opint of polyline
             let latLng;
+            // KomMonitor customization (C): cached GeoJSON of this feature, reused by _updateLabels() to
+            // test (via turf point-in-polygon) whether a candidate displaced position still lies inside
+            // the feature's own geometry, before resorting to the external pixel spiral. Declared here
+            // (function scope), not inside the Polygon branch below, so it actually survives to the
+            // this._labels[layerId] assignment further down.
+            let geoJSON = null;
             if (layer.getLatLng) {
                 latLng = layer.getLatLng();
             }
             else if (geomType.endsWith('Polygon')) {
-                // KomMonitor customization: the plain polygon centroid can fall outside concave/
-                // irregular shapes (common for administrative/statistical spatial units). When labels
-                // may be displaced away from it anyway (labelAvoidOverlap), prefer a point turf.js
-                // guarantees lies inside the polygon, so a leader line's start point always looks
-                // correct. Falls back to the cheap centroid when turf isn't available/loaded or the
-                // layer can't be converted to GeoJSON.
-                latLng = null;
-                // KomMonitor customization (C): cached GeoJSON of this feature, reused by _updateLabels()
-                // to test (via turf point-in-polygon) whether a candidate displaced position still lies
-                // inside the feature's own geometry, before resorting to the external pixel spiral
-                let geoJSON = null;
+                // KomMonitor customization: the plain polygon centroid is cheap and, for the vast
+                // majority of (convex or only mildly irregular) spatial units, already a perfectly good,
+                // visually central anchor - so it's used whenever it actually lies inside the polygon.
+                // Only concave/irregular shapes where it doesn't are a turf.js point guaranteed to lie
+                // inside the polygon preferred instead, so a leader line's start point still looks
+                // correct. Falls back to the cheap centroid outright when turf isn't available/loaded or
+                // the layer can't be converted to GeoJSON.
+                let centroid = L.PolyUtil.polygonCenter(layer._defaultShape(), this.options.crs);
+                latLng = centroid;
                 if (layer.options.labelAvoidOverlap && typeof turf !== 'undefined') {
                     try {
                         geoJSON = layer.toGeoJSON();
-                        let pt = turf.pointOnFeature(geoJSON);
-                        let c = pt.geometry.coordinates;
-                        latLng = L.latLng(c[1], c[0]);
+                        if (!turf.booleanPointInPolygon([centroid.lng, centroid.lat], geoJSON)) {
+                            let pt = turf.pointOnFeature(geoJSON);
+                            let c = pt.geometry.coordinates;
+                            latLng = L.latLng(c[1], c[0]);
+                        }
                     }
                     catch (e) {
-                        latLng = null;
+                        latLng = centroid;
                     }
                 }
-                if (!latLng)
-                    latLng = L.PolyUtil.polygonCenter(layer._defaultShape(), this.options.crs);
             }
             else {
                 latLng = L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
@@ -129,7 +133,7 @@ L.MapWithLabels = L.Map.extend({
                 layer: layer,
                 geomType: geomType,
                 priority: pri,
-                geoJSON: typeof geoJSON != 'undefined' ? geoJSON : null
+                geoJSON: geoJSON
             }
             if (updateLabels)
                 this._updateLabels();
