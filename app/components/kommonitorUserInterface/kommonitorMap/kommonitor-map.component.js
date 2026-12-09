@@ -1356,8 +1356,11 @@ angular.module('kommonitorMap').component(
               // of the surrounding document's own language, so hyphenation uses the right dictionary
               layer.options.labelLang = labelConfiguration.language;
               // leaflet-mapwithlabels customization: displace colliding labels (connected back to their
-              // spatial unit with a leader line) instead of hiding them - see kommonitorIndicatorLabelStyle
+              // spatial unit with a leader line) instead of hiding them - see kommonitorIndicatorLabelStyle.
+              // A small overlap tolerance only while this is active avoids triggering displacement for
+              // trivial near-misses between densely packed, similarly-sized neighboring spatial units.
               layer.options.labelAvoidOverlap = labelConfiguration.avoidOverlap;
+              layer.options.labelOverlapTolerance = labelConfiguration.avoidOverlap ? 1 : 0;
 
               // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
               // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded
