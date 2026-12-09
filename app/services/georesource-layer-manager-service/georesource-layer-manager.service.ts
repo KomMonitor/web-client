@@ -36,7 +36,29 @@ export class GeoresourceLayerManagerService {
 
   addPoiGeoresource(georesourceMetadataAndGeoJSON, date, useCluster, owner?: MapLayerOwner) {
     const pane = this.context.layers.paneFor(georesourceLayerId(georesourceMetadataAndGeoJSON));
-    let markers: any = useCluster ? createMarkerClusterGroup({}, pane) : L.featureGroup();
+    let markers: any = useCluster
+      ? createMarkerClusterGroup(
+          {
+            iconCreateFunction: (cluster: any) => {
+              const childCount = cluster.getChildCount();
+              const markerColor =
+                cluster.getAllChildMarkers()[0]?.poiMarkerColor ??
+                georesourceMetadataAndGeoJSON.poiMarkerColor;
+              let clusterSize = 'cluster-';
+              if (childCount < 10) clusterSize += 'small';
+              else if (childCount < 30) clusterSize += 'medium';
+              else clusterSize += 'large';
+
+              return new L.DivIcon({
+                html: `<div class="awesome-marker-legend-icon-${markerColor}"><span>${childCount}</span></div>`,
+                className: `marker-cluster ${clusterSize} awesome-marker-legend-TransparentIcon-${markerColor}`,
+                iconSize: new L.Point(40, 40),
+              });
+            },
+          },
+          pane
+        )
+      : L.featureGroup();
 
     georesourceMetadataAndGeoJSON.geoJSON.features.forEach((poiFeature) => {
       const newMarker = this.createPoiMarker(poiFeature, georesourceMetadataAndGeoJSON, pane);

@@ -106,6 +106,28 @@ describe('GeoresourceLayerManagerService', () => {
       ]);
     });
 
+    it('colors the cluster to match the marker icon color', () => {
+      const dataset = poiDataset();
+      dataset.geoJSON.features.forEach((feature) => {
+        feature.properties.geocoder_geocoderank = 2;
+      });
+      service.addPoiGeoresource(dataset, '2024-01-01', true);
+
+      const cluster = lastLayer();
+      expect(cluster.getLayers().map((marker: any) => marker.poiMarkerColor)).toEqual([
+        'green',
+        'green',
+        'green',
+      ]);
+      const icon = cluster.options.iconCreateFunction({
+        getChildCount: () => 3,
+        getAllChildMarkers: () => cluster.getLayers(),
+      });
+
+      expect(icon.options.className).toContain('awesome-marker-legend-TransparentIcon-green');
+      expect(icon.options.html).toContain('awesome-marker-legend-icon-green');
+    });
+
     it('adds each marker once instead of the cluster group to itself', () => {
       // the old code called cluster.addLayer(cluster) per marker, which markercluster
       // turns into addLayers([cluster]) and so re-checked every marker again

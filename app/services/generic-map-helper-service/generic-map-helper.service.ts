@@ -143,6 +143,8 @@ export class GenericMapHelperService {
       console.error('NO POI object: instead got feature of type ' + poiFeature.geometry.type);
     }
 
+    newMarker.poiMarkerColor = poiMarkerColor;
+
     const poiName = showNameLabel ? poiFeature.properties?.NAME : undefined;
     if (poiMarkerStyle == 'text' && poiMarkerText) {
       newMarker = this.bindPOITextStyleTooltip(newMarker, poiMarkerText, poiSymbolColor, pane);

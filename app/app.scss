@@ -1038,6 +1038,10 @@ a.kommonitor-theme:focus {
   background-color: rgb(205, 59, 40);
 }
 
+.awesome-marker-legend-icon-white {
+  background-color: rgb(255, 255, 255);
+}
+
 .awesome-marker-legend-icon-orange {
   /* background: url('dependencies/leaflet-awesome-markers/images/markers-soft.png') no-repeat -43px -50px; */
   background-color: rgb(235, 144, 46);
@@ -1081,6 +1085,10 @@ a.kommonitor-theme:focus {
 .awesome-marker-legend-TransparentIcon-red {
   /* background: url('dependencies/leaflet-awesome-markers/images/markers-soft.png') no-repeat -10px -50px; */
   background-color: rgba(205, 59, 40, 0.6);
+}
+
+.awesome-marker-legend-TransparentIcon-white {
+  background-color: rgba(255, 255, 255, 0.6);
 }
 
 .awesome-marker-legend-TransparentIcon-orange {
