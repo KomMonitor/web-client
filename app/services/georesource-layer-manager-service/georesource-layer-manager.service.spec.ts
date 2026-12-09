@@ -126,7 +126,19 @@ describe('GeoresourceLayerManagerService', () => {
       expect(lastLayer().getLayers()).toHaveLength(3);
     });
 
-    it('shows each feature NAME below the marker as safely rendered text', () => {
+    it('hides feature NAME labels by default', () => {
+      service.addPoiGeoresource(poiDataset(), '2024-01-01', false);
+
+      const marker = lastLayer().getLayers()[0];
+      const markerIcon = document.createElement('div');
+      jest.spyOn(marker, 'getElement').mockReturnValue(markerIcon);
+      marker.fire('add');
+
+      expect(markerIcon.querySelector('.poi-name-label')).toBeNull();
+    });
+
+    it('shows each feature NAME below the marker as safely rendered text when enabled', () => {
+      TestBed.inject(PoiPresentationService).setPoiLabelVisibility('g-1', true);
       service.addPoiGeoresource(poiDataset(), '2024-01-01', false);
 
       const marker = lastLayer().getLayers()[0];
@@ -142,6 +154,7 @@ describe('GeoresourceLayerManagerService', () => {
 
     it('keeps the configured text marker visible alongside its NAME label', () => {
       const dataset = poiDataset();
+      TestBed.inject(PoiPresentationService).setPoiLabelVisibility('g-1', true);
       dataset.poiMarkerStyle = 'text';
       dataset.poiMarkerText = '<A>';
       service.addPoiGeoresource(dataset, '2024-01-01', false);
@@ -163,6 +176,7 @@ describe('GeoresourceLayerManagerService', () => {
       const hiddenMarker = lastLayer().getLayers()[0];
       expect(hiddenMarker.getTooltip()).toBeUndefined();
 
+      presentation.setPoiLabelVisibility('g-2', true);
       service.addPoiGeoresource(poiDataset('g-2'), '2024-01-01', false);
       const visibleMarker = lastLayer().getLayers()[0];
       const markerIcon = document.createElement('div');

@@ -5,6 +5,7 @@ import { SelectionStateService } from 'services/selection-state-service/selectio
 import { Location } from '@angular/common';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
 import { MapViewportStateService } from 'services/map-viewport-state-service/map-viewport-state.service';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 
 @Injectable({
   providedIn: 'root',
@@ -17,6 +18,7 @@ export class ShareHelperService {
   private location = inject(Location);
   private envConfigService = inject(EnvConfigService);
   private mapViewportState = inject(MapViewportStateService);
+  private poiPresentationService = inject(PoiPresentationService);
 
   queryParamMap = new Map();
   currentShareLink = '';
@@ -26,6 +28,7 @@ export class ShareHelperService {
   paramName_indicatorId = 'ind';
   paramName_hideIndicator = 'hideIndicator';
   paramName_georesourceIds = 'georesources';
+  paramName_symbolStyle = 'symbolStyle';
   paramName_spatialUnitName = 'spu';
   paramName_hierarchyId = 'hierarchy';
   paramName_zoomLevel = 'zoom';
@@ -68,6 +71,14 @@ export class ShareHelperService {
       .split(',')
       .map((georesourceId) => georesourceId.trim())
       .filter(Boolean);
+
+    const symbolStyle = queryParams.get(this.paramName_symbolStyle);
+    if (symbolStyle === 'symbols' || symbolStyle === 'symbols_labels') {
+      const showLabels = symbolStyle === 'symbols_labels';
+      for (const georesourceId of this.sharedGeoresourceIds) {
+        this.poiPresentationService.setPoiLabelVisibility(georesourceId, showLabels);
+      }
+    }
 
     if (queryParams.has(this.paramName_hideIndicator)) {
       this.envConfigService.hideIndicator =

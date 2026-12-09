@@ -89,7 +89,7 @@ export class PoiPresentationService {
   availablePoiMarkerColors = POI_MARKER_COLORS;
 
   isPoiLabelVisible(georesourceId: string): boolean {
-    return this.poiLabelVisibility.get(georesourceId) ?? true;
+    return this.poiLabelVisibility.get(georesourceId) ?? false;
   }
 
   setPoiLabelVisibility(georesourceId: string, visible: boolean): void {

@@ -8,6 +8,7 @@ import { convertToParamMap } from '@angular/router';
 
 import { ShareHelperService } from './share-helper.service';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 
 describe('ShareHelperService', () => {
   let service: ShareHelperService;
@@ -41,6 +42,29 @@ describe('ShareHelperService', () => {
       service.applyQueryParams(convertToParamMap({ georesources: 'id1, id2,,id3 ' }));
 
       expect(service.sharedGeoresourceIds).toEqual(['id1', 'id2', 'id3']);
+    });
+
+    it('shows POI labels for shared georesources when symbolStyle is symbols_labels', () => {
+      service.applyQueryParams(
+        convertToParamMap({ georesources: 'id1,id2', symbolStyle: 'symbols_labels' })
+      );
+      const presentation = TestBed.inject(PoiPresentationService);
+
+      expect(presentation.isPoiLabelVisible('id1')).toBe(true);
+      expect(presentation.isPoiLabelVisible('id2')).toBe(true);
+    });
+
+    it('hides POI labels for shared georesources when symbolStyle is symbols', () => {
+      const presentation = TestBed.inject(PoiPresentationService);
+      presentation.setPoiLabelVisibility('id1', true);
+      presentation.setPoiLabelVisibility('id2', true);
+
+      service.applyQueryParams(
+        convertToParamMap({ georesources: 'id1,id2', symbolStyle: 'symbols' })
+      );
+
+      expect(presentation.isPoiLabelVisible('id1')).toBe(false);
+      expect(presentation.isPoiLabelVisible('id2')).toBe(false);
     });
 
     it('applies hideIndicator=true as a startup option', () => {

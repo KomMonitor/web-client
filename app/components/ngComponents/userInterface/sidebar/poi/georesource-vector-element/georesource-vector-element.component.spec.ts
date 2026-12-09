@@ -105,10 +105,10 @@ describe('GeoresourceVectorElementComponent', () => {
 
     const checkbox = fixture.debugElement.query(By.css('.vector-element__label-toggle input'))
       .nativeElement as HTMLInputElement;
-    expect(checkbox.checked).toBe(true);
+    expect(checkbox.checked).toBe(false);
     checkbox.click();
 
-    expect(presentation.isPoiLabelVisible('dataset-labels')).toBe(false);
+    expect(presentation.isPoiLabelVisible('dataset-labels')).toBe(true);
     expect(emitted).toEqual([dataset]);
     expect(dataset.isSelected).toBe(true);
   });
@@ -124,7 +124,7 @@ describe('GeoresourceVectorElementComponent', () => {
 
     expect(emitted).toEqual([]);
     expect(TestBed.inject(PoiPresentationService).isPoiLabelVisible('dataset-unselected')).toBe(
-      false
+      true
     );
   });
 
