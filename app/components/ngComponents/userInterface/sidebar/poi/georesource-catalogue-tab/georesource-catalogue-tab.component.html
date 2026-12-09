@@ -139,6 +139,7 @@
       (zoomToLayer)="zoomToLayer.emit($event)"
       (exportGeoresource)="layerService.openGeoresourceExportModal($event)"
       (poiFavToggled)="favoritesService.onPoiFavClick($event)"
+      (poiLabelVisibilityChange)="layerService.addGeoresourceLayerToMap($event)"
       (wmsFavToggled)="favoritesService.onWmsFavClick($event)"
       (wfsColorChange)="layerService.adjustWfsLayerColor($event)"
     >
@@ -176,6 +177,7 @@
               (zoomToLayer)="zoomToLayer.emit($event)"
               (exportGeoresource)="layerService.openGeoresourceExportModal($event)"
               (favToggled)="favoritesService.onPoiFavClick($event)"
+              (poiLabelVisibilityChange)="layerService.addGeoresourceLayerToMap($event)"
             ></app-georesource-vector-element>
           }
           @for (

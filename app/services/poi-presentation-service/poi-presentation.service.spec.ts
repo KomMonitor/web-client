@@ -23,6 +23,16 @@ describe('PoiPresentationService', () => {
     expect(service.availablePoiMarkerColors).toBe(POI_MARKER_COLORS);
   });
 
+  it('keeps label visibility independent per georesource and defaults labels on', () => {
+    expect(service.isPoiLabelVisible('g-1')).toBe(true);
+    expect(service.isPoiLabelVisible('g-2')).toBe(true);
+
+    service.setPoiLabelVisibility('g-1', false);
+
+    expect(service.isPoiLabelVisible('g-1')).toBe(false);
+    expect(service.isPoiLabelVisible('g-2')).toBe(true);
+  });
+
   it('maps a known dash-array string to its SVG', () => {
     const known = LOI_DASH_ARRAY_OBJECTS[1];
     expect(service.getLoiDashSvgFromStringValue(known.dashArrayValue)).toBe(known.svgString);

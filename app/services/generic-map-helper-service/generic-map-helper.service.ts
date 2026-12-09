@@ -93,7 +93,8 @@ export class GenericMapHelperService {
     poiMarkerColor,
     poiSymbolBootstrap3Name,
     metadataObject,
-    pane?: string
+    pane?: string,
+    showNameLabel = false
   ) {
     if (poiFeature.properties['geocoder_geocoderank'] == 2) poiMarkerColor = 'green';
     // With a pane, icon and shadow go into the layer's own pane, so they fade and stack with it.
@@ -142,11 +143,31 @@ export class GenericMapHelperService {
       console.error('NO POI object: instead got feature of type ' + poiFeature.geometry.type);
     }
 
+    const poiName = showNameLabel ? poiFeature.properties?.NAME : undefined;
     if (poiMarkerStyle == 'text' && poiMarkerText) {
       newMarker = this.bindPOITextStyleTooltip(newMarker, poiMarkerText, poiSymbolColor, pane);
     }
 
+    if (poiName !== undefined && poiName !== null && String(poiName).trim() !== '') {
+      this.bindPoiNameLabel(newMarker, poiName);
+    }
+
     return newMarker;
+  }
+
+  private bindPoiNameLabel(marker, poiName: unknown): void {
+    const label = document.createElement('span');
+    label.className = 'poi-name-label';
+    label.textContent = String(poiName);
+
+    const addLabelToMarkerIcon = () => {
+      const markerIcon = marker.getElement();
+      if (markerIcon && !markerIcon.contains(label)) markerIcon.appendChild(label);
+    };
+
+    marker.on('add', addLabelToMarkerIcon);
+    marker.on('remove', () => label.remove());
+    addLabelToMarkerIcon();
   }
 
   /** With a pane, the label goes there as well: for this style it is the symbol itself. */

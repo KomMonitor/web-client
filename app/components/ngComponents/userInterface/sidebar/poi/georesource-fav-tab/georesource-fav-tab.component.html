@@ -38,6 +38,7 @@
               (zoomToLayer)="zoomToLayer.emit($event)"
               (exportGeoresource)="layerService.openGeoresourceExportModal($event)"
               (favToggled)="favoritesService.onPoiFavClick($event, true)"
+              (poiLabelVisibilityChange)="layerService.addGeoresourceLayerToMap($event)"
             ></app-georesource-vector-element>
           }
           @for (loi of topic.loiData | geoFavItemFilter: topic; track loi) {

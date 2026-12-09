@@ -18,6 +18,7 @@
             (zoomToLayer)="zoomToLayer.emit($event)"
             (exportGeoresource)="layerService.openGeoresourceExportModal($event)"
             (favToggled)="favoritesService.onPoiFavClick($event)"
+            (poiLabelVisibilityChange)="layerService.addGeoresourceLayerToMap($event)"
           ></app-georesource-vector-element>
         }
       </div>

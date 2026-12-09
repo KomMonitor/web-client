@@ -9,6 +9,7 @@ import { FavoriteStarComponent } from 'components/ngComponents/common/favorite-s
 import { ExportItemCheckboxComponent } from 'components/ngComponents/userInterface/exporting/export-item-checkbox/export-item-checkbox.component';
 import { GeoresourceElementComponent } from 'components/ngComponents/userInterface/sidebar/poi/georesource-element/georesource-element.component';
 import { GeoresourceExportModeService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-export-mode.service';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 
 export type GeoresourceVectorKind = 'poi' | 'loi' | 'aoi';
 
@@ -45,6 +46,7 @@ export class GeoresourceVectorElementComponent {
   protected exportButtonVisibility = inject(ExportButtonVisibilityService);
   protected metadataExportService = inject(MetadataExportService);
   protected exportMode = inject(GeoresourceExportModeService);
+  protected poiPresentationService = inject(PoiPresentationService);
 
   @Input({ required: true }) dataset!: GeoresourcesDataset;
   @Input({ required: true }) kind!: GeoresourceVectorKind;
@@ -59,6 +61,7 @@ export class GeoresourceVectorElementComponent {
   @Output() zoomToLayer = new EventEmitter<GeoresourcesDataset>();
   @Output() exportGeoresource = new EventEmitter<GeoresourcesDataset>();
   @Output() favToggled = new EventEmitter<string | null | undefined>();
+  @Output() poiLabelVisibilityChange = new EventEmitter<GeoresourcesDataset>();
 
   protected readonly symbolIconClass: Record<GeoresourceVectorKind, string> = {
     poi: 'fas fa-map-marker-alt',
@@ -75,6 +78,15 @@ export class GeoresourceVectorElementComponent {
   onZoom(event: Event): void {
     event.stopPropagation();
     this.zoomToLayer.emit(this.dataset);
+  }
+
+  onPoiLabelToggle(event: Event): void {
+    const showLabel = (event.target as HTMLInputElement).checked;
+    this.poiPresentationService.setPoiLabelVisibility(this.dataset.georesourceId, showLabel);
+
+    if (this.dataset.isSelected) {
+      this.poiLabelVisibilityChange.emit(this.dataset);
+    }
   }
 
   /** LOI/AOI carry their own flat colour field; POI uses the marker legend instead. */

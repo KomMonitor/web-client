@@ -6,12 +6,13 @@ import * as L from 'leaflet';
 import { MAIN_MAP_LAYER_GROUPS } from 'services/map-layer-registry-service/layer-group-catalog';
 import { MapLayerRegistry } from 'services/map-layer-registry-service/map-layer-registry';
 import { MapContext } from 'services/map-service/map-context';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 
 import { GeoresourceLayerManagerService } from './georesource-layer-manager.service';
 
 const point = (lon: number, lat: number, name: string) => ({
   type: 'Feature',
-  properties: { name },
+  properties: { NAME: name },
   geometry: { type: 'Point', coordinates: [lon, lat] },
 });
 
@@ -36,6 +37,7 @@ function poiDataset(id = 'g-1', datasetName = 'Schulen') {
     georesourceId: id,
     datasetName,
     poiMarkerStyle: 'symbol',
+    poiMarkerText: '',
     poiSymbolColor: 'white',
     poiMarkerColor: 'blue',
     poiSymbolBootstrap3Name: 'home',
@@ -122,6 +124,52 @@ describe('GeoresourceLayerManagerService', () => {
       expect(layers.entry('georesource:g-1')?.kind).toBe('marker');
       expect(lastLayer()).toBeInstanceOf(L.FeatureGroup);
       expect(lastLayer().getLayers()).toHaveLength(3);
+    });
+
+    it('shows each feature NAME below the marker as safely rendered text', () => {
+      service.addPoiGeoresource(poiDataset(), '2024-01-01', false);
+
+      const marker = lastLayer().getLayers()[0];
+      const markerIcon = document.createElement('div');
+      jest.spyOn(marker, 'getElement').mockReturnValue(markerIcon);
+      marker.fire('add');
+
+      expect(markerIcon.querySelector('.poi-name-label')?.textContent).toBe('A');
+
+      marker.fire('remove');
+      expect(markerIcon.querySelector('.poi-name-label')).toBeNull();
+    });
+
+    it('keeps the configured text marker visible alongside its NAME label', () => {
+      const dataset = poiDataset();
+      dataset.poiMarkerStyle = 'text';
+      dataset.poiMarkerText = '<A>';
+      service.addPoiGeoresource(dataset, '2024-01-01', false);
+
+      const marker = lastLayer().getLayers()[0];
+      const markerIcon = document.createElement('div');
+      jest.spyOn(marker, 'getElement').mockReturnValue(markerIcon);
+      marker.fire('add');
+
+      expect(marker.getTooltip().getContent()).toContain('<A>');
+      expect(markerIcon.querySelector('.poi-name-label')?.textContent).toBe('A');
+    });
+
+    it('applies label visibility independently to each georesource', () => {
+      const presentation = TestBed.inject(PoiPresentationService);
+      presentation.setPoiLabelVisibility('g-1', false);
+
+      service.addPoiGeoresource(poiDataset('g-1'), '2024-01-01', false);
+      const hiddenMarker = lastLayer().getLayers()[0];
+      expect(hiddenMarker.getTooltip()).toBeUndefined();
+
+      service.addPoiGeoresource(poiDataset('g-2'), '2024-01-01', false);
+      const visibleMarker = lastLayer().getLayers()[0];
+      const markerIcon = document.createElement('div');
+      jest.spyOn(visibleMarker, 'getElement').mockReturnValue(markerIcon);
+      visibleMarker.fire('add');
+
+      expect(markerIcon.querySelector('.poi-name-label')?.textContent).toBe('A');
     });
   });
 

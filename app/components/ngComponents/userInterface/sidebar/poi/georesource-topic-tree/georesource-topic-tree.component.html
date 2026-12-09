@@ -38,6 +38,7 @@
               (zoomToLayer)="zoomToLayer.emit($event)"
               (exportGeoresource)="exportGeoresource.emit($event)"
               (favToggled)="poiFavToggled.emit($event)"
+              (poiLabelVisibilityChange)="poiLabelVisibilityChange.emit($event)"
             ></app-georesource-vector-element>
           }
           @for (loi of topic.loiData; track loi) {

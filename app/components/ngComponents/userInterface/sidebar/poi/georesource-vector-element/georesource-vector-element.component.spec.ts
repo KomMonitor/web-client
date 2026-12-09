@@ -12,6 +12,7 @@ import {
 } from './georesource-vector-element.component';
 import { GeoresourcesDataset } from 'components/ngComponents/models/georesources.models';
 import { GeoresourceExportModeService } from 'components/ngComponents/userInterface/sidebar/poi/georesource-export-mode.service';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 
 function makeDataset(overrides: Partial<GeoresourcesDataset> = {}): GeoresourcesDataset {
   return {
@@ -92,6 +93,39 @@ describe('GeoresourceVectorElementComponent', () => {
 
     expect(zoomEmitted).toBe(1);
     expect(toggleEmitted).toBe(0);
+  });
+
+  it('toggles the label for this POI layer and emits a refresh only when selected', () => {
+    const dataset = makeDataset({ georesourceId: 'dataset-labels', isSelected: true });
+    component.dataset = dataset;
+    const presentation = TestBed.inject(PoiPresentationService);
+    const emitted: GeoresourcesDataset[] = [];
+    component.poiLabelVisibilityChange.subscribe((value) => emitted.push(value));
+    fixture.detectChanges();
+
+    const checkbox = fixture.debugElement.query(By.css('.vector-element__label-toggle input'))
+      .nativeElement as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    checkbox.click();
+
+    expect(presentation.isPoiLabelVisible('dataset-labels')).toBe(false);
+    expect(emitted).toEqual([dataset]);
+    expect(dataset.isSelected).toBe(true);
+  });
+
+  it('does not request a layer refresh when an unselected layer label changes', () => {
+    const dataset = makeDataset({ georesourceId: 'dataset-unselected', isSelected: false });
+    component.dataset = dataset;
+    const emitted: GeoresourcesDataset[] = [];
+    component.poiLabelVisibilityChange.subscribe((value) => emitted.push(value));
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('.vector-element__label-toggle input')).nativeElement.click();
+
+    expect(emitted).toEqual([]);
+    expect(TestBed.inject(PoiPresentationService).isPoiLabelVisible('dataset-unselected')).toBe(
+      false
+    );
   });
 
   it('shows the favourite star only when enabled, and emits favToggled with the georesourceId', () => {

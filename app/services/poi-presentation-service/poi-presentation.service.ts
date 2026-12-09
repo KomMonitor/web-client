@@ -84,7 +84,17 @@ export const POI_MARKER_COLORS: PoiMarkerColor[] = [
 export class PoiPresentationService {
   selectedPoiSize: PoiSize = DEFAULT_POI_SIZE;
 
+  private readonly poiLabelVisibility = new Map<string, boolean>();
+
   availablePoiMarkerColors = POI_MARKER_COLORS;
+
+  isPoiLabelVisible(georesourceId: string): boolean {
+    return this.poiLabelVisibility.get(georesourceId) ?? true;
+  }
+
+  setPoiLabelVisibility(georesourceId: string, visible: boolean): void {
+    this.poiLabelVisibility.set(georesourceId, visible);
+  }
 
   getLoiDashSvgFromStringValue(loiDashArrayString) {
     for (const loiDashArrayObject of LOI_DASH_ARRAY_OBJECTS) {

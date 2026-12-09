@@ -66,6 +66,20 @@
   }
 
   <span class="vector-element__actions">
+    @if (kind === 'poi') {
+      <label
+        class="vector-element__label-toggle"
+        [title]="'NAME-Label für ' + dataset.datasetName + ' anzeigen'"
+      >
+        <input
+          type="checkbox"
+          [checked]="poiPresentationService.isPoiLabelVisible(dataset.georesourceId)"
+          [attr.aria-label]="'NAME-Label für ' + dataset.datasetName + ' anzeigen'"
+          (change)="onPoiLabelToggle($event)"
+        />
+        <span>Label</span>
+      </label>
+    }
     @if (exportButtonVisibility.showGeoresourceExportButtons) {
       <i
         class="fas fa-file-download vector-element__action"

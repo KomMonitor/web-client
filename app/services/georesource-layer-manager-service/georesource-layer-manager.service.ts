@@ -9,6 +9,7 @@ import type {
   MapLayerOwner,
 } from 'services/map-layer-registry-service/map-layer.model';
 import { MapContext } from 'services/map-service/map-context';
+import { PoiPresentationService } from 'services/poi-presentation-service/poi-presentation.service';
 import { createMarkerClusterGroup } from 'util/leaflet-cluster';
 
 /**
@@ -25,6 +26,7 @@ import { createMarkerClusterGroup } from 'util/leaflet-cluster';
 export class GeoresourceLayerManagerService {
   private genericMapHelperService = inject(GenericMapHelperService);
   private featurePopupHelperService = inject(FeaturePopupHelperService);
+  private poiPresentationService = inject(PoiPresentationService);
 
   private context!: MapContext;
 
@@ -164,7 +166,8 @@ export class GeoresourceLayerManagerService {
       georesourceMetadataAndGeoJSON.poiMarkerColor,
       georesourceMetadataAndGeoJSON.poiSymbolBootstrap3Name,
       georesourceMetadataAndGeoJSON,
-      pane
+      pane,
+      this.poiPresentationService.isPoiLabelVisible(georesourceMetadataAndGeoJSON.georesourceId)
     );
   }
 

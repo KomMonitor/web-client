@@ -45,4 +45,18 @@
     color: var(--kommonitor-primary);
     cursor: pointer;
   }
+
+  .vector-element__label-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    font-size: 11px;
+    cursor: pointer;
+
+    input {
+      margin: 0;
+      cursor: pointer;
+    }
+  }
 }

@@ -53,6 +53,7 @@ export class GeoresourceTopicTreeComponent implements OnChanges {
   @Output() zoomToLayer = new EventEmitter<GeoresourcesDataset>();
   @Output() exportGeoresource = new EventEmitter<GeoresourcesDataset>();
   @Output() poiFavToggled = new EventEmitter<string | null | undefined>();
+  @Output() poiLabelVisibilityChange = new EventEmitter<GeoresourcesDataset>();
   @Output() wmsFavToggled = new EventEmitter<string | null | undefined>();
   @Output() wfsColorChange = new EventEmitter<any>();
 
