@@ -1128,6 +1128,7 @@ a.kommonitor-theme:focus {
   border: transparent;
   box-shadow: none;
   font-weight: bold;
+  z-index: 10000;
 }
 
 .cluster-small div {
