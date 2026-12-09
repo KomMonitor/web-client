@@ -491,6 +491,15 @@ angular.module('kommonitorMap').component(
           __env.currentLongitude = $scope.lonCenter;
           __env.currentZoomLevel = $scope.zoomLevel;
 
+          // keeps the "X/Y Labels werden dargestellt" banner (kommonitorIndicatorLabelStyle) current;
+          // leaflet-mapwithlabels fires this at the end of every _updateLabels() run (pan/zoom, layer
+          // (re-)add, labeling toggled, etc.), outside Angular's digest cycle, hence $applyAsync
+          $scope.map.on('labelstats', function (e) {
+            $scope.$applyAsync(function () {
+              kommonitorDataExchangeService.indicatorLabelStats = { shown: e.shown, total: e.total };
+            });
+          });
+
           // execute update search control on layer add and remove
           $scope.map.on('overlayadd', function (eo) {
             $scope.updateSearchControl();
@@ -1355,12 +1364,6 @@ angular.module('kommonitorMap').component(
               // "lang" on the label <span> itself (leaflet-mapwithlabels customization), independent
               // of the surrounding document's own language, so hyphenation uses the right dictionary
               layer.options.labelLang = labelConfiguration.language;
-              // leaflet-mapwithlabels customization: displace colliding labels (connected back to their
-              // spatial unit with a leader line) instead of hiding them - see kommonitorIndicatorLabelStyle.
-              // A small overlap tolerance only while this is active avoids triggering displacement for
-              // trivial near-misses between densely packed, similarly-sized neighboring spatial units.
-              layer.options.labelAvoidOverlap = labelConfiguration.avoidOverlap;
-              layer.options.labelOverlapTolerance = labelConfiguration.avoidOverlap ? 1 : 0;
 
               // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
               // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded

@@ -412,6 +412,12 @@ angular
           // in env_backup.js; angular.copy so runtime edits never mutate that shared default object.
           this.indicatorLabelConfiguration = angular.copy(__env.defaultIndicatorLabelConfiguration);
 
+          // how many of the indicator layer's spatial unit labels are actually visible right now vs.
+          // how many are eligible in total (kommonitorIndicatorLabelStyle: "X/Y Labels werden
+          // dargestellt" banner); kept up to date by kommonitor-map.component.js's "labelstats"
+          // listener on the leaflet-mapwithlabels map (fired at the end of every _updateLabels() run)
+          this.indicatorLabelStats = { shown: 0, total: 0 };
+
           this.POISizes = [{
             id: 0,
             label: 'sehr klein',
