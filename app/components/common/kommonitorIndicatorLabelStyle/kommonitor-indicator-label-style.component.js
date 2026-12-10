@@ -75,6 +75,14 @@ angular
 							$scope.onChangeIndicatorLabelStyle();
 						};
 
+						// master switch for leaflet-mapwithlabels' automatic font-size adjustments (see
+						// labelAutoFontSizeScalingEnabled in leaflet-mapwithlabels.js and refreshIndicatorLabels()
+						// in kommonitor-map.component.js, which applies this onto the map before every re-render)
+						$scope.toggleAutoFontSizeScaling = function () {
+							labelConfig.autoFontSizeScalingEnabled = !labelConfig.autoFontSizeScalingEnabled;
+							$scope.onChangeIndicatorLabelStyle();
+						};
+
 						// bootstrap-colorpicker's default popup only offers the saturation/hue/alpha sliders;
 						// this extends it with one extra row holding a plain text input, so a hex code can be
 						// typed directly instead of only ever dragging the sliders. Only passed to the two

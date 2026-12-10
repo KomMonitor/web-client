@@ -150,6 +150,12 @@ try {
     maxWidth: 90, // in px; keep in sync with the apparent on-screen size of your spatial units
     maxLines: 2, // 1-3; label texts exceeding this many lines are truncated with an ellipsis ("...")
     hyphenationEnabled: true, // automatic syllable hyphenation at line breaks, via the vendored "hyphen" JS library
+    // whether labels may be shrunk below "fontSize" (down to their own labelMinFontSize, see
+    // leaflet-mapwithlabels.js) so more of them fit without overlapping, and (if several ended up at
+    // very different sizes) a final cosmetic pass evens those differences back out; also toggleable
+    // live by the end user via kommonitorIndicatorLabelStyle. Disabling it means every label is shown
+    // at exactly "fontSize" or not at all.
+    autoFontSizeScalingEnabled: true,
     // BCP 47 language tag selecting which vendored hyphenation pattern to use (see hyphenationPatternsByLanguage
     // in kommonitor-map.component.js); add a pattern file there (and in webpack.config.js/index.html) for another
     // language. Also set as the "lang" HTML attribute on the label <span> itself, independent of the UI's own language

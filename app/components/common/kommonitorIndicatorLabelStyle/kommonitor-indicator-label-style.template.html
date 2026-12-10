@@ -98,6 +98,18 @@
 				<i class="fa-solid fa-align-center"></i>
 			</span>
 
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- automatische Schriftgroessen-Skalierung (leaflet-mapwithlabels.js: labelAutoFontSizeScalingEnabled) -
+			     bei eng benachbarten Raumeinheiten werden Label-Schriftgroessen automatisch verkleinert, damit
+			     moeglichst viele Label dargestellt werden koennen; manche Endnutzer bevorzugen stattdessen eine
+			     durchgaengig einheitliche Schriftgroesse, auch wenn dadurch einzelne Label entfallen. -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.autoFontSizeScalingEnabled}"
+				ng-click="toggleAutoFontSizeScaling()" title="Automatische Schriftgr&ouml;&szlig;en-Skalierung ein-/ausschalten">
+				<i class="fa-solid fa-text-height"></i>
+			</span>
+
 		</div>
 	</div>
 </div>
