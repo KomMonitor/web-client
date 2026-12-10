@@ -1380,6 +1380,12 @@ angular.module('kommonitorMap').component(
             return;
           }
 
+          // chooses how each polygon's/polyline's label anchor point is computed in addLayer() below -
+          // see labelPlacementMode in leaflet-mapwithlabels.js; must be set before that addLayer() call,
+          // unlike labelAutoFontSizeScalingEnabled further down, which only affects later placement
+          // steps. Config-file only (env_backup.js), no UI control (yet).
+          $scope.map.options.labelPlacementMode = kommonitorDataExchangeService.indicatorLabelConfiguration.labelPlacementMode;
+
           $scope.currentIndicatorLayer.eachLayer(function (layer) {
             $scope.map.removeLayer(layer, false);
 

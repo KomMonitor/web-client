@@ -160,7 +160,26 @@ try {
     // in kommonitor-map.component.js); add a pattern file there (and in webpack.config.js/index.html) for another
     // language. Also set as the "lang" HTML attribute on the label <span> itself, independent of the UI's own language
     language: "de",
-    lineHeight: 1.15 // relative line height for wrapped, multi-line label texts
+    lineHeight: 1.15, // relative line height for wrapped, multi-line label texts
+
+    // chooses how the geographic anchor point of a polygon's or polyline's label is computed (see
+    // L.MapWithLabels.addLayer() in leaflet-mapwithlabels.js, which reads this via labelPlacementMode,
+    // kept in sync by refreshIndicatorLabels() in kommonitor-map.component.js); has no effect on point/
+    // marker features, whose label is always anchored at the feature's own position.
+    // - "smart" (recommended, the default): starts from the cheap polygon centroid / polyline center,
+    //   but for a polygon whose centroid turns out to be a poor position (outside the polygon, or
+    //   awkwardly close to its own outline) falls back to a proper "pole of inaccessibility" search
+    //   (vendored polylabel library) for a point that actually sits deep inside the polygon's
+    //   interior - giving even concave/irregular spatial units a well-centered label, while staying
+    //   just as cheap as "default" below for the (common) unproblematic case
+    // - "default": the library's own original, cheap mechanic, unconditionally - plain polygon
+    //   centroid / polyline center, with no further correction at all. Kept for comparison/rollback.
+    // - "turfPointOnFeature": always uses turf.js's pointOnFeature instead, for every polygon and
+    //   polyline. Tried as an alternative, but turned out to often look worse even for unproblematic
+    //   shapes, since pointOnFeature just snaps to the nearest existing vertex to the centroid -
+    //   frequently an edge or corner. Kept for comparison/rollback.
+    // Config-file only for now - deliberately no UI control for this (yet).
+    labelPlacementMode: "smart"
   };
 
   // Data Management API URL

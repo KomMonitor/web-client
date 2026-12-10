@@ -40,6 +40,11 @@ module.exports = {
             { from: './customizedExternalLibs/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.js', to: 'leaflet-groupedlayercontrol' },
             { from: './customizedExternalLibs/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.css', to: 'leaflet-groupedlayercontrol' },
             { from: nodeModulePathConstant + '@turf/turf/turf.min.js', to: 'turf' },
+            // polylabel is not published on npm as a ready-to-use browser global (its own build needs
+            // bundling an ES module/CommonJS dependency graph, which this project's webpack setup does
+            // not do - see the file's own header comment) - so, like leaflet-mapwithlabels above, it is
+            // vendored under customizedExternalLibs
+            { from: './customizedExternalLibs/polylabel/polylabel.js', to: 'polylabel/' },
             { from: nodeModulePathConstant + 'bootstrap-tour/build/css/bootstrap-tour-standalone.min.css', to: 'bootstrap-tour' },
             { from: nodeModulePathConstant + 'bootstrap-tour/build/js/bootstrap-tour-standalone.min.js', to: 'bootstrap-tour' },
             { from: './customizedExternalLibs/shpwrite.js', to: 'shp-write' },
