@@ -9,17 +9,19 @@
 	align-items: center;
 	flex-wrap: wrap;
 	row-gap: 4px;
-	padding: 6px 8px;
+	padding: 6px 6px;
 	margin-top: 4px;
 	background-color: #f9f9f9;
 	border: 1px solid #e7e7e7;
 	border-radius: 4px;
 }
 
+/* schmaler als zuvor (war 2px 8px), damit die 7 Buttons + 5 Trennstriche bei der ueblichen
+   Sidebar-Breite zuverlaessig in eine Zeile passen und nicht umbrechen */
 .indicatorLabelToolbarDivider {
 	width: 1px;
 	align-self: stretch;
-	margin: 2px 8px;
+	margin: 2px 5px;
 	background-color: #d2d6de;
 }
 
@@ -29,7 +31,7 @@
 	justify-content: center;
 	width: 30px;
 	height: 30px;
-	margin-right: 2px;
+	margin-right: 1px;
 	border: 1px solid transparent;
 	border-radius: 3px;
 	background-color: transparent;
@@ -133,6 +135,109 @@
 	padding: 4px 8px;
 	font-size: 12px;
 	color: #555;
+}
+
+/* "?"-Hilfe-Icon (siehe .template.html: #indicatorLabelHelpIcon) - erstes Element der Toolbar,
+   direkt neben dem, was es erklaert; ein <button> statt der sonst hier ueblichen <span>, daher die
+   Browser-Default-Button-Resets unten. Eigene Farbe statt des toolbar-typischen #555/#1a4d7a grenzt
+   es bewusst von den eigentlichen Formatierungs-Toggles ab - es schaltet selbst keine
+   Beschriftungs-Einstellung um, sondern oeffnet nur die Hilfe dazu. */
+.indicatorLabelHelpToolbarBtn {
+	font: inherit;
+	appearance: none;
+	-webkit-appearance: none;
+	color: #3a7ca8;
+}
+
+/* groesser als die uebrigen 13px-Toolbar-Icons, damit die Hilfe-Schaltflaeche trotz gleicher
+   30x30-Box deutlicher ins Auge faellt */
+.indicatorLabelHelpToolbarBtn i {
+	font-size: 18px;
+}
+
+.indicatorLabelHelpToolbarBtn:hover {
+	color: #2c5f82;
+}
+
+/* bootstrap-popover custom template class (siehe component.js: labelHelpPopoverOptions.template) -
+   Bootstrap's eigener Default-Wert (276px) ist fuer das zweispaltige Icon/Erklaerung-Grid unten zu
+   schmal. !important noetig, da bootstrap-iconpicker.min.css global ".popover { max-width: inherit
+   !important; }" setzt - da das Popover via container:'body' direkt unter <body> haengt (ohne eigene
+   max-width), wird "inherit" dort zu "none", wodurch sich das Popover sonst auf die Breite seiner
+   laengsten unumbrochenen Textzeile aufblaehen wuerde. */
+.indicatorLabelHelpPopover {
+	max-width: 340px !important;
+}
+
+.indicatorLabelHelpPopover .popover-content {
+	padding: 10px 14px;
+}
+
+/* zweispaltiges Icon/Erklaerung-Grid (Icon-Spalte in fester Breite, analog einer Tastaturkuerzel-
+   Legende) - verwendet dieselben Buttons/Icon-Klassen wie die echte Toolbar, damit Nutzer die
+   Eintraege hier 1:1 wiedererkennen */
+.indicatorLabelHelpGrid {
+	display: grid;
+	grid-template-columns: 34px 1fr;
+	row-gap: 8px;
+	column-gap: 10px;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.indicatorLabelHelpGrid .indicatorLabelToolbarBtn {
+	cursor: default;
+	margin-right: 0;
+}
+
+.indicatorLabelHelpGrid .indicatorLabelToolbarBtn:hover {
+	background-color: transparent;
+	border-color: transparent;
+}
+
+.indicatorLabelHelpGridText {
+	font-size: 12px;
+	color: #333;
+	line-height: 1.35;
+}
+
+.indicatorLabelHelpDivider {
+	border: none;
+	border-top: 1px solid #e7e7e7;
+	margin: 8px 0 10px;
+}
+
+.indicatorLabelHelpTips {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+}
+
+.indicatorLabelHelpTips li {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: 12px;
+	color: #333;
+	margin-bottom: 7px;
+	line-height: 1.35;
+}
+
+.indicatorLabelHelpTips li:last-child {
+	margin-bottom: 0;
+}
+
+.indicatorLabelHelpTips i {
+	color: #e0a800;
+	margin-top: 2px;
+	flex: none;
+}
+
+.indicatorLabelHelpFootnote {
+	font-size: 11px;
+	color: #888;
+	font-style: italic;
+	margin: 0;
 }
 
 .hyphen-grid-icon {
