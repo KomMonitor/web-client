@@ -75,6 +75,82 @@ angular
 							$scope.onChangeIndicatorLabelStyle();
 						};
 
+						// bootstrap-colorpicker's default popup only offers the saturation/hue/alpha sliders;
+						// this extends it with one extra row holding a plain text input, so a hex code can be
+						// typed directly instead of only ever dragging the sliders. Only passed to the two
+						// colorpickers below (.indicatorLabelColorpicker), so it doesn't affect any of the
+						// other, unrelated colorpickers elsewhere in the app (e.g. wfs-modal.template.html)
+						var hexInputColorpickerTemplate = '<div class="colorpicker dropdown-menu">' +
+							'<div class="colorpicker-saturation"><i><b></b></i></div>' +
+							'<div class="colorpicker-hue"><i></i></div>' +
+							'<div class="colorpicker-alpha"><i></i></div>' +
+							'<div class="colorpicker-color"><div></div></div>' +
+							'<div class="colorpicker-selectors"></div>' +
+							'<div class="indicatorLabelColorpickerHexRow">' +
+							'<input type="text" class="form-control input-sm indicatorLabelColorpickerHexInput" maxlength="9" placeholder="#RRGGBB" />' +
+							'</div>' +
+							'</div>';
+
+						// a complete, valid hex value is 3, 6 or 8 digits (the last being "AA" alpha, see
+						// parseTypedHexValue() below) - checked on every keystroke (debounced, see
+						// HEX_INPUT_DEBOUNCE_MS below) to decide whether to apply it as-is or fall back to black
+						var hexColorPattern = /^#?[0-9a-f]{3}$|^#?[0-9a-f]{6}$|^#?[0-9a-f]{8}$/i;
+
+						// how long to wait after the user stops typing in the hex field before applying it, so
+						// a fast typist doesn't retrigger a full map re-render on every single keystroke
+						var HEX_INPUT_DEBOUNCE_MS = 300;
+
+						// bootstrap-colorpicker's own hex parser (stringParsers in its source) only ever reads
+						// the first 6 hex digits of a string and silently ignores the rest, so it cannot round-
+						// trip an 8-digit "#RRGGBBAA" value - it would just discard the alpha part. Parsed here
+						// instead, turning an 8-digit value into an "rgba(...)" string, which the library DOES
+						// parse (including the alpha channel) - see displayValueForColor() below for the reverse
+						// direction.
+						function parseTypedHexValue(typedValue) {
+							var digits = typedValue.charAt(0) === '#' ? typedValue.slice(1) : typedValue;
+							if (digits.length !== 8) {
+								return '#' + digits;
+							}
+							var r = parseInt(digits.slice(0, 2), 16);
+							var g = parseInt(digits.slice(2, 4), 16);
+							var b = parseInt(digits.slice(4, 6), 16);
+							var a = parseInt(digits.slice(6, 8), 16) / 255;
+							return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+						}
+
+						// the reverse of parseTypedHexValue(): colorpicker.Color#toHex() always returns a plain
+						// 6-digit "#rrggbb" string, silently dropping alpha - so a label whose opacity was
+						// lowered (e.g. via the alpha slider) would otherwise show a hex code that doesn't
+						// reflect that at all. Appends the alpha as two extra hex digits ("#rrggbbaa") whenever
+						// it isn't fully opaque, so the field still visibly changes while dragging that slider.
+						function displayValueForColor(color) {
+							var hex = color.toHex(true);
+							if (color.value.a >= 1) {
+								return hex;
+							}
+							var alphaHex = Math.round(color.value.a * 255).toString(16);
+							return hex + (alphaHex.length === 1 ? '0' + alphaHex : alphaHex);
+						}
+
+						// colorpicker's own public setValue() re-parses the color but, unlike dragging the
+						// alpha slider (see its mousemove handler), never re-decides whether the *instance*
+						// should now read/write "hex" or "rgba" strings - it keeps using whatever format was
+						// last decided. Left alone, that means an alpha value entered here (via an 8-digit hex)
+						// would be parsed into the color correctly but then immediately thrown away again as
+						// soon as it's written back out into fontColor/backgroundColor (still forced through
+						// the stale "hex" format, which has no way to carry alpha). This mirrors the dynamic
+						// hex<->rgba switch the library's mousemove handler already does for slider drags, so
+						// typed values get the same treatment.
+						function applyColorValue(colorpickerInstance, colorString) {
+							colorpickerInstance.color = colorpickerInstance.createColor(colorString);
+							if (colorpickerInstance.options.format === false) {
+								colorpickerInstance.format = colorpickerInstance.color.value.a !== 1 ? 'rgba' : 'hex';
+								colorpickerInstance.color.origFormat = colorpickerInstance.format;
+							}
+							colorpickerInstance.update(true);
+							colorpickerInstance.element.trigger({ type: 'changeColor', color: colorpickerInstance.color, value: colorString });
+						}
+
 						// bootstrap-colorpicker (jQuery plugin, already a project dependency - see the WFS
 						// Darstellungsfarbe picker in wfs-modal.template.html) has to be (re-)initialized
 						// whenever its target input(s) exist in the DOM, i.e. after this component's template
@@ -83,7 +159,84 @@ angular
 						// after every re-render of its elements
 						function initializeColorpickers() {
 							$timeout(function () {
-								$('.indicatorLabelColorpicker').colorpicker();
+								$('.indicatorLabelColorpicker').each(function () {
+									var $colorpickerEl = $(this);
+									$colorpickerEl.colorpicker({ template: hexInputColorpickerTemplate });
+									var colorpickerInstance = $colorpickerEl.data('colorpicker');
+									var $hexInput = colorpickerInstance.picker.find('.indicatorLabelColorpickerHexInput');
+
+									$hexInput.val(displayValueForColor(colorpickerInstance.color));
+
+									// the colorpicker's popup (and everything in it) lives inside a jQuery
+									// "dropdown-menu" that stays open only because a document-wide mousedown
+									// listener's hide() bails out early - by explicitly returning `false` - for
+									// clicks that land inside it; jQuery turns that `false` return into an
+									// implicit preventDefault() on the original mousedown, which (for a text
+									// input) suppresses the browser's default focus-on-mousedown behavior.
+									// Every other element in the popup is a non-focusable <div>, so this never
+									// mattered before - stopping propagation here keeps that document handler
+									// from ever seeing the click, so the input can actually receive focus.
+									$hexInput.off('mousedown.indicatorLabelHex').on('mousedown.indicatorLabelHex', function (event) {
+										event.stopPropagation();
+									});
+
+									// every keystroke applies the typed value live (debounced, so a fast typist
+									// doesn't retrigger a map re-render on every single character) - a complete,
+									// valid hex code is applied as-is, anything else (including a still-partial
+									// one, e.g. "#1a2") falls back to black until it becomes valid again.
+									// While that's happening, the field must keep showing exactly what the user
+									// is typing - the "changeColor" sync below would otherwise overwrite it
+									// (e.g. back to "#000000" while they're still mid-way through a longer, valid
+									// value) out from under them. So a live/debounced apply suppresses that sync;
+									// only an explicit commit (blur or Enter, see normalizeDisplay below) lets the
+									// field re-format to the color's canonical representation.
+									var pendingHexInputApply = null;
+									var suppressHexDisplaySync = false;
+									function applyHexInputValue(typedValue, normalizeDisplay) {
+										pendingHexInputApply = null;
+										var colorString = hexColorPattern.test(typedValue) ? parseTypedHexValue(typedValue) : '#000000';
+										suppressHexDisplaySync = !normalizeDisplay;
+										applyColorValue(colorpickerInstance, colorString);
+										suppressHexDisplaySync = false;
+									}
+									$hexInput.off('input.indicatorLabelHex change.indicatorLabelHex keydown.indicatorLabelHex');
+									$hexInput.on('input.indicatorLabelHex', function () {
+										var typedValue = $(this).val().trim();
+										if (pendingHexInputApply) {
+											$timeout.cancel(pendingHexInputApply);
+										}
+										pendingHexInputApply = $timeout(function () {
+											applyHexInputValue(typedValue, false);
+										}, HEX_INPUT_DEBOUNCE_MS);
+									});
+									// leaving the field (blur) or pressing Enter applies immediately instead of
+									// waiting out the debounce, and normalizes the field's text (e.g. adds the
+									// missing "#", expands a 3-digit shorthand, or shows "#000000" on invalid input)
+									$hexInput.on('change.indicatorLabelHex', function () {
+										if (pendingHexInputApply) {
+											$timeout.cancel(pendingHexInputApply);
+										}
+										applyHexInputValue($(this).val().trim(), true);
+									});
+									$hexInput.on('keydown.indicatorLabelHex', function (event) {
+										if (event.keyCode !== 13) {
+											return;
+										}
+										event.preventDefault();
+										if (pendingHexInputApply) {
+											$timeout.cancel(pendingHexInputApply);
+										}
+										applyHexInputValue($(this).val().trim(), true);
+									});
+
+									// colorpicker's color changed some other way (dragging the sliders, arrow
+									// keys, or the "setValue" call above) -> keep the hex field in sync with it
+									$colorpickerEl.off('changeColor.indicatorLabelHex').on('changeColor.indicatorLabelHex', function (event) {
+										if (!suppressHexDisplaySync) {
+											$hexInput.val(displayValueForColor(event.color));
+										}
+									});
+								});
 							});
 						}
 						initializeColorpickers();
