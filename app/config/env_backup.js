@@ -211,6 +211,11 @@ try {
   window.__env.minZoomLevel = 5;
   window.__env.maxZoomLevel = 18;
 
+  // background color of the Leaflet map pane (".leaflet-container"), applied globally to every
+  // Leaflet map instance in the app (main map, reporting map previews, generic map helper service);
+  // visible e.g. at the map edges while panning/zooming beyond the base layer's own tiles
+  window.__env.mapContainerBackgroundColor = "#ffffff";
+
   // Controls, which layers will be sortable via drag&drop in Leaflet's layer control
   // Possible values ["Raumebenen", "Georessourcen", "Points of Interest", "Lines of Interest", "Areas of Interest", "Indikatoren", "Erreichbarkeiten", "Web Map Services (WMS)", "Web Feature Services (WFS)"]
   window.__env.sortableLayers = ["Web Map Services (WMS)"];
@@ -682,6 +687,12 @@ try {
       topicReference: "c712af89-ff11-40ff-ad84-b3592901e085"
     }
   ];
+
+  // applies mapContainerBackgroundColor (see above) to every Leaflet map in the app via CSS, by exposing
+  // it as a custom property on the root element; set here (rather than from Angular app code) so it is
+  // already in place before any map's ".leaflet-container" is first rendered - see app.css for the actual
+  // ".leaflet-container { background-color: ... }" rule consuming this variable
+  document.documentElement.style.setProperty("--leaflet-map-container-background-color", window.__env.mapContainerBackgroundColor);
 
 } catch (error) {
   console.error("Error while evaluating app config. Error is: \n" + error);

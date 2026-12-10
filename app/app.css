@@ -1300,6 +1300,7 @@ a.kommonitor-theme:hover, a.kommonitor-theme:active, a.kommonitor-theme:focus {
 .leaflet-container {
 	font-size: 12px !important;
   font-family: var(--custom-font-family) !important;
+  background-color: var(--leaflet-map-container-background-color, #ffffff);
 }
 
 .leaflet-control-layers {
