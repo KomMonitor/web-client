@@ -43,7 +43,13 @@ L.MapWithLabels = L.Map.extend({
         // KomMonitor customization: see _updateLabels() - bounds how many extra rounds are spent
         // shrinking already-placed neighboring labels (one more px each round, down to their own
         // labelMinFontSize) to free up room for a label that still doesn't fit otherwise
-        labelNeighborShrinkRounds: 5
+        labelNeighborShrinkRounds: 5,
+        // KomMonitor customization: see _harmonizeLabelFontSizes() - final cosmetic pass (after every
+        // label that can be shown, is shown) that smooths out jarring font-size differences between
+        // labels that ended up right next to each other on screen
+        labelHarmonizeRounds: 4, // how many rounds of one-px mutual adjustment are tried at most
+        labelHarmonizeProximity: 60, // px; how close two labels' bounding boxes must be to count as "neighboring"
+        labelHarmonizeMinGap: 2 // px; font-size differences up to this are left alone as not worth harmonizing
     },
 
     _labelPosOrder: ['r', 'l'],
@@ -236,6 +242,11 @@ L.MapWithLabels = L.Map.extend({
                 break; // every blocking neighbor is already at its own labelMinFontSize - further rounds would repeat the same result
         }
 
+        // KomMonitor customization: now that every label that CAN be shown IS shown, a final cosmetic
+        // pass smooths out jarring font-size gaps between labels that ended up right next to each other
+        // on screen (see _harmonizeLabelFontSizes())
+        this._harmonizeLabelFontSizes(mapx1, mapy1, mapx2, mapy2, result);
+
         // KomMonitor customization: lets UI code (e.g. the "X/Y Labels werden dargestellt" banner in
         // kommonitorIndicatorLabelStyle) show how many of the currently eligible labels actually ended
         // up visible, without having to poll the DOM or _labels itself
@@ -247,15 +258,20 @@ L.MapWithLabels = L.Map.extend({
          *  (this._labelPriOrder), given a per-label font-size starting ceiling (`capFontSize`, set by
          *  _updateLabels()'s neighbor-shrink rounds - undefined means "start at full size" as before).
          *  Returns how many labels ended up shown, which ones still failed to fit - each together with
-         *  the ids of the already-placed neighbors that were found blocking it - and the font size
-         *  every successfully placed label actually rendered at, so _updateLabels() can decide which
-         *  neighbors to shrink further in the next round. */
+         *  the ids of the already-placed neighbors that were found blocking it - the font size every
+         *  successfully placed label actually rendered at (so _updateLabels() can decide which neighbors
+         *  to shrink further in the next round), and each one's original/natural (unshrunk) font size (so
+         *  _harmonizeLabelFontSizes() knows how far a shrunk label may still grow back). */
         this._labelContainer.innerHTML = ''; // remove all labels
         this._bbs = []; // bounding boxes of everything placed so far, tagged with their owning label's id (if any)
         let bb;
         let n = 0;
         let failures = [];
         let fontSizeById = {};
+        // KomMonitor customization: the font size each shown label would use at full/natural size (i.e.
+        // before any shrinking below), so a later harmonization pass knows how far a shrunk label may
+        // still grow back - see _harmonizeLabelFontSizes()
+        let originalFontSizeById = {};
 
         for (let i = 0; i < this._labelPriOrder.length; i++) {
             let ownId = this._labelPriOrder[i].id;
@@ -307,6 +323,7 @@ L.MapWithLabels = L.Map.extend({
                 ls.innerHTML = lt;
 
                 let finalFontSize = null;
+                let originalFontSize = null;
                 if (fits) {
                     // possible label positions
                     let po = lab.layer.options.labelPos == 'auto' ? this._labelPosOrder : [ lab.layer.options.labelPos ];
@@ -356,7 +373,7 @@ L.MapWithLabels = L.Map.extend({
                     // KomMonitor customization: a label recruited (in a previous round) as a blocker of
                     // some other, still-missing label starts this attempt already shrunk to `cap`
                     // instead of at full size, freeing up a little extra room from the very first try
-                    let originalFontSize = parseFloat(getComputedStyle(ls).fontSize);
+                    originalFontSize = parseFloat(getComputedStyle(ls).fontSize);
                     let startFontSize = originalFontSize;
                     let cap = capFontSize[ownId];
                     if (cap !== undefined && cap < startFontSize) {
@@ -399,6 +416,7 @@ L.MapWithLabels = L.Map.extend({
                     // place label if fits
                     n++;
                     fontSizeById[ownId] = finalFontSize;
+                    originalFontSizeById[ownId] = originalFontSize;
                     this._bbs.push({ ...bb, ownerId: ownId });
                     this._bbs.push({ ...markerbb, ownerId: null });
                     lab.span.style.top = `${pos.y}px`;
@@ -426,8 +444,126 @@ L.MapWithLabels = L.Map.extend({
                 lab.span.style.left = `${pos.x}px`;
             }
         }
-        return { shown: n, failures: failures, fontSizeById: fontSizeById };
+        return { shown: n, failures: failures, fontSizeById: fontSizeById, originalFontSizeById: originalFontSizeById };
     },
+
+    _labelBoundsAtSize(lab, fontSize) {
+        /** KomMonitor customization: resizes `lab`'s <span> to `fontSize`, recomputes the position its
+         *  label-position formula (_addOffset) would put it at for the resulting width/height, and
+         *  returns the resulting bounding box - WITHOUT leaving any lasting change (font size and
+         *  lab.lw/lab.lh are restored before returning), so a caller can inspect a candidate size/position
+         *  before deciding whether to commit to it (see _applyLabelBounds). Used by
+         *  _harmonizeLabelFontSizes(). */
+        let savedFontSize = lab.span.style.fontSize;
+        let savedLw = lab.lw, savedLh = lab.lh;
+        lab.span.style.fontSize = fontSize + 'px';
+        let lw = lab.span.clientWidth, lh = lab.span.clientHeight;
+        lab.lw = lw; lab.lh = lh; // _addOffset() below reads lab.lw/lab.lh
+        let p = this.latLngToLayerPoint(lab.latLng);
+        this._addOffset(p, lab.pos, lab.layer.options.labelGap, lab);
+        lab.span.style.fontSize = savedFontSize; // not committed until _applyLabelBounds()
+        lab.lw = savedLw; lab.lh = savedLh;
+        return { x1: p.x, y1: p.y, x2: p.x + lw, y2: p.y + lh, lw, lh, pos: p };
+    },
+
+    _applyLabelBounds(lab, fontSize, bounds) {
+        /** KomMonitor customization: commits a bounding box previously computed by _labelBoundsAtSize()
+         *  - updates the label's actual on-screen font size/position and its lw/lh bookkeeping. Does NOT
+         *  touch this._bbs - the caller is responsible for keeping that in sync. */
+        lab.span.style.fontSize = fontSize + 'px';
+        lab.lw = bounds.lw;
+        lab.lh = bounds.lh;
+        lab.span.style.top = `${bounds.pos.y}px`;
+        lab.span.style.left = `${bounds.pos.x}px`;
+    },
+
+    _harmonizeLabelFontSizes(mapx1, mapy1, mapx2, mapy2, result) {
+        /** KomMonitor customization: a final cosmetic pass, run once every label that can be shown IS
+         *  shown (see _updateLabels()). A label shrunk hard to fit into a dense cluster can end up right
+         *  next to an untouched, full-size neighbor - visually jarring even though neither label is
+         *  individually "wrong". This smooths such pairs out: each round, every pair of neighboring
+         *  (on-screen-close) shown labels whose font-size gap exceeds labelHarmonizeMinGap is nudged one
+         *  px closer together - the larger one shrinks (always safe, strictly reduces its bounding box),
+         *  the smaller one grows back a little (kept only if it still doesn't collide with anything).
+         *  Neither is ever shrunk below its own labelMinFontSize nor grown past its own natural/original
+         *  size. Bounded to a handful of rounds (labelHarmonizeRounds) and stops early once a round makes
+         *  no further change, since this is a cosmetic optimization, not something that needs to run to
+         *  full convergence. */
+        let proximity = this.options.labelHarmonizeProximity;
+        let minGap = this.options.labelHarmonizeMinGap;
+        let shownIds = Object.keys(result.fontSizeById);
+
+        for (let round = 0; round < this.options.labelHarmonizeRounds; round++) {
+            let changed = false;
+            let processedPairs = new Set();
+
+            for (let idA of shownIds) {
+                let bbA = this._bbs.find(b => b.ownerId === idA);
+                if (!bbA)
+                    continue;
+                // "neighboring" = label bounding boxes within `proximity` px of each other; _intersects()
+                // shrinks both boxes by its tolerance before testing, so a *negative* tolerance expands
+                // them instead, turning the same helper into a proximity (not just overlap) test
+                let neighborIds = this._bbs
+                    .filter(b => b.ownerId != null && b.ownerId !== idA && this._intersects(bbA, b, -proximity))
+                    .map(b => b.ownerId);
+
+                for (let idB of neighborIds) {
+                    let pairKey = idA < idB ? idA + '|' + idB : idB + '|' + idA;
+                    if (processedPairs.has(pairKey))
+                        continue;
+                    processedPairs.add(pairKey);
+
+                    let fA = result.fontSizeById[idA], fB = result.fontSizeById[idB];
+                    if (Math.abs(fA - fB) <= minGap)
+                        continue;
+
+                    let smallerId = fA < fB ? idA : idB, largerId = fA < fB ? idB : idA;
+                    let smallerSize = Math.min(fA, fB), largerSize = Math.max(fA, fB);
+                    let smallerLab = this._labels[smallerId], largerLab = this._labels[largerId];
+                    let smallerMax = result.originalFontSizeById[smallerId];
+                    let largerMin = largerLab.layer.options.labelMinFontSize || 1;
+
+                    let newSmallerSize = Math.min(smallerSize + 1, smallerMax);
+                    let newLargerSize = Math.max(largerSize - 1, largerMin);
+                    if (newSmallerSize === smallerSize && newLargerSize === largerSize)
+                        continue; // both already at their respective bounds - nothing more to do for this pair
+
+                    if (newLargerSize !== largerSize) {
+                        // shrinking strictly reduces the bounding box, so this is always safe to apply outright
+                        let bounds = this._labelBoundsAtSize(largerLab, newLargerSize);
+                        this._applyLabelBounds(largerLab, newLargerSize, bounds);
+                        let bbIndex = this._bbs.findIndex(b => b.ownerId === largerId);
+                        this._bbs[bbIndex] = { x1: bounds.x1, y1: bounds.y1, x2: bounds.x2, y2: bounds.y2, ownerId: largerId };
+                        result.fontSizeById[largerId] = newLargerSize;
+                        changed = true;
+                    }
+                    if (newSmallerSize !== smallerSize) {
+                        // growing can newly collide with something - only keep it if it still fits
+                        let bounds = this._labelBoundsAtSize(smallerLab, newSmallerSize);
+                        let tol = smallerLab.layer.options.labelOverlapTolerance || 0;
+                        let outOfView = bounds.x1 > mapx2 || bounds.x2 < mapx1 || bounds.y1 > mapy2 || bounds.y2 < mapy1;
+                        // a marker-icon bbox (ownerId: null) is zero-area for layers without an actual
+                        // icon (e.g. polygons) - every shown label registers one at its own anchor point,
+                        // indistinguishable by id from any other label's, so it must be skipped here or a
+                        // label's own anchor point would always "block" it from ever growing
+                        let collides = !outOfView && this._bbs.some(b => b.ownerId !== smallerId && (b.x2 > b.x1 || b.y2 > b.y1) && this._intersects(b, bounds, tol));
+                        if (!outOfView && !collides) {
+                            this._applyLabelBounds(smallerLab, newSmallerSize, bounds);
+                            let bbIndex = this._bbs.findIndex(b => b.ownerId === smallerId);
+                            this._bbs[bbIndex] = { x1: bounds.x1, y1: bounds.y1, x2: bounds.x2, y2: bounds.y2, ownerId: smallerId };
+                            result.fontSizeById[smallerId] = newSmallerSize;
+                            changed = true;
+                        }
+                        // else: leave it at its current (smaller) size - nothing was committed above
+                    }
+                }
+            }
+            if (!changed)
+                break; // every pair is either harmonized or stuck at its bounds - further rounds would repeat the same result
+        }
+    },
+
     _positionsOnLinestring(ls, dist) {
         /** returns a list of [x, y] label positions along a linestring (L.Polyline) in `dist` pixel distances */
         // cartesian distance of two points
