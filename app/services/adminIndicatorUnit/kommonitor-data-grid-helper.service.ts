@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { IndicatorsDataset } from 'components/ngComponents/models/indicators.models';
-import { RegionalReferenceValueType } from 'models/data-management-api';
-import { ColDef, createGrid } from 'ag-grid-community';
+import { ColDef, GridOptions } from 'ag-grid-community';
 import { AccessControlService } from 'services/access-control-service/access-control.service';
 import { MetadataExportService } from 'services/metadata-export-service/metadata-export.service';
 import { TopicMetadataStoreService } from 'services/topic-metadata-store-service/topic-metadata-store.service';
@@ -288,161 +287,22 @@ export class KommonitorIndicatorDataGridHelperService {
   };
 
   /**
-   * Gets reference values from regional reference values management grid - delegates to AngularJS service
+   * Columns of the regional reference values grid (indicator wizard, edit mode):
+   * the date is fixed, the three values are editable numbers.
    */
-  getReferenceValues_regionalReferenceValuesManagementGrid(
-    regionalReferenceValuesManagementTableOptions
-  ) {
-    const regionalReferenceValuesList: RegionalReferenceValueType[] = [];
-    if (
-      regionalReferenceValuesManagementTableOptions &&
-      regionalReferenceValuesManagementTableOptions.api
-    ) {
-      /*
-          regionalReferenceValuesList: 
-          [
-            {
-                "referenceDate": "2021-12-31",
-                "regionalSum": 3000,
-                "regionalAverage": 144
-                "spatiallyUnassignable": 0
-            },
-            {
-                "referenceDate": "2022-12-31",
-                "regionalSum": 3500,
-                "regionalAverage": 148,
-                "spatiallyUnassignable": 0
-            }
-          ]
-          
-      */
-      regionalReferenceValuesManagementTableOptions.api.forEachNode((node, _index) => {
-        regionalReferenceValuesList.push(node.data);
-      });
-    }
-    return regionalReferenceValuesList;
-  }
+  buildDataGridColumnConfig_regionalReferenceValues(): ColDef[] {
+    const numberColumn = (field: string, headerKey: string): ColDef => ({
+      headerName: this.translate.instant(headerKey),
+      field,
+      cellDataType: 'number',
+      // No `precision`: it would round a stored value with more decimals as
+      // soon as its cell is edited.
+      cellEditor: 'agNumberCellEditor',
+      cellEditorParams: { step: 0.01, showStepperButtons: true },
+      tooltipValueGetter: () => this.translate.instant('ADMIN_SHARED_UI.GRID.CONFIRM_WITH_ENTER'),
+    });
 
-  /**
-   * Builds reference values management grid - delegates to AngularJS service
-   */
-  buildReferenceValuesManagementGrid(domElementId, applicableDates, regionalReferenceValuesList) {
-    // typed as `any` to match the original implicit-any local; the inferred grid-options
-    // shape is not directly assignable to ag-grid's GridOptions (loose ColDef literals).
-    const dataGridOptions_regionalReferenceValues: any =
-      this.buildDataGridOptions_regionalReferenceValues(
-        applicableDates,
-        regionalReferenceValuesList
-      );
-
-    const gridDiv: any = document.querySelector('#' + domElementId);
-    if (gridDiv) {
-      while (gridDiv.firstChild) {
-        gridDiv.removeChild(gridDiv!.firstChild);
-      }
-      // createGrid() replaces the v31-deprecated `new agGrid.Grid()`. It returns
-      // the GridApi (no longer attached to gridOptions), so keep it on `.api` for
-      // getReferenceValues_regionalReferenceValuesManagementGrid to read back.
-      dataGridOptions_regionalReferenceValues.api = createGrid(
-        gridDiv,
-        dataGridOptions_regionalReferenceValues
-      );
-    }
-
-    return dataGridOptions_regionalReferenceValues;
-  }
-
-  buildDataGridOptions_regionalReferenceValues(
-    applicableDates: string[],
-    regionalReferenceValuesList: RegionalReferenceValueType[]
-  ) {
-    const columnDefs = this.buildDataGridColumnConfig_regionalReferenceValues(
-      applicableDates,
-      regionalReferenceValuesList
-    );
-    const rowData = this.buildDataGridRowData_regionalReferenceValues(
-      applicableDates,
-      regionalReferenceValuesList
-    );
-
-    const gridOptions = {
-      defaultColDef: {
-        editable: true,
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: {
-          precision: 2,
-          step: 0.25,
-          showStepperButtons: true,
-        },
-        sortable: true,
-        flex: 1,
-        minWidth: 200,
-        filter: true,
-        floatingFilter: false,
-        // filterParams: {
-        //   newRowsAction: 'keep'
-        // },
-        resizable: true,
-        wrapText: true,
-        autoHeight: true,
-        cellStyle: {
-          'font-size': '12px;',
-          'white-space': 'normal !important',
-          'line-height': '20px !important',
-          'word-break': 'break-word !important',
-          'padding-top': '17px',
-          'padding-bottom': '17px',
-        },
-        headerComponentParams: {
-          template:
-            '<div class="ag-cell-label-container" role="presentation">' +
-            '  <span ref="eMenu" class="ag-header-icon ag-header-cell-menu-button"></span>' +
-            '  <div ref="eLabel" class="ag-header-cell-label" role="presentation">' +
-            '    <span ref="eSortOrder" class="ag-header-icon ag-sort-order"></span>' +
-            '    <span ref="eSortAsc" class="ag-header-icon ag-sort-ascending-icon"></span>' +
-            '    <span ref="eSortDesc" class="ag-header-icon ag-sort-descending-icon"></span>' +
-            '    <span ref="eSortNone" class="ag-header-icon ag-sort-none-icon"></span>' +
-            '    <span ref="eText" class="ag-header-cell-text" role="columnheader" style="white-space: normal;"></span>' +
-            '    <span ref="eFilter" class="ag-header-icon ag-filter-icon"></span>' +
-            '  </div>' +
-            '</div>',
-        },
-      },
-      columnDefs: columnDefs,
-      rowData: rowData,
-      // enables undo / redo
-      undoRedoCellEditing: true,
-      // restricts the number of undo / redo steps to 10
-      undoRedoCellEditingLimit: 10,
-      // enables flashing to help see cell changes
-      enableCellChangeFlash: true,
-      suppressRowClickSelection: true,
-      // rowSelection: 'multiple',
-      enableCellTextSelection: true,
-      ensureDomOrder: true,
-      pagination: true,
-      paginationPageSize: 10,
-      paginationPageSizeSelector: [10, 25, 50, 100],
-      suppressColumnVirtualisation: true,
-      onRowDataChanged: function () {
-        /* intentionally empty */
-      },
-      onModelUpdated: function () {
-        /* intentionally empty */
-      },
-      onViewportChanged: function () {
-        /* intentionally empty */
-      },
-    };
-
-    return gridOptions;
-  }
-
-  buildDataGridColumnConfig_regionalReferenceValues(
-    _applicableDates,
-    _regionalReferenceValuesList
-  ) {
-    const columnDefs = [
+    return [
       {
         headerName: this.translate.instant('ADMIN_INDICATORS.GRID.COL_DATE'),
         field: 'referenceDate',
@@ -452,99 +312,33 @@ export class KommonitorIndicatorDataGridHelperService {
         cellClass: 'grid-non-editable',
         maxWidth: 150,
       },
-      {
-        headerName: this.translate.instant('ADMIN_INDICATORS.GRID.COL_REGIONAL_SUM'),
-        field: 'regionalSum',
-        cellDataType: 'number',
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: {
-          precision: 2,
-          step: 0.01,
-          showStepperButtons: true,
-        },
-        tooltipValueGetter: (_p) =>
-          this.translate.instant('ADMIN_SHARED_UI.GRID.CONFIRM_WITH_ENTER'),
-        maxWidth: 175,
-      },
-      {
-        headerName: this.translate.instant('ADMIN_INDICATORS.GRID.COL_REGIONAL_AVERAGE'),
-        field: 'regionalAverage',
-        cellDataType: 'number',
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: {
-          precision: 2,
-          step: 0.01,
-          showStepperButtons: true,
-        },
-        tooltipValueGetter: (_p) =>
-          this.translate.instant('ADMIN_SHARED_UI.GRID.CONFIRM_WITH_ENTER'),
-        maxWidth: 175,
-      },
-      {
-        headerName: this.translate.instant('ADMIN_INDICATORS.GRID.COL_SPATIALLY_UNASSIGNABLE'),
-        field: 'spatiallyUnassignable',
-        cellDataType: 'number',
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: {
-          precision: 2,
-          step: 0.01,
-          showStepperButtons: true,
-        },
-        tooltipValueGetter: (_p) =>
-          this.translate.instant('ADMIN_SHARED_UI.GRID.CONFIRM_WITH_ENTER'),
-        maxWidth: 175,
-      },
+      numberColumn('regionalSum', 'ADMIN_INDICATORS.GRID.COL_REGIONAL_SUM'),
+      numberColumn('regionalAverage', 'ADMIN_INDICATORS.GRID.COL_REGIONAL_AVERAGE'),
+      numberColumn('spatiallyUnassignable', 'ADMIN_INDICATORS.GRID.COL_SPATIALLY_UNASSIGNABLE'),
     ];
-
-    return columnDefs;
   }
 
-  buildDataGridRowData_regionalReferenceValues(
-    applicableDates: string[],
-    regionalReferenceValuesList: RegionalReferenceValueType[]
-  ) {
-    /*
-      regionalReferenceValuesList: 
-        [
-          {
-              "referenceDate": "2021-12-31",
-              "regionalSum": 3000,
-              "regionalAverage": 144,
-              "spatiallyUnassignable": 0
-          },
-          {
-              "referenceDate": "2022-12-31",
-              "regionalSum": 3500,
-              "regionalAverage": 148,
-              "spatiallyUnassignable", 0
-          }
-        ]
-    */
-
-    const dataArray: RegionalReferenceValueType[] = [];
-
-    if (applicableDates && applicableDates.length > 0) {
-      for (const availableDate of applicableDates) {
-        let item: RegionalReferenceValueType = {
-          referenceDate: availableDate,
-          regionalSum: undefined,
-          regionalAverage: undefined,
-          spatiallyUnassignable: undefined,
-        };
-
-        if (regionalReferenceValuesList && regionalReferenceValuesList.length > 0) {
-          for (const regionalReferenceValuesListEntry of regionalReferenceValuesList) {
-            if (regionalReferenceValuesListEntry.referenceDate == availableDate) {
-              item = regionalReferenceValuesListEntry;
-              break;
-            }
-          }
-        }
-
-        dataArray.push(item);
-      }
-    }
-
-    return dataArray;
+  /**
+   * Options of the regional reference values grid. The grid edits the row
+   * objects in place. `stopEditingWhenCellsLoseFocus` commits an open cell when
+   * the user clicks elsewhere (next step, save) instead of discarding it.
+   */
+  buildRegionalReferenceValuesGridOptions(): GridOptions {
+    return {
+      defaultColDef: {
+        editable: true,
+        sortable: true,
+        resizable: true,
+        flex: 1,
+        minWidth: 150,
+        wrapHeaderText: true,
+        autoHeaderHeight: true,
+      },
+      stopEditingWhenCellsLoseFocus: true,
+      undoRedoCellEditing: true,
+      undoRedoCellEditingLimit: 10,
+      enableCellTextSelection: true,
+      ensureDomOrder: true,
+    };
   }
 }

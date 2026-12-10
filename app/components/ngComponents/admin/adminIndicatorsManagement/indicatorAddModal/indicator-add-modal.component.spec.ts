@@ -137,7 +137,6 @@ describe('IndicatorAddModalComponent', () => {
       false, // topics
       false, // references
       false, // classification
-      false, // referenceValues
       false, // security
     ]);
   });
@@ -180,6 +179,27 @@ describe('IndicatorAddModalComponent', () => {
     const submitted = component.onSubmit();
     const request = http.expectOne(`${API}/indicators/ind-1`);
     expect(request.request.method).toBe('PATCH');
+    request.flush({});
+    await submitted;
+  });
+
+  it('sends the edited regional reference values in the PATCH', async () => {
+    create();
+    state.enterEditMode({
+      indicatorId: 'ind-1',
+      indicatorName: 'Alt',
+      ownerId: null,
+      applicableDates: ['2022-12-31'],
+      regionalReferenceValues: [],
+    });
+    fillRequired();
+    state.regionalReferenceValueRows()[0].regionalAverage = 148;
+
+    const submitted = component.onSubmit();
+    const request = http.expectOne(`${API}/indicators/ind-1`);
+    expect(request.request.body.regionalReferenceValues).toEqual([
+      { referenceDate: '2022-12-31', regionalAverage: 148 },
+    ]);
     request.flush({});
     await submitted;
   });

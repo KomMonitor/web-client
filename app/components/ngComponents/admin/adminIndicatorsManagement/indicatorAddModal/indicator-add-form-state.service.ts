@@ -29,11 +29,15 @@ import {
   buildIndicatorReferenceDraftForm,
 } from './indicator-add-form.model';
 import { IndicatorClassificationStateService } from './indicator-classification-state.service';
+import {
+  buildRegionalReferenceValueRows,
+  collectRegionalReferenceValues,
+  RegionalReferenceValueRow,
+} from './regional-reference-values.model';
 
 /**
  * Wizard steps that carry required fields, in stepper order — the order the
- * submit walks to find the first incomplete step. `references` and
- * `referenceValues` have none.
+ * submit walks to find the first incomplete step. `references` has none.
  */
 export const REQUIRED_STEP_KEYS = [
   'metadata',
@@ -156,7 +160,12 @@ export class IndicatorAddFormStateService {
       invalid: () => this.classification.revealed() && this.classification.invalid(),
       onLeave: () => this.classification.revealed.set(true),
     },
-    { key: 'referenceValues', label: 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES' },
+    {
+      key: 'referenceValues',
+      label: 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES',
+      // The POST does not carry the values, and a new indicator has no dates yet.
+      when: () => this.editMode,
+    },
     {
       key: 'security',
       label: 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE',
@@ -183,9 +192,6 @@ export class IndicatorAddFormStateService {
     security.controls.ownerOrganization.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.rebuildRoleManagementGrid());
-    this.addForm.controls.referenceValues.controls.comparisonValueType.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.onComparisonValueTypeChange());
   }
 
   // Basic form data
@@ -422,6 +428,24 @@ export class IndicatorAddFormStateService {
     this.addForm.controls.security.controls.isPublic.setValue(!!value);
   }
 
+  // Step 7 is display only in edit mode: the metadata PATCH carries neither
+  // ownership nor visibility, both are changed in the indicator's access dialog.
+  // These read the edited dataset there, so neither the owner picker's list (the
+  // owner may be outside it) nor a form reset can make the display wrong.
+  get ownerDisplayName(): string {
+    if (this.editMode) {
+      const ownerId = this.editIndicatorDataset?.ownerId;
+      if (!ownerId) {
+        return '';
+      }
+      return this.accessControlService.getAccessControlById(ownerId)?.name ?? ownerId;
+    }
+    return this.ownerOrganization?.name ?? '';
+  }
+  get displayedIsPublic(): boolean {
+    return this.editMode ? !!this.editIndicatorDataset?.isPublic : this.isPublic;
+  }
+
   // The role grid is the shared <app-role-management-grid> rendered by the step-7
   // access component. Because the step components are created/destroyed while
   // navigating the wizard, step 7 attaches its grid here on view init and detaches
@@ -478,105 +502,11 @@ export class IndicatorAddFormStateService {
   availableGeoresources: any[] = [];
   availableTopics: any[] = [];
 
-  // Step 6: Regional Comparison Values
-  private get referenceValuesStep() {
-    return this.addForm.controls.referenceValues;
-  }
-  get comparisonValueType(): string | null {
-    return this.referenceValuesStep.controls.comparisonValueType.value;
-  }
-  set comparisonValueType(value: string | null) {
-    this.referenceValuesStep.controls.comparisonValueType.setValue(value ?? null);
-  }
-  get comparisonValue(): number | null {
-    return this.referenceValuesStep.controls.comparisonValue.value;
-  }
-  set comparisonValue(value: number | null) {
-    this.referenceValuesStep.controls.comparisonValue.setValue(value ?? null);
-  }
-  get comparisonRegion(): string | null {
-    return this.referenceValuesStep.controls.comparisonRegion.value;
-  }
-  set comparisonRegion(value: string | null) {
-    this.referenceValuesStep.controls.comparisonRegion.setValue(value ?? null);
-  }
-  get comparisonTimeframe(): string | null {
-    return this.referenceValuesStep.controls.comparisonTimeframe.value;
-  }
-  set comparisonTimeframe(value: string | null) {
-    this.referenceValuesStep.controls.comparisonTimeframe.setValue(value ?? null);
-  }
-  get comparisonDescription(): string {
-    return this.referenceValuesStep.controls.comparisonDescription.value;
-  }
-  set comparisonDescription(value: string) {
-    this.referenceValuesStep.controls.comparisonDescription.setValue(value ?? '');
-  }
-  get evaluationDirection(): string | null {
-    return this.referenceValuesStep.controls.evaluationDirection.value;
-  }
-  set evaluationDirection(value: string | null) {
-    this.referenceValuesStep.controls.evaluationDirection.setValue(value ?? null);
-  }
-  get toleranceRange(): number | null {
-    return this.referenceValuesStep.controls.toleranceRange.value;
-  }
-  set toleranceRange(value: number | null) {
-    this.referenceValuesStep.controls.toleranceRange.setValue(value ?? null);
-  }
-
-  // Additional comparison values (staging row + the collected list)
-  get additionalComparisonType(): string | null {
-    return this.referenceValuesStep.controls.additionalComparisonType.value;
-  }
-  set additionalComparisonType(value: string | null) {
-    this.referenceValuesStep.controls.additionalComparisonType.setValue(value ?? null);
-  }
-  get additionalComparisonValue(): number | null {
-    return this.referenceValuesStep.controls.additionalComparisonValue.value;
-  }
-  set additionalComparisonValue(value: number | null) {
-    this.referenceValuesStep.controls.additionalComparisonValue.setValue(value ?? null);
-  }
-  get additionalComparisonDescription(): string {
-    return this.referenceValuesStep.controls.additionalComparisonDescription.value;
-  }
-  set additionalComparisonDescription(value: string) {
-    this.referenceValuesStep.controls.additionalComparisonDescription.setValue(value ?? '');
-  }
-  additionalComparisonValues: Array<{ type: string; value: number; description: string }> = [];
-
-  // Benchmarking configuration
-  get enableBenchmarking(): boolean {
-    return this.referenceValuesStep.controls.enableBenchmarking.value;
-  }
-  set enableBenchmarking(value: boolean) {
-    this.referenceValuesStep.controls.enableBenchmarking.setValue(!!value);
-  }
-  get benchmarkingVisualizationType(): string | null {
-    return this.referenceValuesStep.controls.benchmarkingVisualizationType.value;
-  }
-  set benchmarkingVisualizationType(value: string | null) {
-    this.referenceValuesStep.controls.benchmarkingVisualizationType.setValue(value ?? null);
-  }
-  get greenThreshold(): number | null {
-    return this.referenceValuesStep.controls.greenThreshold.value;
-  }
-  set greenThreshold(value: number | null) {
-    this.referenceValuesStep.controls.greenThreshold.setValue(value ?? null);
-  }
-  get yellowThreshold(): number | null {
-    return this.referenceValuesStep.controls.yellowThreshold.value;
-  }
-  set yellowThreshold(value: number | null) {
-    this.referenceValuesStep.controls.yellowThreshold.setValue(value ?? null);
-  }
-  get redThreshold(): number | null {
-    return this.referenceValuesStep.controls.redThreshold.value;
-  }
-  set redThreshold(value: number | null) {
-    this.referenceValuesStep.controls.redThreshold.setValue(value ?? null);
-  }
+  // Step 6 (edit mode only): one row per indicator date. The grid edits these
+  // row objects in place; they are copies, so the indicator metadata in the
+  // store stays as it is when the wizard is cancelled. Kept here rather than in
+  // the step component, which is destroyed on every step change.
+  readonly regionalReferenceValueRows = signal<RegionalReferenceValueRow[]>([]);
 
   // Step 7: Access Control and Ownership
   // Base list of organizations the user may assign as owner (full accessControl
@@ -591,49 +521,6 @@ export class IndicatorAddFormStateService {
   }
   set filteredOrganizations(value: any[]) {
     this._filteredOrganizations.set(value);
-  }
-
-  // Advanced access control. Bound in the step-7 template but never part of the
-  // payload — kept so the template keeps working, not because the API reads it.
-  private get securityStep() {
-    return this.addForm.controls.security;
-  }
-  get enableTimeRestrictedAccess(): boolean {
-    return this.securityStep.controls.enableTimeRestrictedAccess.value;
-  }
-  set enableTimeRestrictedAccess(value: boolean) {
-    this.securityStep.controls.enableTimeRestrictedAccess.setValue(!!value);
-  }
-  get enableGeographicRestriction(): boolean {
-    return this.securityStep.controls.enableGeographicRestriction.value;
-  }
-  set enableGeographicRestriction(value: boolean) {
-    this.securityStep.controls.enableGeographicRestriction.setValue(!!value);
-  }
-  get accessStartDate(): string {
-    return this.securityStep.controls.accessStartDate.value;
-  }
-  set accessStartDate(value: string) {
-    this.securityStep.controls.accessStartDate.setValue(value ?? '');
-  }
-  get accessEndDate(): string {
-    return this.securityStep.controls.accessEndDate.value;
-  }
-  set accessEndDate(value: string) {
-    this.securityStep.controls.accessEndDate.setValue(value ?? '');
-  }
-  get allowedRegions(): any[] {
-    return this.securityStep.controls.allowedRegions.value;
-  }
-  set allowedRegions(value: any[]) {
-    this.securityStep.controls.allowedRegions.setValue(value ?? []);
-  }
-  availableRegions: any[] = [];
-  get enableAccessLogging(): boolean {
-    return this.securityStep.controls.enableAccessLogging.value;
-  }
-  set enableAccessLogging(value: boolean) {
-    this.securityStep.controls.enableAccessLogging.setValue(!!value);
   }
 
   // Temporary variables for references
@@ -723,7 +610,6 @@ export class IndicatorAddFormStateService {
 
     // Initialize data for Step 7
     this.loadOwnerOrganizations();
-    this.availableRegions = this.availableSpatialUnits || [];
 
     this.loadingData = false;
   }
@@ -1088,6 +974,11 @@ export class IndicatorAddFormStateService {
     // Step 5 — classification mapping (type, palette, breaks, labels, colors, categories)
     this.classification.applyMapping(dataset.defaultClassificationMapping);
 
+    // Step 6 — regional reference values, one row per indicator date
+    this.regionalReferenceValueRows.set(
+      buildRegionalReferenceValueRows(dataset.applicableDates, dataset.regionalReferenceValues)
+    );
+
     // Step 7 — ownership / access. Pre-filled for display only; the metadata
     // PATCH does not carry ownership or permissions (managed separately).
     this.isPublic = dataset.isPublic ?? false;
@@ -1103,9 +994,9 @@ export class IndicatorAddFormStateService {
    * Builds the metadata PATCH body for editing an existing indicator, following
    * the KomMonitor Data Management API v3 schema `IndicatorMetadataPATCHInputType`.
    * Mirrors {@link buildPostBody_indicators_v3} but omits ownership/permissions
-   * (handled via separate endpoints) and preserves the indicator's existing
-   * `characteristicValue` and `regionalReferenceValues`, which this wizard does
-   * not edit.
+   * (handled via separate endpoints), preserves the indicator's existing
+   * `characteristicValue`, which this wizard does not edit, and sends the
+   * regional reference values from step 6.
    */
   buildPatchBody_indicators_v3() {
     const topicReference =
@@ -1156,8 +1047,7 @@ export class IndicatorAddFormStateService {
         georesourceId: ref.georesourceMetadata.georesourceId,
         referenceDescription: ref.referenceDescription,
       })),
-      // Preserve the existing regional reference values unchanged (not edited here).
-      regionalReferenceValues: this.editIndicatorDataset?.regionalReferenceValues ?? [],
+      regionalReferenceValues: this.collectedRegionalReferenceValues(),
     };
 
     if (this.showCustomCommaValue && this.indicatorPrecision !== null) {
@@ -1165,6 +1055,17 @@ export class IndicatorAddFormStateService {
     }
 
     return patchBody;
+  }
+
+  /**
+   * The regional reference values as the PATCH sends them. Also written into the
+   * metadata export, so the file holds exactly what saving would store.
+   */
+  private collectedRegionalReferenceValues() {
+    return collectRegionalReferenceValues(
+      this.regionalReferenceValueRows(),
+      this.editIndicatorDataset?.regionalReferenceValues
+    );
   }
 
   // Import/Export functionality
@@ -1269,9 +1170,23 @@ export class IndicatorAddFormStateService {
     }
 
     // Parse role permissions: pre-check the imported permissions in the role grid.
-    if (this.metadataImportSettings.permissions) {
+    // Not in edit mode: the grid is read-only there and the PATCH would not send them.
+    if (!this.editMode && this.metadataImportSettings.permissions) {
       this.storedPermissionIds = [...this.metadataImportSettings.permissions];
       this.attachedRoleGrid?.applyPermissions(this.storedPermissionIds);
+    }
+
+    // Regional reference values (step 6, edit mode only): the file's values
+    // replace the table. A file without the field leaves the table alone — the
+    // AngularJS dialog emptied every row then, e.g. for a file exported while
+    // creating, which never carries the field.
+    if (this.editMode && Array.isArray(this.metadataImportSettings.regionalReferenceValues)) {
+      this.regionalReferenceValueRows.set(
+        buildRegionalReferenceValueRows(
+          this.editIndicatorDataset?.applicableDates,
+          this.metadataImportSettings.regionalReferenceValues
+        )
+      );
     }
   }
 
@@ -1343,6 +1258,10 @@ export class IndicatorAddFormStateService {
     // Add role permissions
     metadataExport.permissions = this.getSelectedRoleIds();
 
+    if (this.editMode) {
+      metadataExport.regionalReferenceValues = this.collectedRegionalReferenceValues();
+    }
+
     const name = this.datasetName;
     const metadataJSON = JSON.stringify(metadataExport);
     let fileName = 'Indikator_Metadaten_Export';
@@ -1391,6 +1310,8 @@ export class IndicatorAddFormStateService {
         classificationMethod: 'regional_default',
         items: [],
       },
+      // Only the metadata PATCH carries them, so only an edit-mode file does.
+      ...(this.editMode ? { regionalReferenceValues: [] } : {}),
     };
   }
 
@@ -1468,31 +1389,10 @@ export class IndicatorAddFormStateService {
 
     // Step 5 classification reset handled by this.classification.reset() above.
 
-    // Reset Step 6: Regional Comparison Values
-    this.comparisonValueType = null;
-    this.comparisonValue = null;
-    this.comparisonRegion = null;
-    this.comparisonTimeframe = null;
-    this.comparisonDescription = '';
-    this.evaluationDirection = null;
-    this.toleranceRange = null;
-    this.additionalComparisonType = null;
-    this.additionalComparisonValue = null;
-    this.additionalComparisonDescription = '';
-    this.additionalComparisonValues = [];
-    this.enableBenchmarking = false;
-    this.benchmarkingVisualizationType = null;
-    this.greenThreshold = null;
-    this.yellowThreshold = null;
-    this.redThreshold = null;
+    // Reset Step 6: Regional reference values
+    this.regionalReferenceValueRows.set([]);
 
     // Reset Step 7: Access Control and Ownership
-    this.enableTimeRestrictedAccess = false;
-    this.enableGeographicRestriction = false;
-    this.accessStartDate = '';
-    this.accessEndDate = '';
-    this.allowedRegions = [];
-    this.enableAccessLogging = false;
     this.loadOwnerOrganizations();
 
     // Drop the field messages and stepper markings of the previous attempt
@@ -1617,7 +1517,7 @@ export class IndicatorAddFormStateService {
    */
   rebuildRoleManagementGrid() {
     const ownerId = this.getSelectedOwnerId();
-    this.showRoleForm = !!ownerId;
+    this.showRoleForm = this.editMode || !!ownerId;
     this.storedPermissionIds = null;
     this.seedAttachedRoleGrid();
     this.roleGridRevision.update((revision) => revision + 1);
@@ -1743,56 +1643,6 @@ export class IndicatorAddFormStateService {
 
   // Step 5 classification methods moved to IndicatorClassificationStateService
   // (accessible via `this.classification`).
-
-  // Step 6: Regional Comparison Methods
-  onComparisonValueTypeChange() {
-    // Reset comparison value when type changes
-    if (this.comparisonValueType === null) {
-      this.comparisonValue = null;
-    }
-  }
-
-  addAdditionalComparisonValue() {
-    if (this.additionalComparisonType && this.additionalComparisonValue !== null) {
-      // Check if this comparison already exists
-      const existingComparison = this.additionalComparisonValues.find(
-        (comparison) =>
-          comparison.type === this.additionalComparisonType &&
-          comparison.value === this.additionalComparisonValue
-      );
-
-      if (!existingComparison) {
-        this.additionalComparisonValues.push({
-          type: this.additionalComparisonType,
-          value: this.additionalComparisonValue,
-          description: this.additionalComparisonDescription || '',
-        });
-
-        // Reset additional comparison inputs
-        this.additionalComparisonType = null;
-        this.additionalComparisonValue = null;
-        this.additionalComparisonDescription = '';
-      }
-    }
-  }
-
-  removeAdditionalComparisonValue(index: number) {
-    if (index >= 0 && index < this.additionalComparisonValues.length) {
-      this.additionalComparisonValues.splice(index, 1);
-    }
-  }
-
-  getComparisonTypeDisplayName(type: string): string {
-    const typeMap: { [key: string]: string } = {
-      target: 'Zielwert',
-      average: 'Durchschnittswert',
-      median: 'Medianwert',
-      best_practice: 'Best Practice',
-      threshold: 'Schwellenwert',
-      custom: 'Benutzerdefiniert',
-    };
-    return typeMap[type] || type;
-  }
 
   // Step 7: Access Control Methods
 

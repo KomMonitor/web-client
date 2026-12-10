@@ -3,65 +3,92 @@
     {{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}
   </h2>
   <h3 class="fs-subtitle text-center">{{ 'ADMIN_INDICATORS.STEP_ACCESS.SUBTITLE' | translate }}</h3>
-  <p class="text-center">
-    <b
-      ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-    >
-  </p>
+  @if (!state.editMode) {
+    <p class="text-center">
+      <b
+        ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+      >
+    </p>
+  }
   <div class="row vertical-align">
     <div class="col-md-12">
       <div class="form-group">
         <label>{{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}</label>
-        <div class="alert alert-info">
-          <i class="fas fa-shield-alt"></i>
-          <strong>{{ 'ADMIN_INDICATORS.NOTE_LABEL' | translate }}</strong>
-          {{ 'ADMIN_INDICATORS.STEP_ACCESS.NOTE_TEXT' | translate }}
-        </div>
+        <!-- In edit mode the step is display only: the metadata PATCH carries
+             neither ownership, visibility nor permissions. -->
+        @if (state.editMode) {
+          <div class="alert alert-info">
+            <i class="fas fa-user-lock"></i>
+            {{
+              'ADMIN_INDICATORS.STEP_ACCESS.EDIT_MODE_READONLY'
+                | translate: { action: ('ADMIN_SHARED_UI.GRID.EDIT_ACCESS_TITLE' | translate) }
+            }}
+          </div>
+        } @else {
+          <div class="alert alert-info">
+            <i class="fas fa-shield-alt"></i>
+            <strong>{{ 'ADMIN_INDICATORS.NOTE_LABEL' | translate }}</strong>
+            {{ 'ADMIN_INDICATORS.STEP_ACCESS.NOTE_TEXT' | translate }}
+          </div>
+        }
       </div>
     </div>
   </div>
   <div class="row vertical-align">
     <div class="col-md-6 col-sm-6 col-12">
       <div class="form-group">
-        <label>{{
-          ('ADMIN_INDICATORS.STEP_ACCESS.OWNER_ORG' | translate) + (state.editMode ? '' : '*')
-        }}</label>
-        <div class="input-group">
+        @if (state.editMode) {
+          <label for="indicator-edit-owner">{{
+            'ADMIN_INDICATORS.STEP_ACCESS.OWNER_ORG' | translate
+          }}</label>
           <input
+            id="indicator-edit-owner"
             type="text"
             class="form-control"
-            formControlName="ownerOrgFilter"
-            [placeholder]="'ADMIN_INDICATORS.STEP_ACCESS.FILTER_ORG_PLACEHOLDER' | translate"
+            [value]="state.ownerDisplayName"
+            readonly
           />
-          <button
-            class="btn btn-outline-secondary"
-            type="button"
-            (click)="state.clearOwnerFilter()"
+        } @else {
+          <label>{{ ('ADMIN_INDICATORS.STEP_ACCESS.OWNER_ORG' | translate) + '*' }}</label>
+          <div class="input-group">
+            <input
+              type="text"
+              class="form-control"
+              formControlName="ownerOrgFilter"
+              [placeholder]="'ADMIN_INDICATORS.STEP_ACCESS.FILTER_ORG_PLACEHOLDER' | translate"
+            />
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              (click)="state.clearOwnerFilter()"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <select
+            formControlName="ownerOrganization"
+            appAria="indicator-add-owner"
+            class="form-control"
           >
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-        <select
-          formControlName="ownerOrganization"
-          appAria="indicator-add-owner"
-          class="form-control"
-        >
-          <option [ngValue]="null" disabled selected>
-            {{ 'ADMIN_INDICATORS.STEP_ACCESS.SELECT_OWNER_ORG_OPTION' | translate }}
-          </option>
-          @for (org of state.filteredOrganizations; track org) {
-            <option [ngValue]="org">
-              {{ org.name }}
+            <option [ngValue]="null" disabled selected>
+              {{ 'ADMIN_INDICATORS.STEP_ACCESS.SELECT_OWNER_ORG_OPTION' | translate }}
             </option>
-          }
-        </select>
+            @for (org of state.filteredOrganizations; track org) {
+              <option [ngValue]="org">
+                {{ org.name }}
+              </option>
+            }
+          </select>
+        }
         <div class="help-block">
           <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.OWNER_ORG_HINT' | translate }}</p>
         </div>
-        <app-form-error
-          [control]="state.addForm.controls.security.controls.ownerOrganization"
-          for="indicator-add-owner"
-        />
+        @if (!state.editMode) {
+          <app-form-error
+            [control]="state.addForm.controls.security.controls.ownerOrganization"
+            for="indicator-add-owner"
+          />
+        }
       </div>
     </div>
     <div class="col-md-6 col-sm-6 col-12">
@@ -71,10 +98,17 @@
           <label class="margin-right" style="font-weight: normal">{{
             'ADMIN_INDICATORS.STEP_ACCESS.PUBLICLY_AVAILABLE' | translate
           }}</label>
-          <label class="switch">
-            <input type="checkbox" formControlName="isPublic" />
-            <span class="switchslider round"></span>
-          </label>
+          @if (state.editMode) {
+            <label class="switch">
+              <input type="checkbox" [checked]="state.displayedIsPublic" disabled />
+              <span class="switchslider round"></span>
+            </label>
+          } @else {
+            <label class="switch">
+              <input type="checkbox" formControlName="isPublic" />
+              <span class="switchslider round"></span>
+            </label>
+          }
         </div>
         <div class="help-block">
           <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.PUBLIC_ACCESS_HINT' | translate }}</p>
@@ -100,145 +134,22 @@
     <div class="col-md-12">
       <div class="form-group">
         <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ROLE_BASED_RIGHTS' | translate }}</label>
-        <div class="alert alert-info">
-          <i class="fas fa-users"></i>
-          {{ 'ADMIN_INDICATORS.STEP_ACCESS.OWNER_RIGHTS_INFO' | translate }}
-        </div>
+        @if (!state.editMode) {
+          <div class="alert alert-info">
+            <i class="fas fa-users"></i>
+            {{ 'ADMIN_INDICATORS.STEP_ACCESS.OWNER_RIGHTS_INFO' | translate }}
+          </div>
+        }
         <app-role-management-grid
           gridId="indicatorAddRoleManagementTable"
           [reducedColumns]="true"
+          [readOnly]="state.editMode"
         ></app-role-management-grid>
-        <div class="help-block">
-          <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.SELECT_ORG_UNITS_HINT' | translate }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="row vertical-align">
-    <div class="col-md-12">
-      <div class="form-group">
-        <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ADVANCED_ACCESS' | translate }}</label>
-        <div class="alert alert-info">
-          <i class="fas fa-cogs"></i>
-          <strong>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ADVANCED_SETTINGS_LABEL' | translate }}</strong>
-          {{ 'ADMIN_INDICATORS.STEP_ACCESS.ADVANCED_SETTINGS_TEXT' | translate }}
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="row vertical-align">
-    <div class="col-md-6 col-sm-6 col-12">
-      <div class="form-group">
-        <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_PERIOD' | translate }}</label>
-        <div class="form-group vertical-align">
-          <label class="margin-right" style="font-weight: normal">{{
-            'ADMIN_INDICATORS.STEP_ACCESS.TIME_LIMITED' | translate
-          }}</label>
-          <label class="switch">
-            <input type="checkbox" formControlName="enableTimeRestrictedAccess" />
-            <span class="switchslider round"></span>
-          </label>
-        </div>
-        <div class="help-block">
-          <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.TIME_LIMITED_HINT' | translate }}</p>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-6 col-sm-6 col-12">
-      <div class="form-group">
-        <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.GEO_RESTRICTION' | translate }}</label>
-        <div class="form-group vertical-align">
-          <label class="margin-right" style="font-weight: normal">{{
-            'ADMIN_INDICATORS.STEP_ACCESS.SPATIALLY_LIMITED' | translate
-          }}</label>
-          <label class="switch">
-            <input type="checkbox" formControlName="enableGeographicRestriction" />
-            <span class="switchslider round"></span>
-          </label>
-        </div>
-        <div class="help-block">
-          <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.GEO_RESTRICTION_HINT' | translate }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
-  @if (state.enableTimeRestrictedAccess) {
-    <div class="row vertical-align">
-      <div class="col-md-6 col-sm-6 col-12">
-        <div class="form-group">
-          <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_FROM' | translate }}</label>
-          <div class="input-group date">
-            <div class="input-group-text">
-              <i class="far fa-calendar-alt"></i>
-            </div>
-            <input
-              type="text"
-              formControlName="accessStartDate"
-              class="form-control"
-              placeholder="YYYY-MM-DD"
-            />
-          </div>
+        @if (!state.editMode) {
           <div class="help-block">
-            <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_FROM_HINT' | translate }}</p>
+            <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.SELECT_ORG_UNITS_HINT' | translate }}</p>
           </div>
-        </div>
-      </div>
-      <div class="col-md-6 col-sm-6 col-12">
-        <div class="form-group">
-          <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_UNTIL' | translate }}</label>
-          <div class="input-group date">
-            <div class="input-group-text">
-              <i class="far fa-calendar-alt"></i>
-            </div>
-            <input
-              type="text"
-              formControlName="accessEndDate"
-              class="form-control"
-              placeholder="YYYY-MM-DD"
-            />
-          </div>
-          <div class="help-block">
-            <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_UNTIL_HINT' | translate }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  }
-  @if (state.enableGeographicRestriction) {
-    <div class="row vertical-align">
-      <div class="col-md-12">
-        <div class="form-group">
-          <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ALLOWED_REGIONS' | translate }}</label>
-          <select formControlName="allowedRegions" class="form-control" multiple>
-            @for (region of state.availableRegions; track region) {
-              <option [ngValue]="region">
-                {{ region.regionName }}
-              </option>
-            }
-          </select>
-          <div class="help-block">
-            <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ALLOWED_REGIONS_HINT' | translate }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  }
-  <div class="row vertical-align">
-    <div class="col-md-12">
-      <div class="form-group">
-        <label>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_LOGGING' | translate }}</label>
-        <div class="form-group vertical-align">
-          <label class="margin-right" style="font-weight: normal">{{
-            'ADMIN_INDICATORS.STEP_ACCESS.ENABLE_LOGGING' | translate
-          }}</label>
-          <label class="switch">
-            <input type="checkbox" formControlName="enableAccessLogging" />
-            <span class="switchslider round"></span>
-          </label>
-        </div>
-        <div class="help-block">
-          <p>{{ 'ADMIN_INDICATORS.STEP_ACCESS.ACCESS_LOGGING_HINT' | translate }}</p>
-        </div>
+        }
       </div>
     </div>
   </div>
@@ -250,14 +161,13 @@
           <div class="summary-item">
             <strong>{{ 'ADMIN_SHARED.OWNER' | translate }}:</strong>
             {{
-              state.ownerOrganization?.name ||
-                ('ADMIN_INDICATORS.STEP_ACCESS.NOT_SELECTED' | translate)
+              state.ownerDisplayName || ('ADMIN_INDICATORS.STEP_ACCESS.NOT_SELECTED' | translate)
             }}
           </div>
           <div class="summary-item">
             <strong>{{ 'ADMIN_INDICATORS.STEP_ACCESS.PUBLIC_ACCESS' | translate }}:</strong>
             {{
-              state.isPublic
+              state.displayedIsPublic
                 ? ('ADMIN_INDICATORS.YES' | translate)
                 : ('ADMIN_INDICATORS.NO' | translate)
             }}
@@ -267,30 +177,6 @@
             {{
               'ADMIN_INDICATORS.STEP_ACCESS.ROLES_COUNT'
                 | translate: { count: state.selectedRoleCount }
-            }}
-          </div>
-          @if (state.enableTimeRestrictedAccess) {
-            <div class="summary-item">
-              <strong>{{ 'ADMIN_INDICATORS.STEP_ACCESS.TIME_LIMIT' | translate }}</strong>
-              {{ state.accessStartDate }} -
-              {{ state.accessEndDate }}
-            </div>
-          }
-          @if (state.enableGeographicRestriction) {
-            <div class="summary-item">
-              <strong>{{ 'ADMIN_INDICATORS.STEP_ACCESS.GEO_LIMIT' | translate }}</strong>
-              {{
-                'ADMIN_INDICATORS.STEP_ACCESS.REGIONS_COUNT'
-                  | translate: { count: state.allowedRegions.length || 0 }
-              }}
-            </div>
-          }
-          <div class="summary-item">
-            <strong>{{ 'ADMIN_INDICATORS.STEP_ACCESS.LOGGING' | translate }}</strong>
-            {{
-              state.enableAccessLogging
-                ? ('ADMIN_INDICATORS.STEP_ACCESS.ENABLED' | translate)
-                : ('ADMIN_INDICATORS.STEP_ACCESS.DISABLED' | translate)
             }}
           </div>
         </div>

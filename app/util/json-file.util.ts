@@ -1,24 +1,26 @@
-// Generic browser helpers for reading and downloading JSON files. Extracted
-// from the admin indicator modals, where the FileReader and Blob/anchor
-// boilerplate was duplicated across several components.
+// Generic browser helpers for reading files and downloading JSON files.
+// Extracted from the admin indicator modals, where the FileReader and
+// Blob/anchor boilerplate was duplicated across several components.
+
+/**
+ * Reads a file as text. Uses a FileReader rather than `Blob.text()`, which
+ * the jsdom of the unit tests does not provide.
+ */
+export function readTextFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
 
 /**
  * Reads a file as text and parses it as JSON. Rejects when the file cannot be
  * read or does not contain valid JSON.
  */
-export function readJsonFile(file: File): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        resolve(JSON.parse(reader.result as string));
-      } catch (error) {
-        reject(error);
-      }
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(file);
-  });
+export async function readJsonFile(file: File): Promise<any> {
+  return JSON.parse(await readTextFile(file));
 }
 
 /**

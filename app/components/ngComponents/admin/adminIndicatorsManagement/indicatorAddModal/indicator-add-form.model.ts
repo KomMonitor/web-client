@@ -19,9 +19,9 @@ import {
  *
  * One child group per form-backed stepper step. The group names do *not* all
  * match the step keys: step 1 (`metadata`) is the `basic` group, step 2
- * (`general`) the shared resource-metadata group; `topics`, `referenceValues`
- * and `security` match. `IndicatorAddFormStateService.stepGroups` holds the
- * mapping. Two steps stay outside this form:
+ * (`general`) the shared resource-metadata group; `topics` and `security`
+ * match. `IndicatorAddFormStateService.stepGroups` holds the mapping. Two
+ * steps stay outside this form:
  *
  * - step 4 (references) keeps its two draft rows in
  *   `buildIndicatorReferenceDraftForm()` groups — they are staging areas for the
@@ -54,55 +54,21 @@ export type IndicatorBasicStepGroup = FormGroup<{
 }>;
 
 /**
- * Step 6. The `additionalComparison*` controls are a staging row for
- * `additionalComparisonValues`, not payload fields of their own; none of the
- * step is mandatory, so they can live in the same group without gating anything.
- */
-export type IndicatorReferenceValuesStepGroup = FormGroup<{
-  comparisonValueType: FormControl<string | null>;
-  comparisonValue: FormControl<number | null>;
-  comparisonRegion: FormControl<string | null>;
-  comparisonTimeframe: FormControl<string | null>;
-  comparisonDescription: FormControl<string>;
-  evaluationDirection: FormControl<string | null>;
-  toleranceRange: FormControl<number | null>;
-  additionalComparisonType: FormControl<string | null>;
-  additionalComparisonValue: FormControl<number | null>;
-  additionalComparisonDescription: FormControl<string>;
-  enableBenchmarking: FormControl<boolean>;
-  benchmarkingVisualizationType: FormControl<string | null>;
-  greenThreshold: FormControl<number | null>;
-  yellowThreshold: FormControl<number | null>;
-  redThreshold: FormControl<number | null>;
-}>;
-
-/**
  * Step 7. `ownerOrganization` holds either the organization object or a bare id
  * — `enterEditMode` falls back to the raw `ownerId` when the organization is not
  * in the user's list, and the body builder reads `?.organizationalUnitId ?? value`.
- *
- * The advanced-access controls below the ownership block are bound in the
- * template but never reach the payload; they are kept so the template keeps
- * working, not because the API consumes them.
  */
 export type IndicatorAccessStepGroup = FormGroup<{
   ownerOrganization: FormControl<any | null>;
   /** Keyword filter of the owner dropdown — UI only, never submitted. */
   ownerOrgFilter: FormControl<string>;
   isPublic: FormControl<boolean>;
-  enableTimeRestrictedAccess: FormControl<boolean>;
-  enableGeographicRestriction: FormControl<boolean>;
-  accessStartDate: FormControl<string>;
-  accessEndDate: FormControl<string>;
-  allowedRegions: FormControl<any[]>;
-  enableAccessLogging: FormControl<boolean>;
 }>;
 
 export type IndicatorAddFormGroup = FormGroup<{
   basic: IndicatorBasicStepGroup;
   general: ResourceMetadataFormGroup;
   topics: TopicHierarchyFormGroup;
-  referenceValues: IndicatorReferenceValuesStepGroup;
   security: IndicatorAccessStepGroup;
 }>;
 
@@ -193,41 +159,16 @@ export function buildIndicatorAddForm(options: IndicatorAddFormOptions): Indicat
     enableLowestSpatialUnitSelect: new FormControl(false, { nonNullable: true }),
   });
 
-  const referenceValues: IndicatorReferenceValuesStepGroup = new FormGroup({
-    comparisonValueType: new FormControl<string | null>(null),
-    comparisonValue: new FormControl<number | null>(null),
-    comparisonRegion: new FormControl<string | null>(null),
-    comparisonTimeframe: new FormControl<string | null>(null),
-    comparisonDescription: new FormControl('', { nonNullable: true }),
-    evaluationDirection: new FormControl<string | null>(null),
-    toleranceRange: new FormControl<number | null>(null),
-    additionalComparisonType: new FormControl<string | null>(null),
-    additionalComparisonValue: new FormControl<number | null>(null),
-    additionalComparisonDescription: new FormControl('', { nonNullable: true }),
-    enableBenchmarking: new FormControl(false, { nonNullable: true }),
-    benchmarkingVisualizationType: new FormControl<string | null>(null),
-    greenThreshold: new FormControl<number | null>(null),
-    yellowThreshold: new FormControl<number | null>(null),
-    redThreshold: new FormControl<number | null>(null),
-  });
-
   const security: IndicatorAccessStepGroup = new FormGroup({
     ownerOrganization: new FormControl<any | null>(null),
     ownerOrgFilter: new FormControl('', { nonNullable: true }),
     isPublic: new FormControl(false, { nonNullable: true }),
-    enableTimeRestrictedAccess: new FormControl(false, { nonNullable: true }),
-    enableGeographicRestriction: new FormControl(false, { nonNullable: true }),
-    accessStartDate: new FormControl('', { nonNullable: true }),
-    accessEndDate: new FormControl('', { nonNullable: true }),
-    allowedRegions: new FormControl<any[]>([], { nonNullable: true }),
-    enableAccessLogging: new FormControl(false, { nonNullable: true }),
   });
 
   return new FormGroup({
     basic,
     general: buildResourceMetadataForm(),
     topics: buildTopicHierarchyForm({ requireMainTopic: true }),
-    referenceValues,
     security,
   });
 }

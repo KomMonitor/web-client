@@ -1,9 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import shp from 'shpjs';
 import Papa from 'papaparse';
-import { BroadcastService } from 'services/broadcast-service/broadcast.service';
-import { BroadcastMessage } from 'services/broadcast-service/broadcast-message';
 import { BehaviorSubject } from 'rxjs';
 import { GeoresourcesDataset } from 'components/ngComponents/models/georesources.models.js';
 
@@ -24,8 +22,6 @@ export enum FileUploadState {
   providedIn: 'root',
 })
 export class FileHelperService {
-  private broadcastService = inject(BroadcastService);
-
   private fileImportSubject = new BehaviorSubject<FileUploadSubject>({
     state: FileUploadState.NONE,
     value: undefined,
@@ -331,49 +327,5 @@ export class FileHelperService {
     };
 
     fileReader.readAsText(file);
-  }
-
-  makeIndicatorReferenceValuesObjects(rows) {
-    const indicatorRegionalReferenceValuesObject = {
-      dataRows: rows,
-      featureSchema: this.getFeatureSchema_indicatorRegionalReferenceValues(rows),
-    };
-
-    return indicatorRegionalReferenceValuesObject;
-  }
-
-  transformFileToKomMonitorIndicatorRegionalReferenceValuesObject(file) {
-    const fileReader = new FileReader();
-
-    fileReader.onload = (event: any) => {
-      // Key data by field name instead of index/position
-      const results = Papa.parse(event.target.result, {
-        header: true,
-        skipEmptyLines: true,
-      });
-
-      const indicatorRegionalReferenceValuesObject = this.makeIndicatorReferenceValuesObjects(
-        results.data
-      );
-
-      this.broadcastService.broadcast(
-        BroadcastMessage.CSVFromFileFinishedIndicatorRegionalReferenceValues,
-        indicatorRegionalReferenceValuesObject
-      );
-    };
-
-    fileReader.readAsText(file);
-  }
-
-  getFeatureSchema_indicatorRegionalReferenceValues(rows) {
-    // if there are any existing properties, then use the first entry
-    const schema: any = [];
-    if (rows && rows[0]) {
-      for (const property in rows[0]) {
-        schema.push(property);
-      }
-    }
-
-    return schema;
   }
 }

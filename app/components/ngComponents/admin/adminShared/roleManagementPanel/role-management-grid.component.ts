@@ -60,6 +60,8 @@ export class RoleManagementGridComponent implements OnInit, OnChanges {
   @Input() showActiveRolesOnlyToggle = false;
   /** Nominal grid id handed to the grid helper (unique per usage). */
   @Input() gridId = 'roleManagementPanelGrid';
+  /** Display only: every checkbox is disabled, the selection cannot change. */
+  @Input() readOnly = false;
 
   // Signal-backed because rebuild() also runs from async paths (access-control
   // fetch) and from host components calling applyOwner()/applyPermissions()
@@ -97,6 +99,9 @@ export class RoleManagementGridComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['permissions'] || changes['ownerId']) {
       this.reset();
+    } else if (changes['readOnly']) {
+      // Keep the current selection; only the rows' disabled state changes.
+      this.rebuild();
     }
   }
 
@@ -169,10 +174,12 @@ export class RoleManagementGridComponent implements OnInit, OnChanges {
 
     // Owner flags on a per-grid copy — the grid helper deep-copies the rows
     // anyway, and this keeps concurrent grids from fighting over the shared
-    // accessControl array's datasetOwner flags.
+    // accessControl array's datasetOwner flags. `_readOnly` makes the checkbox
+    // renderers disable every cell of the row.
     const source = accessControl.map((item: AccessControlMetadata) => ({
       ...item,
       datasetOwner: item.organizationalUnitId === this.currentOwnerId,
+      _readOnly: this.readOnly,
     }));
 
     if (this.showActiveRolesOnlyToggle && this.selectedPermissionIds.length === 0) {

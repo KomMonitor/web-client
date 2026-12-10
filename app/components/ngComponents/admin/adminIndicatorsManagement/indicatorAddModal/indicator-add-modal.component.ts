@@ -24,7 +24,7 @@ import { IndicatorAddStep2MetadataComponent } from './steps/indicator-add-step2-
 import { IndicatorAddStep3TopicsComponent } from './steps/indicator-add-step3-topics.component';
 import { IndicatorAddStep4ReferencesComponent } from './steps/indicator-add-step4-references.component';
 import { IndicatorAddStep5ClassificationComponent } from './steps/indicator-add-step5-classification.component';
-import { IndicatorAddStep6ComparisonComponent } from './steps/indicator-add-step6-comparison.component';
+import { IndicatorAddStep6ReferenceValuesComponent } from './steps/indicator-add-step6-reference-values.component';
 import { IndicatorAddStep7AccessComponent } from './steps/indicator-add-step7-access.component';
 
 @Component({
@@ -40,7 +40,7 @@ import { IndicatorAddStep7AccessComponent } from './steps/indicator-add-step7-ac
     IndicatorAddStep3TopicsComponent,
     IndicatorAddStep4ReferencesComponent,
     IndicatorAddStep5ClassificationComponent,
-    IndicatorAddStep6ComparisonComponent,
+    IndicatorAddStep6ReferenceValuesComponent,
     IndicatorAddStep7AccessComponent,
   ],
   providers: [IndicatorAddFormStateService, IndicatorClassificationStateService],

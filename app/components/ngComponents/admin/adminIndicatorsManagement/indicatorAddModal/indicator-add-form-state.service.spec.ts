@@ -1,3 +1,9 @@
+// Only the download is faked; the import tests read real files through readJsonFile.
+jest.mock('util/json-file.util', () => ({
+  ...jest.requireActual('util/json-file.util'),
+  downloadJson: jest.fn(),
+}));
+
 import { effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EnvConfigService } from 'services/env-config-service/env-config.service';
@@ -9,6 +15,7 @@ import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-
 import { TopicMetadataStoreService } from 'services/topic-metadata-store-service/topic-metadata-store.service';
 import { TopicHierarchyService } from 'services/topic-hierarchy-service/topic-hierarchy.service';
 import { IndicatorPOSTInputType } from 'models/data-management-api';
+import { downloadJson } from 'util/json-file.util';
 
 import { IndicatorAddFormStateService } from './indicator-add-form-state.service';
 import { IndicatorClassificationStateService } from './indicator-classification-state.service';
@@ -360,16 +367,72 @@ describe('IndicatorAddFormStateService', () => {
       expect('permissions' in body).toBe(false);
     });
 
-    it('preserves characteristicValue and regionalReferenceValues from the source dataset', () => {
-      service.editIndicatorDataset = {
-        characteristicValue: 'Anteil',
-        regionalReferenceValues: [{ referenceValue: 42 }],
-      };
+    it('preserves characteristicValue from the source dataset', () => {
+      service.editIndicatorDataset = { characteristicValue: 'Anteil' };
 
       const body = service.buildPatchBody_indicators_v3();
 
       expect(body.characteristicValue).toBe('Anteil');
-      expect(body.regionalReferenceValues).toEqual([{ referenceValue: 42 }]);
+    });
+
+    describe('regional reference values (step 6)', () => {
+      const STEP_LABEL = 'ADMIN_SHARED_UI.STEP_LABELS.REGIONAL_REFERENCE_VALUES';
+      let stored: { referenceDate: string; regionalSum?: number; regionalAverage?: number }[];
+      let dataset: any;
+
+      beforeEach(() => {
+        stored = [
+          { referenceDate: '2021-12-31', regionalSum: 3000, regionalAverage: 144 },
+          { referenceDate: '2019-12-31', regionalSum: 2000 },
+        ];
+        dataset = {
+          indicatorId: 'ind-7',
+          indicatorName: 'Alt',
+          applicableDates: ['2021-12-31', '2022-12-31'],
+          regionalReferenceValues: stored,
+        };
+      });
+
+      it('builds one row per indicator date when entering edit mode', () => {
+        service.enterEditMode(dataset);
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000, regionalAverage: 144 },
+          { referenceDate: '2022-12-31' },
+        ]);
+      });
+
+      it('sends the edited rows and keeps the entries for dates without a row', () => {
+        service.enterEditMode(dataset);
+        const [first, second] = service.regionalReferenceValueRows();
+        // What the grid does: edit the row objects in place, null for a cleared cell.
+        first.regionalAverage = null;
+        second.regionalSum = 3500;
+
+        const body = service.buildPatchBody_indicators_v3();
+
+        expect(body.regionalReferenceValues).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000 },
+          { referenceDate: '2022-12-31', regionalSum: 3500 },
+          { referenceDate: '2019-12-31', regionalSum: 2000 },
+        ]);
+      });
+
+      it('leaves the source dataset alone when a row is edited', () => {
+        service.enterEditMode(dataset);
+
+        service.regionalReferenceValueRows()[0].regionalSum = 1;
+
+        expect(stored[0].regionalSum).toBe(3000);
+      });
+
+      it('offers the step only in edit mode', () => {
+        expect(service.stepper.steps.map((step) => step.label)).not.toContain(STEP_LABEL);
+
+        service.enterEditMode(dataset);
+
+        expect(service.stepper.steps.map((step) => step.label)).toContain(STEP_LABEL);
+      });
     });
 
     it('falls back to null / [] without a source dataset', () => {
@@ -662,6 +725,58 @@ describe('IndicatorAddFormStateService', () => {
       expect(service.editIndicatorId).toBeNull();
     });
 
+    // Step 7 is display only in edit mode (review P2): the PATCH carries neither
+    // ownership, visibility nor permissions, so the step shows the dataset's values.
+    it('shows the owner by name in edit mode, else by its raw id', () => {
+      service.enterEditMode(dataset);
+      expect(service.ownerDisplayName).toBe('Stadt');
+
+      service.enterEditMode({ ...dataset, ownerId: 'org-unknown' });
+      expect(service.ownerDisplayName).toBe('org-unknown');
+
+      service.enterEditMode({ ...dataset, ownerId: undefined });
+      expect(service.ownerDisplayName).toBe('');
+    });
+
+    it('shows the dataset visibility in edit mode, even after a form reset', () => {
+      service.enterEditMode(dataset);
+
+      service.resetForm();
+
+      expect(service.isPublic).toBe(false);
+      expect(service.displayedIsPublic).toBe(true);
+    });
+
+    it('follows the owner and visibility fields outside edit mode', () => {
+      service.ownerOrganization = OWNER_UNIT;
+      service.isPublic = true;
+
+      expect(service.ownerDisplayName).toBe('Stadt');
+      expect(service.displayedIsPublic).toBe(true);
+    });
+
+    it('shows the role grid in edit mode even when the dataset has no owner', () => {
+      service.enterEditMode({ ...dataset, ownerId: undefined });
+
+      expect(service.showRoleForm).toBe(true);
+    });
+
+    it('keeps the dataset permissions when a metadata file is imported in edit mode', async () => {
+      const importFile = () =>
+        new File([JSON.stringify({ metadata: {}, permissions: ['p-imported'] })], 'metadata.json');
+      service.enterEditMode(dataset);
+
+      // Without a grid: the stored selection stays the dataset's.
+      await service.parseMetadataFromFile(importFile());
+      expect(service.getSelectedRoleIds()).toEqual(['p-view']);
+
+      // With a grid: the import does not re-check it.
+      const grid = fakeRoleGrid();
+      service.attachRoleGrid(grid as unknown as RoleManagementGridComponent);
+      await service.parseMetadataFromFile(importFile());
+      expect(grid.applyPermissions).not.toHaveBeenCalled();
+    });
+
     it('BUG: resetForm does not leave edit mode (documented)', () => {
       service.enterEditMode(dataset);
 
@@ -888,6 +1003,87 @@ describe('IndicatorAddFormStateService', () => {
       await service.parseMetadataFromFile(asFile(JSON.stringify({ somethingElse: true })));
 
       expect(service.indicatorMetadataImportError).toContain('Struktur der Datei');
+    });
+
+    describe('regional reference values', () => {
+      const editDataset = {
+        indicatorId: 'ind-7',
+        indicatorName: 'Alt',
+        applicableDates: ['2021-12-31', '2022-12-31'],
+        regionalReferenceValues: [{ referenceDate: '2021-12-31', regionalSum: 3000 }],
+      };
+      const importFile = (extra: object) =>
+        asFile(JSON.stringify({ metadata: { description: 'B' }, ...extra }));
+
+      it('replaces the rows with the values of the file in edit mode', async () => {
+        service.enterEditMode(editDataset);
+
+        await service.parseMetadataFromFile(
+          importFile({
+            regionalReferenceValues: [
+              { referenceDate: '2022-12-31', regionalAverage: 148 },
+              // No row for this date: ignored.
+              { referenceDate: '2018-12-31', regionalSum: 1 },
+            ],
+          })
+        );
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31' },
+          { referenceDate: '2022-12-31', regionalAverage: 148 },
+        ]);
+      });
+
+      it('leaves the rows alone when the file has no such field', async () => {
+        service.enterEditMode(editDataset);
+
+        await service.parseMetadataFromFile(importFile({}));
+
+        expect(service.regionalReferenceValueRows()).toEqual([
+          { referenceDate: '2021-12-31', regionalSum: 3000 },
+          { referenceDate: '2022-12-31' },
+        ]);
+      });
+
+      it('ignores the field when creating', async () => {
+        await service.parseMetadataFromFile(
+          importFile({ regionalReferenceValues: [{ referenceDate: '2022-12-31', regionalSum: 1 }] })
+        );
+
+        expect(service.regionalReferenceValueRows()).toEqual([]);
+      });
+    });
+  });
+
+  describe('onExportIndicatorAddMetadata', () => {
+    const exported = () => JSON.parse((downloadJson as jest.Mock).mock.calls.at(-1)[1]);
+
+    beforeEach(() => (downloadJson as jest.Mock).mockClear());
+
+    it('writes the values the PATCH would send in edit mode', () => {
+      service.enterEditMode({
+        indicatorId: 'ind-7',
+        indicatorName: 'Alt',
+        applicableDates: ['2022-12-31'],
+        regionalReferenceValues: [{ referenceDate: '2019-12-31', regionalSum: 2000 }],
+      });
+      service.regionalReferenceValueRows()[0].regionalAverage = 148;
+
+      service.onExportIndicatorAddMetadata();
+
+      expect(exported().regionalReferenceValues).toEqual([
+        { referenceDate: '2022-12-31', regionalAverage: 148 },
+        { referenceDate: '2019-12-31', regionalSum: 2000 },
+      ]);
+      expect(exported().regionalReferenceValues).toEqual(
+        service.buildPatchBody_indicators_v3().regionalReferenceValues
+      );
+    });
+
+    it('leaves the field out when creating', () => {
+      service.onExportIndicatorAddMetadata();
+
+      expect('regionalReferenceValues' in exported()).toBe(false);
     });
   });
 
