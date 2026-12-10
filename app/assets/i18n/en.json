@@ -1038,6 +1038,7 @@
   },
   "ADMIN_DATASET_PERMISSIONS": {
     "BUTTON_TITLE": "Dataset permissions",
+    "FORBIDDEN_TITLE": "Requires the role {{group}}.unit-resources-creator, or client-resources-creator on this or a parent group",
     "TITLE": "Transfer rights on the datasets of organizational unit {{owner}}",
     "STEPS": {
       "DATASETS": "Select datasets",

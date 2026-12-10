@@ -360,6 +360,27 @@ export class AccessControlService {
   }
 
   /**
+   * Checks whether the user is allowed to manage the datasets an organizational unit owns.
+   * Requires roles `unit-resources-creator` on the unit itself, or `client-resources-creator`
+   * on the unit or one of its ancestors.
+   */
+  canManageResourcesOf(organizationalUnitId: string): boolean {
+    if (this.checkAdminPermission()) {
+      return true;
+    }
+    const unit = this.unitsById().get(organizationalUnitId);
+    if (!unit) {
+      return false;
+    }
+    const lineage = this.lineageNames(unit);
+    return this.loginAdminRoles().some(
+      ({ group, role }) =>
+        (role === 'unit-resources-creator' && group === unit.name) ||
+        (role === 'client-resources-creator' && lineage.includes(group))
+    );
+  }
+
+  /**
    * Whether the user may create a subgroup below `parentId` — or, for `null`, a
    * group without a parent, which is how a new tenant starts. Mirrors
    * `checkOrganizationalUnitCreationPermissions`: `client-users-creator` on the

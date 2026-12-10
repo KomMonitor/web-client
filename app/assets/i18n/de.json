@@ -1038,6 +1038,7 @@
   },
   "ADMIN_DATASET_PERMISSIONS": {
     "BUTTON_TITLE": "Rechtevergabe Datensätze",
+    "FORBIDDEN_TITLE": "Erfordert die Rolle {{group}}.unit-resources-creator oder client-resources-creator auf dieser oder einer übergeordneten Gruppe",
     "TITLE": "Rechte auf Datensätze der Organisationseinheit {{owner}} übertragen",
     "STEPS": {
       "DATASETS": "Datensätze wählen",

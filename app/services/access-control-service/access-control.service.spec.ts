@@ -205,6 +205,40 @@ describe('AccessControlService', () => {
       });
     });
 
+    describe('canManageResourcesOf', () => {
+      it('allows the platform administrator, even for an unknown unit', () => {
+        loginWith('kommonitor-creator');
+        expect(service.canManageResourcesOf('nowhere')).toBe(true);
+      });
+
+      it('allows unit- and client-resources-creator on the unit itself', () => {
+        loginWith('editor.unit-resources-creator');
+        expect(service.canManageResourcesOf('e')).toBe(true);
+        loginWith('editor.client-resources-creator');
+        expect(service.canManageResourcesOf('e')).toBe(true);
+      });
+
+      it('allows client-resources-creator on an ancestor', () => {
+        loginWith('52N.client-resources-creator');
+        expect(service.canManageResourcesOf('t')).toBe(true);
+      });
+
+      it('refuses unit-resources-creator on the parent', () => {
+        loginWith('editor.unit-resources-creator');
+        expect(service.canManageResourcesOf('t')).toBe(false);
+      });
+
+      it('refuses a descendant role and users roles', () => {
+        loginWith('team.client-resources-creator', 'editor.client-users-creator');
+        expect(service.canManageResourcesOf('e')).toBe(false);
+      });
+
+      it('reads group names containing a dot', () => {
+        loginWith('Stadt.Nord.unit-resources-creator');
+        expect(service.canManageResourcesOf('d')).toBe(true);
+      });
+    });
+
     describe('canCreateSubgroupUnder', () => {
       it('allows client-users-creator on the parent or an ancestor', () => {
         loginWith('editor.client-users-creator');
