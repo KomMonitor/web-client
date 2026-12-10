@@ -3,8 +3,8 @@
      (kommonitor-map.component.js: refreshIndicatorLabels).
 
      Feldname/Schriftart/-groesse bleiben oben als Dropdowns/Input erhalten. Die uebrigen, eher
-     binaer/kurz zu waehlenden Optionen (Fett, Schriftfarbe, Hintergrund, Ausrichtung/Umbruch) sind
-     darunter als kompakte, an Word angelehnte Icon-Symbolleiste umgesetzt (siehe
+     binaer/kurz zu waehlenden Optionen (Fett, Schriftfarbe, Hintergrund, Zeilenzahl, Silbentrennung)
+     sind darunter als kompakte, an Word angelehnte Icon-Symbolleiste umgesetzt (siehe
      kommonitor-indicator-label-style.css) statt als Switches/Checkboxen/Dropdowns, um vertikalen
      Platz zu sparen und zusammengehoerige Optionen klar zu gruppieren/abzugrenzen. -->
 <div class="row" style="margin-right: 0px;">
@@ -80,14 +80,22 @@
 
 			<span class="indicatorLabelToolbarDivider"></span>
 
-			<!-- Ausrichtung/Textumbruch: fasst "wrapEnabled" und "textAlign" in einer einzigen,
-			     sich gegenseitig ausschliessenden 3-Button-Gruppe zusammen (einzeilig | zentriert
-			     umbrechen | linksbuendig umbrechen) - analog zur Absatz-Ausrichtung in Word, statt
-			     eines separaten Schalters plus Dropdown. -->
-			<span class="indicatorLabelToolbarBtn" ng-repeat="mode in labelWrapModes"
-				ng-class="{active: getLabelWrapMode() === mode.value}"
-				ng-click="setLabelWrapMode(mode.value)" title="{{mode.label}}">
+			<!-- Zeilen: label texts always wrap centered (kommonitor-map.component.js), nur die
+			     zulaessige Zeilenzahl (1-3) ist waehlbar - eine sich gegenseitig ausschliessende
+			     3-Button-Gruppe, deren Icons von einem auf drei horizontale Balken anwachsen. -->
+			<span class="indicatorLabelToolbarBtn" ng-repeat="mode in labelMaxLinesModes"
+				ng-class="{active: getLabelMaxLinesMode() === mode.value}"
+				ng-click="setLabelMaxLinesMode(mode.value)" title="{{mode.label}}">
 				<i class="fas" ng-class="mode.icon"></i>
+			</span>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Silbentrennung (CSS "hyphens") an Zeilenumbruechen -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.hyphenationEnabled}"
+				ng-click="toggleHyphenation()" title="Automatische Silbentrennung ein-/ausschalten">
+				<i class="fas fa-scissors"></i>
 			</span>
 
 		</div>

@@ -53,25 +53,25 @@ angular
 							$scope.onChangeIndicatorLabelBackgroundToggle();
 						};
 
-						// the "Ausrichtung/Umbruch" toolbar group combines the "wrapEnabled" and "textAlign"
-						// config fields into a single, mutually exclusive 3-button toggle (like Word's
-						// paragraph alignment buttons): single line, or wrapped+centered, or wrapped+left
-						$scope.labelWrapModes = [
-							{ value: "nowrap", icon: "fa-minus", label: "Einzeilig" },
-							{ value: "center", icon: "fa-align-center", label: "Zentriert umbrechen" },
-							{ value: "left", icon: "fa-align-left", label: "Linksbündig umbrechen" }
+						// "Zeilen": label texts always wrap centered (kommonitor-map.component.js), only how
+						// many lines ("maxLines") that may take up before being truncated with "..." is
+						// user-configurable - a single, mutually exclusive 3-button toggle (like Word's
+						// paragraph alignment buttons), icons scaling from one to three horizontal bars
+						$scope.labelMaxLinesModes = [
+							{ value: 1, icon: "fa-minus", label: "1-zeilig" },
+							{ value: 2, icon: "fa-equals", label: "2-zeilig" },
+							{ value: 3, icon: "fa-bars", label: "3-zeilig" }
 						];
-						$scope.getLabelWrapMode = function () {
-							return labelConfig.wrapEnabled ? labelConfig.textAlign : "nowrap";
+						$scope.getLabelMaxLinesMode = function () {
+							return labelConfig.maxLines;
 						};
-						$scope.setLabelWrapMode = function (mode) {
-							if (mode === "nowrap") {
-								labelConfig.wrapEnabled = false;
-							}
-							else {
-								labelConfig.wrapEnabled = true;
-								labelConfig.textAlign = mode;
-							}
+						$scope.setLabelMaxLinesMode = function (mode) {
+							labelConfig.maxLines = mode;
+							$scope.onChangeIndicatorLabelStyle();
+						};
+
+						$scope.toggleHyphenation = function () {
+							labelConfig.hyphenationEnabled = !labelConfig.hyphenationEnabled;
 							$scope.onChangeIndicatorLabelStyle();
 						};
 

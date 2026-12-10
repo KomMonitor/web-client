@@ -1336,6 +1336,32 @@ angular.module('kommonitorMap').component(
           });
         }
 
+        // Maps a BCP 47 language tag (defaultIndicatorLabelConfiguration.language in env_backup.js) to the
+        // vendored hyphenation pattern global (see webpack.config.js/index.html); add an entry here plus a
+        // "hyphen/patterns/<xx>.js" CopyPlugin/script entry to support another language.
+        var hyphenationPatternsByLanguage = {
+          de: function () { return window.hyphenationPatternsDe1996; },
+          en: function () { return window.hyphenationPatternsEnUs; }
+        };
+        var hyphenatorsByLanguage = {};
+
+        /*
+         * Lazily creates (and caches, per language) a synchronous hyphenator function built from the
+         * "hyphen" library (Liang's algorithm with real syllable pattern dictionaries), used to insert
+         * soft hyphens (­) into label texts so the browser can break long words at an actual syllable
+         * boundary via CSS `hyphens: manual` - unlike `hyphens: auto`, which silently does nothing on
+         * browsers/OSes without an installed hyphenation dictionary (notably Chrome on Windows).
+         * Returns null if the configured language has no vendored pattern file.
+         */
+        function getHyphenator(language) {
+          if (hyphenatorsByLanguage[language] === undefined) {
+            var patternsGetter = hyphenationPatternsByLanguage[language];
+            var patterns = patternsGetter && patternsGetter();
+            hyphenatorsByLanguage[language] = patterns ? createHyphenator(patterns) : null;
+          }
+          return hyphenatorsByLanguage[language];
+        }
+
         /*
          * (De-)registers the per-feature "label" option of the currently displayed indicator layer with the
          * map's leaflet-mapwithlabels plugin, reflecting kommonitorDataExchangeService.indicatorLabelConfiguration's
@@ -1359,10 +1385,20 @@ angular.module('kommonitorMap').component(
 
             var labelConfiguration = kommonitorDataExchangeService.indicatorLabelConfiguration;
             if (labelConfiguration.enabled) {
-              layer.options.label = layer.feature.properties[labelConfiguration.propertyName];
+              var labelText = layer.feature.properties[labelConfiguration.propertyName];
+              if (labelConfiguration.hyphenationEnabled && labelText) {
+                var hyphenate = getHyphenator(labelConfiguration.language);
+                if (hyphenate) {
+                  // inserts soft hyphens (­) at real syllable boundaries; invisible unless the
+                  // browser actually breaks the line there (see `hyphens: manual` below)
+                  labelText = hyphenate(labelText);
+                }
+              }
+              layer.options.label = labelText;
               layer.options.labelPos = 'cc'; // center the label within the spatial unit's polygon/cell
               // "lang" on the label <span> itself (leaflet-mapwithlabels customization), independent
-              // of the surrounding document's own language, so hyphenation uses the right dictionary
+              // of the surrounding document's own language; kept for accessibility/semantics even though
+              // the soft hyphens inserted above make the hyphenation itself independent of it
               layer.options.labelLang = labelConfiguration.language;
 
               // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
@@ -1381,29 +1417,39 @@ angular.module('kommonitorMap').component(
                 labelStyle.borderRadius = '3px';
                 labelStyle.textShadow = 'none';
               }
-              // automatic line wrapping of long label texts: limited to a maximum width and number of
-              // lines (overflowing text is truncated with an ellipsis via the -webkit-line-clamp
+              // automatic line wrapping of long label texts: always centered and limited to a maximum
+              // width and number of lines (1-3, user-configurable via kommonitorIndicatorLabelStyle;
+              // overflowing text beyond that is truncated with an ellipsis via the -webkit-line-clamp
               // multi-line truncation technique, which all evergreen browsers support despite the
-              // vendor prefix), with optional syllable hyphenation at line breaks. Without wrapping,
-              // labels stay on a single line and grow as wide as their text requires (previous behavior).
-              if (labelConfiguration.wrapEnabled) {
-                labelStyle.whiteSpace = 'normal';
-                labelStyle.maxWidth = labelConfiguration.maxWidth + 'px';
-                labelStyle.textAlign = labelConfiguration.textAlign;
-                labelStyle.lineHeight = labelConfiguration.lineHeight;
-                labelStyle.display = '-webkit-box';
-                labelStyle.WebkitBoxOrient = 'vertical';
-                labelStyle.WebkitLineClamp = String(labelConfiguration.maxLines);
-                labelStyle.overflow = 'hidden';
-                labelStyle.textOverflow = 'ellipsis';
-                // safety net for single long "words" without a hyphenation point (e.g. compound
-                // names without a dash), in addition to (rather than instead of) hyphenation
-                labelStyle.overflowWrap = 'break-word';
-                if (labelConfiguration.hyphenationEnabled) {
-                  labelStyle.hyphens = 'auto';
-                  labelStyle.WebkitHyphens = 'auto';
-                  labelStyle.msHyphens = 'auto';
-                }
+              // vendor prefix), with optional syllable hyphenation at line breaks.
+              labelStyle.whiteSpace = 'normal';
+              // "width: max-content" (capped by maxWidth below) rather than just relying on maxWidth
+              // alone: with `display: -webkit-box` and no explicit width, the box's shrink-to-fit sizing
+              // can otherwise settle on a width narrower than maxWidth even though the text needs to wrap,
+              // leaving each line less horizontal room than actually available and forcing earlier/more
+              // mid-word breaks than necessary. With "max-content", a short label still shrinks tight,
+              // while a long one is given the full maxWidth budget to fill each line before wrapping.
+              labelStyle.width = 'max-content';
+              labelStyle.maxWidth = labelConfiguration.maxWidth + 'px';
+              labelStyle.textAlign = 'center';
+              labelStyle.lineHeight = labelConfiguration.lineHeight;
+              labelStyle.display = '-webkit-box';
+              labelStyle.WebkitBoxOrient = 'vertical';
+              labelStyle.WebkitLineClamp = String(labelConfiguration.maxLines);
+              labelStyle.overflow = 'hidden';
+              labelStyle.textOverflow = 'ellipsis';
+              // safety net for long "words" the hyphenation library found no syllable break for
+              // (e.g. an unrecognized token or a language without a vendored pattern file), in
+              // addition to (rather than instead of) hyphenation
+              labelStyle.overflowWrap = 'break-word';
+              if (labelConfiguration.hyphenationEnabled) {
+                // "manual" (not "auto"): soft hyphens are already inserted into labelText above at
+                // real syllable boundaries via the "hyphen" JS library, so the browser only needs to
+                // honor them - unlike "auto", which depends on an OS-installed hyphenation dictionary
+                // that e.g. Chrome on Windows does not ship, silently hyphenating nothing at all
+                labelStyle.hyphens = 'manual';
+                labelStyle.WebkitHyphens = 'manual';
+                labelStyle.msHyphens = 'manual';
               }
               layer.options.labelStyle = labelStyle;
             }
