@@ -116,13 +116,11 @@ export class AdminRoleManagementComponent implements OnInit {
   }
 
   /**
-   * Whether the user may transfer rights on the datasets the unit owns. The
-   * batch endpoint behind it is for global admins only, so is this — the one
-   * place to widen once the endpoint admits group admins as well, which is why
-   * it already takes the owner.
+   * Whether the user may transfer rights on the datasets the unit owns: a
+   * resources-creator role (unit or client) for that unit.
    */
-  private canEditDatasetPermissions(_ownerId: string): boolean {
-    return this.accessControlService.checkAdminPermission();
+  private canEditDatasetPermissions(ownerId: string): boolean {
+    return this.accessControlService.canManageResourcesOf(ownerId);
   }
 
   public gridOptions: GridOptions = {

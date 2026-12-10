@@ -56,36 +56,50 @@ describe('RoleActionsCellRendererComponent', () => {
     };
   });
 
-  it('rests all three actions on a group the user may not manage, and says why', () => {
+  function datasetPermissionsButton(): HTMLButtonElement {
+    return fixture.debugElement.query(By.css('.fa-table-cells-row-lock')).parent!.nativeElement;
+  }
+
+  it('rests all four actions where the user has no right, and says why', () => {
     fixture.componentInstance.agInit(params(false));
     fixture.detectChanges();
 
-    expect(buttons()).toHaveLength(3);
+    expect(buttons()).toHaveLength(4);
     for (const button of buttons()) {
       expect(button.disabled).toBe(true);
       expect(button.title).toContain('FORBIDDEN_TITLE');
     }
+
+    // Pointer events stay on for the title; the disabled attribute must still
+    // swallow the click.
+    buttons().forEach((button) => button.click());
+    expect(calls.editMetadata).not.toHaveBeenCalled();
+    expect(calls.editRights).not.toHaveBeenCalled();
+    expect(calls.datasetPermissions).not.toHaveBeenCalled();
+    expect(calls.delete).not.toHaveBeenCalled();
   });
 
-  it('offers all three on a group the user may manage', () => {
-    fixture.componentInstance.agInit(params(true));
+  it('offers all four where the user has both rights', () => {
+    fixture.componentInstance.agInit(params(true, GROUP, true));
     fixture.detectChanges();
 
     expect(buttons().every((button) => !button.disabled)).toBe(true);
     expect(buttons().map((button) => button.title)).toEqual([
       'ADMIN_SHARED_UI.GRID.EDIT_METADATA_TITLE',
       'ADMIN_ROLES.GRID.EDIT_GROUP_RIGHTS_TITLE',
+      'ADMIN_DATASET_PERMISSIONS.BUTTON_TITLE',
       'ADMIN_ROLES.GRID.DELETE_TITLE',
     ]);
 
     buttons().forEach((button) => button.click());
     expect(calls.editMetadata).toHaveBeenCalledWith(GROUP);
     expect(calls.editRights).toHaveBeenCalledWith(GROUP);
+    expect(calls.datasetPermissions).toHaveBeenCalledWith(GROUP);
     expect(calls.delete).toHaveBeenCalledWith(GROUP);
   });
 
   it('follows the row when ag-Grid reuses the cell', () => {
-    fixture.componentInstance.agInit(params(true));
+    fixture.componentInstance.agInit(params(true, GROUP, true));
     fixture.detectChanges();
 
     fixture.componentInstance.refresh(params(false, { ...GROUP, name: 'Bauamt' }));
@@ -94,33 +108,22 @@ describe('RoleActionsCellRendererComponent', () => {
     expect(buttons().every((button) => button.disabled)).toBe(true);
   });
 
-  it('leaves the dataset permissions button out for users without the right', () => {
+  it('rests only the dataset permissions button for users without that right', () => {
     fixture.componentInstance.agInit(params(true, GROUP, false));
     fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('.fa-database'))).toBeNull();
+    const button = datasetPermissionsButton();
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe('ADMIN_DATASET_PERMISSIONS.FORBIDDEN_TITLE');
+    expect(buttons().filter((b) => b.disabled)).toEqual([button]);
   });
 
-  it('offers the dataset permissions button between group rights and delete', () => {
-    fixture.componentInstance.agInit(params(true, GROUP, true));
-    fixture.detectChanges();
-
-    expect(buttons().map((button) => button.title)).toEqual([
-      'ADMIN_SHARED_UI.GRID.EDIT_METADATA_TITLE',
-      'ADMIN_ROLES.GRID.EDIT_GROUP_RIGHTS_TITLE',
-      'ADMIN_DATASET_PERMISSIONS.BUTTON_TITLE',
-      'ADMIN_ROLES.GRID.DELETE_TITLE',
-    ]);
-
-    buttons()[2].click();
-    expect(calls.datasetPermissions).toHaveBeenCalledWith(GROUP);
-  });
-
-  it('shows the dataset permissions button even where the group cannot be managed', () => {
+  it('enables the dataset permissions button even where the group cannot be managed', () => {
     fixture.componentInstance.agInit(params(false, GROUP, true));
     fixture.detectChanges();
 
-    const button = fixture.debugElement.query(By.css('.fa-database')).parent!.nativeElement;
+    const button = datasetPermissionsButton();
     expect(button.disabled).toBe(false);
+    expect(button.title).toBe('ADMIN_DATASET_PERMISSIONS.BUTTON_TITLE');
   });
 });

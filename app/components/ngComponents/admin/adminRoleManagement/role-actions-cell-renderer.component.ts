@@ -15,9 +15,10 @@ export interface RoleActionsCellRendererParams extends ICellRendererParams<Acces
    */
   canManage: (dataset: AccessControlMetadata) => boolean;
   /**
-   * Whether the user may transfer rights on this group's datasets. A separate
-   * rule from `canManage`, and the button is left out rather than disabled
-   * where it is false: only global admins are meant to see it at all.
+   * Whether the user may transfer rights on this group's datasets: a
+   * `unit-resources-creator` or `client-resources-creator` role for the group.
+   * A separate rule from `canManage`; where it is false the button stays
+   * visible but disabled, and its title names the missing role.
    */
   canEditDatasetPermissions: (dataset: AccessControlMetadata) => boolean;
 }
@@ -50,16 +51,19 @@ export interface RoleActionsCellRendererParams extends ICellRendererParams<Acces
       >
         <i class="fas fa-user-lock"></i>
       </button>
-      @if (datasetPermissionsAllowed()) {
-        <button
-          class="btn btn-warning btn-sm"
-          type="button"
-          [title]="'ADMIN_DATASET_PERMISSIONS.BUTTON_TITLE' | translate"
-          (click)="onEditDatasetPermissions()"
-        >
-          <i class="fas fa-database"></i>
-        </button>
-      }
+      <button
+        class="btn btn-warning btn-sm"
+        type="button"
+        [title]="
+          datasetPermissionsAllowed()
+            ? ('ADMIN_DATASET_PERMISSIONS.BUTTON_TITLE' | translate)
+            : ('ADMIN_DATASET_PERMISSIONS.FORBIDDEN_TITLE' | translate: { group: groupName() })
+        "
+        [disabled]="!datasetPermissionsAllowed()"
+        (click)="onEditDatasetPermissions()"
+      >
+        <i class="fas fa-table-cells-row-lock"></i>
+      </button>
       <button
         class="btn btn-danger btn-sm"
         type="button"
