@@ -69,6 +69,14 @@ describe('RoleActionsCellRendererComponent', () => {
       expect(button.disabled).toBe(true);
       expect(button.title).toContain('FORBIDDEN_TITLE');
     }
+
+    // Pointer events stay on for the title; the disabled attribute must still
+    // swallow the click.
+    buttons().forEach((button) => button.click());
+    expect(calls.editMetadata).not.toHaveBeenCalled();
+    expect(calls.editRights).not.toHaveBeenCalled();
+    expect(calls.datasetPermissions).not.toHaveBeenCalled();
+    expect(calls.delete).not.toHaveBeenCalled();
   });
 
   it('offers all four where the user has both rights', () => {
