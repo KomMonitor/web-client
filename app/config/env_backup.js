@@ -143,15 +143,17 @@ try {
     showBackground: false,
     backgroundColor: "#ffffff",
 
-    // automatic line wrapping of long label texts; "wrapEnabled" and "textAlign" are also
+    // automatic line wrapping of long label texts: always centered, width-constrained to maxWidth and
+    // truncated with an ellipsis beyond maxLines (1-3); "maxLines" and "hyphenationEnabled" are also
     // user-configurable via the UI (kommonitorIndicatorLabelStyle), the remaining options below
     // are deliberately only configurable here, to keep that UI from getting overloaded
-    wrapEnabled: true, // whether long label texts are wrapped onto multiple lines at all
-    textAlign: "center", // "center" or "left" - only relevant while wrapEnabled is true
     maxWidth: 90, // in px; keep in sync with the apparent on-screen size of your spatial units
-    maxLines: 2, // label texts exceeding this many lines are truncated with an ellipsis ("...")
-    hyphenationEnabled: false, // automatic syllable hyphenation (CSS "hyphens") at line breaks
-    language: "de", // BCP 47 language tag used for hyphenation dictionary selection (see "lang" HTML attribute); independent of the UI's own language
+    maxLines: 2, // 1-3; label texts exceeding this many lines are truncated with an ellipsis ("...")
+    hyphenationEnabled: false, // automatic syllable hyphenation at line breaks, via the vendored "hyphen" JS library
+    // BCP 47 language tag selecting which vendored hyphenation pattern to use (see hyphenationPatternsByLanguage
+    // in kommonitor-map.component.js); add a pattern file there (and in webpack.config.js/index.html) for another
+    // language. Also set as the "lang" HTML attribute on the label <span> itself, independent of the UI's own language
+    language: "de",
     lineHeight: 1.15 // relative line height for wrapped, multi-line label texts
   };
 
