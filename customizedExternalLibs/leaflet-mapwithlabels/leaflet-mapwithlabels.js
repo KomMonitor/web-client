@@ -25,6 +25,60 @@ L.Layer.mergeOptions({
     labelOverlapTolerance: 1
 });
 
+/**
+ * KomMonitor customization: used by labelPlacementMode == 'smart' (see addLayer() below). Reduces a
+ * MultiPolygon down to a plain turf.js Polygon feature of only its largest part (by area) - a label
+ * only needs to sit well within ONE part anyway (holes/small additional parts, e.g. a municipality's
+ * small exclaves, don't matter for where its single label goes), and several turf.js functions used
+ * below either don't accept a MultiPolygon at all or (like polygonToLine) return an incompatible
+ * FeatureCollection for one. A plain Polygon feature is returned as-is, unchanged.
+ *
+ * @returns {object} a turf.js/GeoJSON Polygon feature
+ */
+function reduceToLargestPolygonPart(geoJSON) {
+    if (geoJSON.geometry.type !== 'MultiPolygon') return geoJSON;
+
+    let parts = geoJSON.geometry.coordinates;
+    let largestRings = parts[0];
+    let largestArea = -1;
+    parts.forEach(function (partRings) {
+        let area = turf.area(turf.polygon(partRings));
+        if (area > largestArea) {
+            largestArea = area;
+            largestRings = partRings;
+        }
+    });
+    return turf.polygon(largestRings);
+}
+
+/**
+ * KomMonitor customization: used by labelPlacementMode == 'smart' (see addLayer() below) as the
+ * fallback for a polygon whose cheap centroid turns out to be a poor label position (outside the
+ * polygon entirely, or awkwardly close to its own outline - e.g. a pinched/narrow spot of an
+ * otherwise large concave shape). Runs the vendored polylabel() algorithm (see
+ * customizedExternalLibs/polylabel/polylabel.js) to find the "pole of inaccessibility" - the point
+ * deepest inside the polygon's interior, farthest from every edge - which is a far better label
+ * position than turf.js's pointOnFeature (nearest existing vertex to the centroid, which frequently
+ * lands right on an edge/corner instead of looking visually central).
+ *
+ * @param {object} singlePolygon - a plain turf.js/GeoJSON Polygon feature, e.g. from
+ *   reduceToLargestPolygonPart() above
+ * @returns {L.LatLng}
+ */
+function computeSmartPolygonLabelPosition(singlePolygon) {
+    let rings = singlePolygon.geometry.coordinates;
+
+    // precision is in the same units as the coordinates themselves (plain WGS84 degrees here, since
+    // that's what layer.toGeoJSON() produces) - scaled relative to the polygon's own bounding box
+    // rather than a fixed absolute value, so it works the same regardless of a spatial unit's actual
+    // size (a small urban district vs. a large rural county). 1/100th of the smaller bbox dimension
+    // is tight enough for a visually well-centered label while staying cheap to compute.
+    let bbox = turf.bbox(singlePolygon);
+    let precision = Math.min(bbox[2] - bbox[0], bbox[3] - bbox[1]) / 100;
+    let pt = polylabel(rings, precision);
+    return L.latLng(pt[1], pt[0]);
+}
+
 // LayerGroup has to be modified to prevent updating labels after the addition/removal of each single sublayer
 L.LayerGroup.include({
 	onAdd(map) {
@@ -56,7 +110,29 @@ L.MapWithLabels = L.Map.extend({
         // labels that ended up right next to each other on screen
         labelHarmonizeRounds: 4, // how many rounds of one-px mutual adjustment are tried at most
         labelHarmonizeProximity: 60, // px; how close two labels' bounding boxes must be to count as "neighboring"
-        labelHarmonizeMinGap: 2 // px; font-size differences up to this are left alone as not worth harmonizing
+        labelHarmonizeMinGap: 2, // px; font-size differences up to this are left alone as not worth harmonizing
+        // KomMonitor customization: see addLayer() - chooses how the geographic anchor point for a
+        // polygon's or polyline's label is computed:
+        // - 'default': the library's own original, cheap mechanic, unconditionally - plain polygon
+        //   centroid/polyline center, with no turf.js involvement at all (so a concave shape whose
+        //   centroid falls outside it can get a visibly wrong label position). Kept only for
+        //   comparison/rollback - see 'smart' below for why.
+        // - 'turfPointOnFeature': always uses turf.js's pointOnFeature for every polygon/polyline,
+        //   guaranteeing a point that actually lies on the feature. Turned out, in practice, to often
+        //   look worse than 'default' even for the majority of unproblematic shapes, since
+        //   pointOnFeature just snaps to the nearest existing vertex to the centroid - frequently an
+        //   edge or corner - rather than looking for a visually central position. Kept only for
+        //   comparison/rollback.
+        // - 'smart' (the default): starts from the same cheap centroid as 'default', but explicitly
+        //   quality-checks it (inside the polygon, and not awkwardly close to its own outline relative
+        //   to the polygon's size) and only for the minority that fail this check, falls back to
+        //   computeSmartPolygonLabelPosition() - a proper "pole of inaccessibility" search (via the
+        //   vendored polylabel library) for a point that actually sits deep inside the polygon's
+        //   interior. Gives every polygon - regular or concave - a well-centered label position,
+        //   while keeping the fast path just as cheap as 'default' for the common case.
+        // Config-file only (env_backup.js: defaultIndicatorLabelConfiguration.labelPlacementMode,
+        // synced here by refreshIndicatorLabels() in kommonitor-map.component.js) - no UI control (yet).
+        labelPlacementMode: 'smart'
     },
 
     _labelPosOrder: ['r', 'l'],
@@ -93,21 +169,40 @@ L.MapWithLabels = L.Map.extend({
             else if (geomType.endsWith('Polygon')) {
                 // KomMonitor customization: the plain polygon centroid is cheap and, for the vast
                 // majority of (convex or only mildly irregular) spatial units, already a perfectly good,
-                // visually central anchor - so it's used whenever it actually lies inside the polygon.
-                // Only for concave/irregular shapes where it doesn't is a turf.js point guaranteed to
-                // lie inside the polygon preferred instead, so the label always ends up on its own
-                // geometry. Falls back to the cheap centroid outright when turf isn't available/loaded
-                // or the layer can't be converted to GeoJSON.
+                // visually central anchor - so it's the starting point for every labelPlacementMode
+                // (see the option's own comment above), each of which then decides, differently,
+                // whether and how to replace it with something better. Falls back to the cheap centroid
+                // outright when turf isn't available/loaded or the layer can't be converted to GeoJSON.
                 let centroid = L.PolyUtil.polygonCenter(layer._defaultShape(), this.options.crs);
                 latLng = centroid;
                 if (typeof turf !== 'undefined') {
                     try {
                         let geoJSON = layer.toGeoJSON();
-                        if (!turf.booleanPointInPolygon([centroid.lng, centroid.lat], geoJSON)) {
+                        let mode = this.options.labelPlacementMode;
+                        if (mode === 'turfPointOnFeature') {
                             let pt = turf.pointOnFeature(geoJSON);
                             let c = pt.geometry.coordinates;
                             latLng = L.latLng(c[1], c[0]);
                         }
+                        else if (mode === 'smart') {
+                            let singlePolygon = reduceToLargestPolygonPart(geoJSON);
+                            let centroidIsOdd = !turf.booleanPointInPolygon([centroid.lng, centroid.lat], singlePolygon);
+                            if (!centroidIsOdd) {
+                                // still "inside" isn't necessarily good enough on its own - a pinched/
+                                // narrow spot of an otherwise large concave shape can pass that check
+                                // yet sit awkwardly close to the outline; the threshold below is
+                                // deliberately generous (only catches genuinely bad spots) to keep this
+                                // cheap check from promoting mildly-irregular, perfectly fine shapes to
+                                // the costlier polylabel search below
+                                let distToEdge = turf.pointToLineDistance([centroid.lng, centroid.lat], turf.polygonToLine(singlePolygon), { units: 'meters' });
+                                let area = turf.area(singlePolygon);
+                                centroidIsOdd = distToEdge < 0.1 * Math.sqrt(area);
+                            }
+                            if (centroidIsOdd && typeof polylabel !== 'undefined') {
+                                latLng = computeSmartPolygonLabelPosition(singlePolygon);
+                            }
+                        }
+                        // mode === 'default': keep the plain centroid, unconditionally - no turf fallback at all
                     }
                     catch (e) {
                         latLng = centroid;
@@ -115,7 +210,21 @@ L.MapWithLabels = L.Map.extend({
                 }
             }
             else {
-                latLng = L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
+                // KomMonitor customization: same labelPlacementMode == 'turfPointOnFeature' alternative
+                // placement as for polygons above, applied to polylines - falls back to the library's
+                // own polylineCenter when turf isn't available/loaded or the layer can't be converted.
+                let center = L.LineUtil.polylineCenter(layer._defaultShape(), this.options.crs);
+                latLng = center;
+                if (this.options.labelPlacementMode === 'turfPointOnFeature' && typeof turf !== 'undefined') {
+                    try {
+                        let pt = turf.pointOnFeature(layer.toGeoJSON());
+                        let c = pt.geometry.coordinates;
+                        latLng = L.latLng(c[1], c[0]);
+                    }
+                    catch (e) {
+                        latLng = center;
+                    }
+                }
             }
 
             let pri = layer.options.labelPriority ? typeof layer.options.labelPriority == "function" ? layer.options.labelPriority(layer) : layer.options.labelPriority : 0;
