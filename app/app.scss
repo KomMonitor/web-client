@@ -2472,9 +2472,14 @@ aside {
 
 .btn[disabled],
 fieldset[disabled] {
-  cursor: not-allowed;
+  cursor: default;
   opacity: 0.65;
   box-shadow: none;
+}
+
+// Bootstrap turns off pointer events on a disabled .btn, which hides its title
+.btn:disabled {
+  pointer-events: auto;
 }
 
 .btn-circle {
