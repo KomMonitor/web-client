@@ -39,6 +39,21 @@
 	<div class="col-sm-12">
 		<div class="indicatorLabelToolbar">
 
+			<!-- Hilfe-Popover: eine zentrale "?"-Anlaufstelle fuer die gesamte Beschriftungs-Mechanik statt
+			     verstreuter Einzel-Hinweise je Button (siehe kommonitor-indicator-label-style.component.js:
+			     labelHelpPopoverContent). Erstes Element der Toolbar, direkt neben dem, was es erklaert -
+			     mit den verkleinerten Abstaenden (siehe .indicatorLabelToolbarBtn/-Divider) passt das wieder
+			     auf eine Zeile. placement "left" oeffnet das Popover Richtung Karte, sodass die Toolbar
+			     dabei sichtbar bleibt. Eigene Farbe (.indicatorLabelHelpToolbarBtn) grenzt sie bewusst von
+			     den eigentlichen Formatierungs-Toggles ab, trigger "focus" statt "click" ist Bootstraps
+			     dokumentiertes Muster fuer ein Popover, das sich beim naechsten Klick irgendwo anders von
+			     selbst schliesst. -->
+			<button type="button" id="indicatorLabelHelpIcon" class="indicatorLabelToolbarBtn indicatorLabelHelpToolbarBtn" title="Hilfe zur Beschriftung">
+				<i class="fa-solid fa-circle-question"></i>
+			</button>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
 			<!-- Fett -->
 			<span class="indicatorLabelToolbarBtn"
 				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontBold}"

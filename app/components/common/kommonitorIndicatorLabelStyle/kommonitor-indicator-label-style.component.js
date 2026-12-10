@@ -83,6 +83,71 @@ angular
 							$scope.onChangeIndicatorLabelStyle();
 						};
 
+						// Hilfe-Popover (Bootstrap, trigger:'focus' - siehe initializeHelpPopover() unten): statische
+						// Erklaerung aller Toolbar-Icons + kurzer Bedienungs-Ratschlaege. Jede Icon-Vorschau nutzt
+						// dieselben CSS-Klassen wie der echte Toolbar-Button (.indicatorLabelToolbarBtn), damit
+						// Nutzer die Eintraege hier 1:1 mit der echten Toolbar abgleichen koennen; rein statisch
+						// (kein ng-class/active-Zustand noetig), da es nur der Wiedererkennung dient.
+						var labelHelpPopoverContent =
+							'<div class="indicatorLabelHelpGrid">' +
+								'<span class="indicatorLabelToolbarBtn"><i class="fas fa-bold"></i></span>' +
+								'<span class="indicatorLabelHelpGridText">Schrift fett/normal darstellen</span>' +
+
+								'<span class="indicatorLabelToolbarBtn"><i class="fas fa-font" style="color:#1a4d7a;"></i></span>' +
+								'<span class="indicatorLabelHelpGridText">Schriftfarbe w&auml;hlen (inkl. Hex-Eingabe &amp; Transparenz)</span>' +
+
+								'<span class="indicatorLabelToolbarBtn"><i class="fas fa-fill-drip"></i></span>' +
+								'<span class="indicatorLabelHelpGridText">Hintergrund ein-/ausblenden und Hintergrundfarbe w&auml;hlen</span>' +
+
+								'<span class="indicatorLabelToolbarBtn"><i class="fas fa-bars"></i></span>' +
+								'<span class="indicatorLabelHelpGridText">Maximale Zeilenanzahl je Label (1-3 Zeilen)</span>' +
+
+								'<span class="indicatorLabelToolbarBtn hyphen-grid-icon">' +
+									'<span class="letter-a">A</span><span class="letter-b">B</span>' +
+									'<i class="fa-solid fa-minus hyphen-char"></i><span class="letter-c">C</span>' +
+									'<i class="fa-solid fa-turn-down fa-rotate-90 arrow-icon"></i>' +
+								'</span>' +
+								'<span class="indicatorLabelHelpGridText">Automatische Silbentrennung an Zeilenumbr&uuml;chen</span>' +
+
+								'<span class="indicatorLabelToolbarBtn"><i class="fa-solid fa-text-height"></i></span>' +
+								'<span class="indicatorLabelHelpGridText">Automatische Schriftgr&ouml;&szlig;en-Skalierung ein-/ausschalten (verkleinert Labels bei Platzmangel automatisch, statt sie wegzulassen)</span>' +
+							'</div>' +
+							'<hr class="indicatorLabelHelpDivider">' +
+							'<ul class="indicatorLabelHelpTips">' +
+								'<li><i class="fa-solid fa-lightbulb"></i><span>M&ouml;glichst kurze Labels verwenden (K&uuml;rzel/ID statt langer Klarnamen) - so bleiben mehr Labels auch bei kleinräumigen Raumebenen lesbar.</span></li>' +
+								'<li><i class="fa-solid fa-lightbulb"></i><span>Abw&auml;gen: automatische Skalierung (mehr sichtbare Labels, aber unterschiedliche Gr&ouml;&szlig;en) oder durchgehend einheitliche, daf&uuml;r kleinere Schriftgr&ouml;&szlig;e.</span></li>' +
+								'<li><i class="fa-solid fa-lightbulb"></i><span>Das Banner "x/y Labels werden dargestellt" zeigt, wie viele Raumeinheiten aktuell kein sichtbares Label haben.</span></li>' +
+							'</ul>' +
+							'<p class="indicatorLabelHelpFootnote">Weitere Grundeinstellungen zur Beschriftung lassen sich im KomMonitor Admin-Bereich unter "Allgemeine Einstellungen" vornehmen.</p>';
+
+						// eigene Popover-Template-Klasse (siehe .css: .indicatorLabelHelpPopover) statt Bootstraps
+						// Default-Breite (276px), die fuer das zweispaltige Grid oben zu schmal waere
+						var labelHelpPopoverTemplate = '<div class="popover indicatorLabelHelpPopover" role="tooltip">' +
+							'<div class="arrow"></div><h3 class="popover-title"></h3><div class="popover-content"></div></div>';
+
+						function initializeHelpPopover() {
+							$timeout(function () {
+								// trigger: 'focus' statt 'click' - Bootstraps dokumentiertes Muster fuer ein
+								// Popover, das sich beim naechsten Klick irgendwo anders von selbst schliesst,
+								// ohne einen eigenen document-mousedown-Handler zu benoetigen; placement fest
+								// "left" (statt "auto left") oeffnet es direkt am Icon selbst Richtung Karte -
+								// Bootstraps eigene "auto"-Erkennung verlaesst sich auf die Fensterbreite und
+								// hat sich hier als unzuverlaessig erwiesen (oeffnete trotz "auto left" nach
+								// rechts und damit ueber den Bildschirmrand hinaus), waehrend die Legende ohnehin
+								// immer am rechten Rand liegt, sodass "links" immer die richtige Wahl ist.
+								$('#indicatorLabelHelpIcon').popover({
+									title: 'Wie funktioniert die Beschriftung?',
+									content: labelHelpPopoverContent,
+									html: true,
+									trigger: 'focus',
+									placement: 'left',
+									container: 'body',
+									template: labelHelpPopoverTemplate
+								});
+							});
+						}
+						initializeHelpPopover();
+
 						// bootstrap-colorpicker's default popup only offers the saturation/hue/alpha sliders;
 						// this extends it with one extra row holding a plain text input, so a hex code can be
 						// typed directly instead of only ever dragging the sliders. Only passed to the two
