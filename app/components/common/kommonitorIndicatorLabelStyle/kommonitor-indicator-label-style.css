@@ -108,6 +108,23 @@
 	pointer-events: none;
 }
 
+/* extra row appended to the bootstrap-colorpicker dropdown (see kommonitor-indicator-label-style
+   .component.js: hexInputColorpickerTemplate) so a hex code can be typed directly instead of only
+   ever dragging the saturation/hue sliders */
+.indicatorLabelColorpickerHexRow {
+	clear: both;
+	margin-top: 5px;
+}
+
+.indicatorLabelColorpickerHexInput {
+	width: 100%;
+	height: 24px;
+	padding: 2px 6px;
+	font-size: 12px;
+	font-family: monospace;
+	text-align: center;
+}
+
 /* "X/Y Labels werden dargestellt" (kommonitor-map.component.js: "labelstats" listener on the
    leaflet-mapwithlabels map) - a quiet status line below the toolbar, not another button, so it
    reads as information rather than another option to click */
