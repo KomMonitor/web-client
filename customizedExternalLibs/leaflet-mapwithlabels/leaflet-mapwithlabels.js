@@ -40,6 +40,13 @@ L.LayerGroup.include({
 L.MapWithLabels = L.Map.extend({
     options: {
         labelPane: 'tooltipPane',
+        // KomMonitor customization: master switch for every automatic font-size adjustment below (the
+        // neighbor-shrink rounds, each label's own shrink-to-fit fallback in _placeLabelsOnce(), and the
+        // harmonization pass) - kept in sync with indicatorLabelConfiguration.autoFontSizeScalingEnabled
+        // by refreshIndicatorLabels() (kommonitor-map.component.js), which is how the end user toggles it
+        // live via kommonitorIndicatorLabelStyle. While off, a label is shown at exactly its configured
+        // font size, or not at all.
+        labelAutoFontSizeScalingEnabled: true,
         // KomMonitor customization: see _updateLabels() - bounds how many extra rounds are spent
         // shrinking already-placed neighboring labels (one more px each round, down to their own
         // labelMinFontSize) to free up room for a label that still doesn't fit otherwise
@@ -220,32 +227,40 @@ L.MapWithLabels = L.Map.extend({
         // further progress, so this never turns into an unbounded search.
         let capFontSize = {}; // label id -> font-size ceiling to start that label's placement attempt at
         let result;
-        for (let round = 0; round < this.options.labelNeighborShrinkRounds; round++) {
-            result = this._placeLabelsOnce(mapx1, mapy1, mapx2, mapy2, capFontSize);
-            if (result.failures.length === 0)
-                break; // everything that can be shown, is shown - no need for a further round
-            let progressed = false;
-            for (let f of result.failures) {
-                for (let blockerId of f.blockers) {
-                    let actualSize = result.fontSizeById[blockerId];
-                    let minFont = this._labels[blockerId].layer.options.labelMinFontSize || 1;
-                    if (actualSize > minFont) {
-                        let newCap = actualSize - 1;
-                        if (capFontSize[blockerId] === undefined || newCap < capFontSize[blockerId]) {
-                            capFontSize[blockerId] = newCap;
-                            progressed = true;
+        if (this.options.labelAutoFontSizeScalingEnabled) {
+            for (let round = 0; round < this.options.labelNeighborShrinkRounds; round++) {
+                result = this._placeLabelsOnce(mapx1, mapy1, mapx2, mapy2, capFontSize);
+                if (result.failures.length === 0)
+                    break; // everything that can be shown, is shown - no need for a further round
+                let progressed = false;
+                for (let f of result.failures) {
+                    for (let blockerId of f.blockers) {
+                        let actualSize = result.fontSizeById[blockerId];
+                        let minFont = this._labels[blockerId].layer.options.labelMinFontSize || 1;
+                        if (actualSize > minFont) {
+                            let newCap = actualSize - 1;
+                            if (capFontSize[blockerId] === undefined || newCap < capFontSize[blockerId]) {
+                                capFontSize[blockerId] = newCap;
+                                progressed = true;
+                            }
                         }
                     }
                 }
+                if (!progressed)
+                    break; // every blocking neighbor is already at its own labelMinFontSize - further rounds would repeat the same result
             }
-            if (!progressed)
-                break; // every blocking neighbor is already at its own labelMinFontSize - further rounds would repeat the same result
-        }
 
-        // KomMonitor customization: now that every label that CAN be shown IS shown, a final cosmetic
-        // pass smooths out jarring font-size gaps between labels that ended up right next to each other
-        // on screen (see _harmonizeLabelFontSizes())
-        this._harmonizeLabelFontSizes(mapx1, mapy1, mapx2, mapy2, result);
+            // KomMonitor customization: now that every label that CAN be shown IS shown, a final cosmetic
+            // pass smooths out jarring font-size gaps between labels that ended up right next to each other
+            // on screen (see _harmonizeLabelFontSizes())
+            this._harmonizeLabelFontSizes(mapx1, mapy1, mapx2, mapy2, result);
+        } else {
+            // automatic font-size scaling disabled (labelAutoFontSizeScalingEnabled) - a single placement
+            // attempt per label, each at exactly its configured font size (no neighbor-shrink rounds, no
+            // harmonization); _placeLabelsOnce() itself also skips its own per-label shrink-to-fit fallback
+            // in this case, so a label that doesn't fit at that size is omitted rather than shrunk
+            result = this._placeLabelsOnce(mapx1, mapy1, mapx2, mapy2, capFontSize);
+        }
 
         // KomMonitor customization: lets UI code (e.g. the "X/Y Labels werden dargestellt" banner in
         // kommonitorIndicatorLabelStyle) show how many of the currently eligible labels actually ended
@@ -392,7 +407,7 @@ L.MapWithLabels = L.Map.extend({
                     // exactly on its own geometry, just a little smaller, which is how dense clusters of
                     // small adjacent spatial units end up with as many labels shown as possible without
                     // ever displacing one away from its own feature.
-                    if (!fits && lab.layer.options.labelMinFontSize) {
+                    if (!fits && this.options.labelAutoFontSizeScalingEnabled && lab.layer.options.labelMinFontSize) {
                         for (let fs = startFontSize - 1; fs >= lab.layer.options.labelMinFontSize && !fits; fs--) {
                             ls.style.fontSize = fs + 'px';
                             lab.lw = ls.clientWidth;

@@ -1460,6 +1460,11 @@ angular.module('kommonitorMap').component(
             $scope.map.addLayer(layer, false);
           });
 
+          // master switch for every automatic font-size adjustment leaflet-mapwithlabels does (neighbor-
+          // shrink rounds, each label's own shrink-to-fit fallback, and the harmonization pass) - see
+          // labelAutoFontSizeScalingEnabled in leaflet-mapwithlabels.js; user-toggleable via
+          // kommonitorIndicatorLabelStyle, default set by env_backup.js
+          $scope.map.options.labelAutoFontSizeScalingEnabled = kommonitorDataExchangeService.indicatorLabelConfiguration.autoFontSizeScalingEnabled;
           $scope.map._updateLabels();
         }
 
