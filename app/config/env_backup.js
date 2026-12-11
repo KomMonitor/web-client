@@ -247,6 +247,18 @@ try {
   window.__env.minZoomLevel = 5;
   window.__env.maxZoomLevel = 18;
 
+  // granularity of the interactive zoom level (Leaflet's own "zoomDelta"/"zoomSnap" map options),
+  // applied to every Leaflet map instance the app itself creates for end users to pan/zoom (the main
+  // map in kommonitor-map.component.js, and the generic map helper service's initMap(), used e.g. for
+  // the admin area's POI/LineOfInterest/AreaOfInterest editing maps) - NOT the static, non-interactive
+  // report-preview maps (reporting-indicator-add/reporting-overview), which intentionally use their own
+  // exact-bounding-box zoom handling instead. Smaller values allow finer-grained zoom steps (e.g. 0.1
+  // instead of Leaflet's default of 1 whole zoom level per step), which also lets the indicator label
+  // placement (leaflet-mapwithlabels) react more smoothly as the user zooms, instead of jumping between
+  // a few coarse "all labels shown"/"many overlap" states.
+  window.__env.mapZoomDelta = 0.1;
+  window.__env.mapZoomSnap = 0.1;
+
   // background color of the Leaflet map pane (".leaflet-container"), applied globally to every
   // Leaflet map instance in the app (main map, reporting map previews, generic map helper service);
   // visible e.g. at the map edges while panning/zooming beyond the base layer's own tiles

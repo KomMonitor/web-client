@@ -482,8 +482,8 @@ angular.module('kommonitorMap').component(
           $scope.map = L.mapWithLabels('map', {
             center: [$scope.latCenter, $scope.lonCenter],
             zoom: $scope.zoomLevel,
-            zoomDelta: 0.5,
-            zoomSnap: 0.5,
+            zoomDelta: __env.mapZoomDelta,
+            zoomSnap: __env.mapZoomSnap,
             layers: [kommonitorDataExchangeService.baseLayerDefinitionsMap.get(__env.baseLayers[0].name)]
           });
 
