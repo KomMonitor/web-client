@@ -35,7 +35,9 @@ module.exports = function (grunt) {
             'app/components/common/singleFeatureEdit/single-feature-edit.module.js',
             'app/components/common/singleFeatureEdit/single-feature-edit.component.js', 
             'app/components/common/classificationMethodSelect/classification-method-select.module.js',
-            'app/components/common/classificationMethodSelect/classification-method-select.component.js',                     
+            'app/components/common/classificationMethodSelect/classification-method-select.component.js',
+            'app/components/common/kommonitorIndicatorLabelStyle/kommonitor-indicator-label-style.module.js',
+            'app/components/common/kommonitorIndicatorLabelStyle/kommonitor-indicator-label-style.component.js',
             'app/components/kommonitorUserInterface/kommonitorControls/kommonitorDataSetup/kommonitor-data-setup.module.js',
             'app/components/kommonitorUserInterface/kommonitorControls/kommonitorDataSetup/kommonitor-data-setup.component.js',
             'app/components/kommonitorAdmin/adminDashboardManagement/admin-dashboard-management.module.js',
@@ -187,8 +189,9 @@ module.exports = function (grunt) {
         kommonitor_styles: [
             'app/app.css',
             'app/components/kommonitorUserInterface/kommonitorControls/kommonitorLegend/kommonitor-legend.css',
-            'app/components/common/classificationMethodSelect/classification-method-select.css',  
-            'app/components/kommonitorUserInterface/kommonitorControls/kommonitorClassification/kommonitor-classification.css'
+            'app/components/common/classificationMethodSelect/classification-method-select.css',
+            'app/components/kommonitorUserInterface/kommonitorControls/kommonitorClassification/kommonitor-classification.css',
+            'app/components/common/kommonitorIndicatorLabelStyle/kommonitor-indicator-label-style.css'
         ],
         custom_styles: [
             'app/kommonitor-custom.css'

@@ -1,0 +1,145 @@
+<!-- Styling-Optionen fuer die Raumeinheiten-Beschriftung des Indikatorenlayers (siehe kommonitor-legend,
+     "Beschriftung anpassen"). Jede Aenderung wird sofort live auf der Karte angewendet
+     (kommonitor-map.component.js: refreshIndicatorLabels).
+
+     Feldname/Schriftart/-groesse bleiben oben als Dropdowns/Input erhalten. Die uebrigen, eher
+     binaer/kurz zu waehlenden Optionen (Fett, Schriftfarbe, Hintergrund, Zeilenzahl, Silbentrennung)
+     sind darunter als kompakte, an Word angelehnte Icon-Symbolleiste umgesetzt (siehe
+     kommonitor-indicator-label-style.css) statt als Switches/Checkboxen/Dropdowns, um vertikalen
+     Platz zu sparen und zusammengehoerige Optionen klar zu gruppieren/abzugrenzen. -->
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-7">
+		<div class="text-left"><label>Beschriftung</label></div>
+		<select id="indicatorLabelPropertySelect" style="font-size: 12px;" class="form-control"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.propertyName"
+			ng-options="option.value as option.label for option in indicatorLabelPropertyOptions"
+			ng-change="onChangeIndicatorLabelStyle()">
+		</select>
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-7">
+		<div class="text-left"><label>Schriftart</label></div>
+		<select id="indicatorLabelFontFamilySelect" style="font-size: 12px;" class="form-control"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontFamily"
+			ng-options="option.value as option.label for option in indicatorLabelFontFamilyOptions"
+			ng-change="onChangeIndicatorLabelStyle()">
+		</select>
+	</div>
+	<div class="col-sm-5">
+		<div class="text-left"><label>Schriftgr&ouml;&szlig;e</label></div>
+		<input id="indicatorLabelFontSizeInput" type="number" class="form-control input-sm"
+			ng-attr-min="{{$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.minFontSize}}" max="30" step="1"
+			ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontSize"
+			ng-change="onChangeIndicatorLabelStyle()">
+	</div>
+</div>
+<br>
+<div class="row" style="margin-right: 0px;">
+	<div class="col-sm-12">
+		<div class="indicatorLabelToolbar">
+
+			<!-- Hilfe-Popover: eine zentrale "?"-Anlaufstelle fuer die gesamte Beschriftungs-Mechanik statt
+			     verstreuter Einzel-Hinweise je Button (siehe kommonitor-indicator-label-style.component.js:
+			     labelHelpPopoverContent). Erstes Element der Toolbar, direkt neben dem, was es erklaert -
+			     mit den verkleinerten Abstaenden (siehe .indicatorLabelToolbarBtn/-Divider) passt das wieder
+			     auf eine Zeile. placement "left" oeffnet das Popover Richtung Karte, sodass die Toolbar
+			     dabei sichtbar bleibt. Eigene Farbe (.indicatorLabelHelpToolbarBtn) grenzt sie bewusst von
+			     den eigentlichen Formatierungs-Toggles ab, trigger "focus" statt "click" ist Bootstraps
+			     dokumentiertes Muster fuer ein Popover, das sich beim naechsten Klick irgendwo anders von
+			     selbst schliesst. -->
+			<button type="button" id="indicatorLabelHelpIcon" class="indicatorLabelToolbarBtn indicatorLabelHelpToolbarBtn" title="Hilfe zur Beschriftung">
+				<i class="fa-solid fa-circle-question"></i>
+			</button>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Fett -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontBold}"
+				ng-click="toggleFontBold()" title="Fett darstellen">
+				<i class="fas fa-bold"></i>
+			</span>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Schriftfarbe: Icon + Farb-Swatch in einem Button (bootstrap-colorpicker faerbt das
+			     einzelne <i> innerhalb des Addons automatisch mit der aktuell gewaehlten Farbe) -->
+			<div id="indicatorLabelFontColorPicker" class="indicatorLabelColorpicker indicatorLabelToolbarColorGroup">
+				<input type="text" class="indicatorLabelToolbarHiddenInput"
+					ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.fontColor"
+					ng-change="onChangeIndicatorLabelStyle()" required />
+				<span class="input-group-addon indicatorLabelToolbarBtn" title="Schriftfarbe anpassen">
+					<i class="fas fa-font"></i>
+				</span>
+			</div>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Hintergrund: eigener An/Aus-Button (links), daneben - nur wenn aktiv - der
+			     Farb-Swatch-Button zur Auswahl der Hintergrundfarbe -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground}"
+				ng-click="toggleBackground()" title="Hintergrund ein-/ausblenden">
+				<i class="fas fa-fill-drip"></i>
+			</span>
+			<div id="indicatorLabelBackgroundColorPicker" class="indicatorLabelColorpicker indicatorLabelToolbarColorGroup"
+				ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.showBackground">
+				<input type="text" class="indicatorLabelToolbarHiddenInput"
+					ng-model="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.backgroundColor"
+					ng-change="onChangeIndicatorLabelStyle()" required />
+				<span class="input-group-addon indicatorLabelToolbarBtn" title="Hintergrundfarbe anpassen">
+					<i></i>
+				</span>
+			</div>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Zeilen: label texts always wrap centered (kommonitor-map.component.js), nur die
+			     zulaessige Zeilenzahl (1-3) ist waehlbar - eine sich gegenseitig ausschliessende
+			     3-Button-Gruppe, deren Icons von einem auf drei horizontale Balken anwachsen. -->
+			<span class="indicatorLabelToolbarBtn" ng-repeat="mode in labelMaxLinesModes"
+				ng-class="{active: getLabelMaxLinesMode() === mode.value}"
+				ng-click="setLabelMaxLinesMode(mode.value)" title="{{mode.label}}">
+				<i class="fas" ng-class="mode.icon"></i>
+			</span>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- Silbentrennung (CSS "hyphens") an Zeilenumbruechen -->
+			<span class="indicatorLabelToolbarBtn hyphen-grid-icon"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.hyphenationEnabled}"
+				ng-click="toggleHyphenation()" title="Automatische Silbentrennung ein-/ausschalten">
+				 <span class="letter-a">A</span>
+				<span class="letter-b">B</span>
+				<i class="fa-solid fa-minus hyphen-char"></i>
+				<span class="letter-c">C</span>
+				<i class="fa-solid fa-turn-down fa-rotate-90 arrow-icon"></i>
+			</span>
+
+			<span class="indicatorLabelToolbarDivider"></span>
+
+			<!-- automatische Schriftgroessen-Skalierung (leaflet-mapwithlabels.js: labelAutoFontSizeScalingEnabled) -
+			     bei eng benachbarten Raumeinheiten werden Label-Schriftgroessen automatisch verkleinert, damit
+			     moeglichst viele Label dargestellt werden koennen; manche Endnutzer bevorzugen stattdessen eine
+			     durchgaengig einheitliche Schriftgroesse, auch wenn dadurch einzelne Label entfallen. -->
+			<span class="indicatorLabelToolbarBtn"
+				ng-class="{active: $ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.autoFontSizeScalingEnabled}"
+				ng-click="toggleAutoFontSizeScaling()" title="Automatische Schriftgr&ouml;&szlig;en-Skalierung ein-/ausschalten">
+				<i class="fa-solid fa-text-height"></i>
+			</span>
+
+		</div>
+	</div>
+</div>
+<div class="row" style="margin-right: 0px;" ng-if="$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelConfiguration.enabled">
+	<div class="col-sm-12">
+		<!-- how many of the indicator layer's spatial unit labels are currently visible vs. eligible in
+		     total (kommonitor-map.component.js: "labelstats" listener on the leaflet-mapwithlabels map) -->
+		<div class="indicatorLabelStatsBanner">
+			{{$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelStats.shown}}/{{$ctrl.kommonitorDataExchangeServiceInstance.indicatorLabelStats.total}}
+			Labels werden dargestellt
+		</div>
+	</div>
+</div>

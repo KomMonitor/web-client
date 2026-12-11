@@ -127,6 +127,78 @@ try {
   window.__env.VALID_END_DATE_PROPERTY_NAME = "validEndDate";
   window.__env.indicatorDatePrefix = "DATE_";
 
+  /*
+  default configuration for the optional labeling of the indicator layer's spatial unit features
+  (toggle and style options in kommonitorLegend/kommonitorIndicatorLabelStyle); copied into
+  kommonitorDataExchangeService.indicatorLabelConfiguration on startup, so this is where to adjust
+  the defaults for a given KomMonitor instance
+  */
+  window.__env.defaultIndicatorLabelConfiguration = {
+    enabled: false, // whether spatial units are labeled by default
+    propertyName: window.__env.FEATURE_ID_PROPERTY_NAME, // which feature property to label with; FEATURE_NAME_PROPERTY_NAME or FEATURE_ID_PROPERTY_NAME
+    fontFamily: "sans-serif",
+    fontSize: 12,
+    // lower bound (px) of the "Schriftgröße" input in kommonitorIndicatorLabelStyle - i.e. the
+    // smallest *base* font size an end user may deliberately choose for every label. Independent of
+    // autoFontSizeScalingMinFontSize below: that one only governs how far the automatic shrink-to-fit
+    // algorithm may go *below* whatever base size was chosen here, as a last resort to avoid omitting
+    // a label entirely. Lower this (e.g. for a customer whose end users mostly view the map on small
+    // displays and need more of the ~90 spatial units' labels to fit at once) if 5px base text is
+    // still too large for their needs.
+    minFontSize: 6,
+    fontBold: true,
+    fontColor: "#000000",
+    showBackground: false,
+    backgroundColor: "#ffffff",
+
+    // automatic line wrapping of long label texts: always centered, width-constrained to maxWidth and
+    // truncated with an ellipsis beyond maxLines (1-3); "maxLines" and "hyphenationEnabled" are also
+    // user-configurable via the UI (kommonitorIndicatorLabelStyle), the remaining options below
+    // are deliberately only configurable here, to keep that UI from getting overloaded
+    maxWidth: 90, // in px; keep in sync with the apparent on-screen size of your spatial units
+    maxLines: 2, // 1-3; label texts exceeding this many lines are truncated with an ellipsis ("...")
+    hyphenationEnabled: true, // automatic syllable hyphenation at line breaks, via the vendored "hyphen" JS library
+    // whether labels may be shrunk below "fontSize" (down to autoFontSizeScalingMinFontSize below) so
+    // more of them fit without overlapping, and (if several ended up at very different sizes) a final
+    // cosmetic pass evens those differences back out; also toggleable live by the end user via
+    // kommonitorIndicatorLabelStyle. Disabling it means every label is shown at exactly "fontSize" or
+    // not at all.
+    autoFontSizeScalingEnabled: true,
+    // how far (px) the automatic shrink-to-fit algorithm above may go below the chosen "fontSize" as a
+    // last resort, before giving up and omitting a label entirely (see labelMinFontSize in
+    // leaflet-mapwithlabels.js, kept in sync here by refreshIndicatorLabels() in
+    // kommonitor-map.component.js). Independent of minFontSize above (which only bounds what "fontSize"
+    // itself may deliberately be set to) - e.g. a customer may want every label to normally stay fairly
+    // readable, but still allow the algorithm to drop to a barely-readable size in the densest spot of
+    // the map rather than omitting that label outright. Has no visible effect unless set below "fontSize"
+    // (and autoFontSizeScalingEnabled is on).
+    autoFontSizeScalingMinFontSize: 6,
+    // BCP 47 language tag selecting which vendored hyphenation pattern to use (see hyphenationPatternsByLanguage
+    // in kommonitor-map.component.js); add a pattern file there (and in webpack.config.js/index.html) for another
+    // language. Also set as the "lang" HTML attribute on the label <span> itself, independent of the UI's own language
+    language: "de",
+    lineHeight: 1.15, // relative line height for wrapped, multi-line label texts
+
+    // chooses how the geographic anchor point of a polygon's or polyline's label is computed (see
+    // L.MapWithLabels.addLayer() in leaflet-mapwithlabels.js, which reads this via labelPlacementMode,
+    // kept in sync by refreshIndicatorLabels() in kommonitor-map.component.js); has no effect on point/
+    // marker features, whose label is always anchored at the feature's own position.
+    // - "smart" (recommended, the default): starts from the cheap polygon centroid / polyline center,
+    //   but for a polygon whose centroid turns out to be a poor position (outside the polygon, or
+    //   awkwardly close to its own outline) falls back to a proper "pole of inaccessibility" search
+    //   (vendored polylabel library) for a point that actually sits deep inside the polygon's
+    //   interior - giving even concave/irregular spatial units a well-centered label, while staying
+    //   just as cheap as "default" below for the (common) unproblematic case
+    // - "default": the library's own original, cheap mechanic, unconditionally - plain polygon
+    //   centroid / polyline center, with no further correction at all. Kept for comparison/rollback.
+    // - "turfPointOnFeature": always uses turf.js's pointOnFeature instead, for every polygon and
+    //   polyline. Tried as an alternative, but turned out to often look worse even for unproblematic
+    //   shapes, since pointOnFeature just snaps to the nearest existing vertex to the centroid -
+    //   frequently an edge or corner. Kept for comparison/rollback.
+    // Config-file only for now - deliberately no UI control for this (yet).
+    labelPlacementMode: "smart"
+  };
+
   // Data Management API URL
   // window.__env.apiUrl = 'http://kommonitor.fbg-hsbo.de/';
   window.__env.apiUrl = 'http://localhost:8085/';
@@ -174,6 +246,23 @@ try {
   // window.__env.minZoomLevel = 11;
   window.__env.minZoomLevel = 5;
   window.__env.maxZoomLevel = 18;
+
+  // granularity of the interactive zoom level (Leaflet's own "zoomDelta"/"zoomSnap" map options),
+  // applied to every Leaflet map instance the app itself creates for end users to pan/zoom (the main
+  // map in kommonitor-map.component.js, and the generic map helper service's initMap(), used e.g. for
+  // the admin area's POI/LineOfInterest/AreaOfInterest editing maps) - NOT the static, non-interactive
+  // report-preview maps (reporting-indicator-add/reporting-overview), which intentionally use their own
+  // exact-bounding-box zoom handling instead. Smaller values allow finer-grained zoom steps (e.g. 0.1
+  // instead of Leaflet's default of 1 whole zoom level per step), which also lets the indicator label
+  // placement (leaflet-mapwithlabels) react more smoothly as the user zooms, instead of jumping between
+  // a few coarse "all labels shown"/"many overlap" states.
+  window.__env.mapZoomDelta = 0.1;
+  window.__env.mapZoomSnap = 0.1;
+
+  // background color of the Leaflet map pane (".leaflet-container"), applied globally to every
+  // Leaflet map instance in the app (main map, reporting map previews, generic map helper service);
+  // visible e.g. at the map edges while panning/zooming beyond the base layer's own tiles
+  window.__env.mapContainerBackgroundColor = "#ffffff";
 
   // Controls, which layers will be sortable via drag&drop in Leaflet's layer control
   // Possible values ["Raumebenen", "Georessourcen", "Points of Interest", "Lines of Interest", "Areas of Interest", "Indikatoren", "Erreichbarkeiten", "Web Map Services (WMS)", "Web Feature Services (WFS)"]
@@ -646,6 +735,12 @@ try {
       topicReference: "c712af89-ff11-40ff-ad84-b3592901e085"
     }
   ];
+
+  // applies mapContainerBackgroundColor (see above) to every Leaflet map in the app via CSS, by exposing
+  // it as a custom property on the root element; set here (rather than from Angular app code) so it is
+  // already in place before any map's ".leaflet-container" is first rendered - see app.css for the actual
+  // ".leaflet-container { background-color: ... }" rule consuming this variable
+  document.documentElement.style.setProperty("--leaflet-map-container-background-color", window.__env.mapContainerBackgroundColor);
 
 } catch (error) {
   console.error("Error while evaluating app config. Error is: \n" + error);

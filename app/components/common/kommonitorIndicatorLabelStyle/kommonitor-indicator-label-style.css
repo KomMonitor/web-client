@@ -1,0 +1,282 @@
+/* Kompakte, an Word/Office angelehnte Icon-Symbolleiste fuer die kurz/binaer zu waehlenden
+   Beschriftungs-Optionen (Fett, Schriftfarbe, Hintergrund, Ausrichtung/Umbruch) der
+   kommonitorIndicatorLabelStyle-Komponente - siehe kommonitor-indicator-label-style.template.html.
+   Feldname/Schriftart/-groesse bleiben bewusst normale Dropdowns/Inputs darueber; die Toolbar
+   grenzt die uebrigen Optionen visuell ab und gruppiert zusammengehoerige Buttons. */
+
+.indicatorLabelToolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	row-gap: 4px;
+	padding: 6px 6px;
+	margin-top: 4px;
+	background-color: #f9f9f9;
+	border: 1px solid #e7e7e7;
+	border-radius: 4px;
+}
+
+/* schmaler als zuvor (war 2px 8px), damit die 7 Buttons + 5 Trennstriche bei der ueblichen
+   Sidebar-Breite zuverlaessig in eine Zeile passen und nicht umbrechen */
+.indicatorLabelToolbarDivider {
+	width: 1px;
+	align-self: stretch;
+	margin: 2px 5px;
+	background-color: #d2d6de;
+}
+
+.indicatorLabelToolbarBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	margin-right: 1px;
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background-color: transparent;
+	color: #555;
+	font-size: 13px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.indicatorLabelToolbarBtn:hover {
+	background-color: #eee;
+	border-color: #d2d6de;
+}
+
+.indicatorLabelToolbarBtn.active {
+	background-color: #d6e4f0;
+	border-color: #7aa7d1;
+	color: #1a4d7a;
+}
+
+/* Bootstrap's ".input-group-addon" (needed as a class so bootstrap-colorpicker recognizes this
+   button as its click-to-open "component", see below) brings its own padding/border/background,
+   which here would otherwise eat up almost all of the fixed 30x30 button box; reset it back to
+   a plain toolbar button */
+.indicatorLabelToolbarBtn.input-group-addon {
+	padding: 0;
+	border: 1px solid transparent;
+	background-color: transparent;
+}
+
+/* the surrounding ".boxedLegend" styling (app.css) gives every <i> a fixed width/height plus an
+   asymmetric margin-right (for icon-before-text labels elsewhere in the legend), which here only
+   pushes each toolbar icon off-center; reset it back to the icon's own natural size. Kept at
+   higher specificity than ".boxedLegend i" (two classes instead of one) so it always wins
+   regardless of stylesheet load order, and listed before the color-swatch icon rule below so
+   that rule's own fixed size still wins for the color buttons. */
+.indicatorLabelToolbar .indicatorLabelToolbarBtn i {
+	float: none;
+	margin: 0;
+	width: auto;
+	height: auto;
+	max-width: none;
+}
+
+/* bootstrap-colorpicker's "component" format paints the first <i> inside its addon element with
+   the currently chosen color (see its updateComponent()); styled here as a small rounded swatch
+   so the icon glyph for the font-color button stays legible on any chosen color */
+.indicatorLabelToolbarColorGroup {
+	position: relative;
+	display: inline-flex;
+}
+
+.indicatorLabelToolbarColorGroup .indicatorLabelToolbarBtn i {
+	width: 16px;
+	height: 16px;
+	border-radius: 2px;
+	border: 1px solid rgba(0, 0, 0, 0.25);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	text-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+/* kept in the DOM (not display:none) so bootstrap-colorpicker can keep reading/writing its value
+   and firing the native change event that ng-model relies on - just visually collapsed, so only
+   the icon-styled addon above remains visible as the toolbar button */
+.indicatorLabelToolbarHiddenInput {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* extra row appended to the bootstrap-colorpicker dropdown (see kommonitor-indicator-label-style
+   .component.js: hexInputColorpickerTemplate) so a hex code can be typed directly instead of only
+   ever dragging the saturation/hue sliders */
+.indicatorLabelColorpickerHexRow {
+	clear: both;
+	margin-top: 5px;
+}
+
+.indicatorLabelColorpickerHexInput {
+	width: 100%;
+	height: 24px;
+	padding: 2px 6px;
+	font-size: 12px;
+	font-family: monospace;
+	text-align: center;
+}
+
+/* "X/Y Labels werden dargestellt" (kommonitor-map.component.js: "labelstats" listener on the
+   leaflet-mapwithlabels map) - a quiet status line below the toolbar, not another button, so it
+   reads as information rather than another option to click */
+.indicatorLabelStatsBanner {
+	margin-top: 4px;
+	padding: 4px 8px;
+	font-size: 12px;
+	color: #555;
+}
+
+/* "?"-Hilfe-Icon (siehe .template.html: #indicatorLabelHelpIcon) - erstes Element der Toolbar,
+   direkt neben dem, was es erklaert; ein <button> statt der sonst hier ueblichen <span>, daher die
+   Browser-Default-Button-Resets unten. Eigene Farbe statt des toolbar-typischen #555/#1a4d7a grenzt
+   es bewusst von den eigentlichen Formatierungs-Toggles ab - es schaltet selbst keine
+   Beschriftungs-Einstellung um, sondern oeffnet nur die Hilfe dazu. */
+.indicatorLabelHelpToolbarBtn {
+	font: inherit;
+	appearance: none;
+	-webkit-appearance: none;
+	color: #3a7ca8;
+}
+
+/* groesser als die uebrigen 13px-Toolbar-Icons, damit die Hilfe-Schaltflaeche trotz gleicher
+   30x30-Box deutlicher ins Auge faellt */
+.indicatorLabelHelpToolbarBtn i {
+	font-size: 18px;
+}
+
+.indicatorLabelHelpToolbarBtn:hover {
+	color: #2c5f82;
+}
+
+/* bootstrap-popover custom template class (siehe component.js: labelHelpPopoverOptions.template) -
+   Bootstrap's eigener Default-Wert (276px) ist fuer das zweispaltige Icon/Erklaerung-Grid unten zu
+   schmal. !important noetig, da bootstrap-iconpicker.min.css global ".popover { max-width: inherit
+   !important; }" setzt - da das Popover via container:'body' direkt unter <body> haengt (ohne eigene
+   max-width), wird "inherit" dort zu "none", wodurch sich das Popover sonst auf die Breite seiner
+   laengsten unumbrochenen Textzeile aufblaehen wuerde. */
+.indicatorLabelHelpPopover {
+	max-width: 340px !important;
+}
+
+.indicatorLabelHelpPopover .popover-content {
+	padding: 10px 14px;
+}
+
+/* zweispaltiges Icon/Erklaerung-Grid (Icon-Spalte in fester Breite, analog einer Tastaturkuerzel-
+   Legende) - verwendet dieselben Buttons/Icon-Klassen wie die echte Toolbar, damit Nutzer die
+   Eintraege hier 1:1 wiedererkennen */
+.indicatorLabelHelpGrid {
+	display: grid;
+	grid-template-columns: 34px 1fr;
+	row-gap: 8px;
+	column-gap: 10px;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.indicatorLabelHelpGrid .indicatorLabelToolbarBtn {
+	cursor: default;
+	margin-right: 0;
+}
+
+.indicatorLabelHelpGrid .indicatorLabelToolbarBtn:hover {
+	background-color: transparent;
+	border-color: transparent;
+}
+
+.indicatorLabelHelpGridText {
+	font-size: 12px;
+	color: #333;
+	line-height: 1.35;
+}
+
+.indicatorLabelHelpDivider {
+	border: none;
+	border-top: 1px solid #e7e7e7;
+	margin: 8px 0 10px;
+}
+
+.indicatorLabelHelpTips {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+}
+
+.indicatorLabelHelpTips li {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: 12px;
+	color: #333;
+	margin-bottom: 7px;
+	line-height: 1.35;
+}
+
+.indicatorLabelHelpTips li:last-child {
+	margin-bottom: 0;
+}
+
+.indicatorLabelHelpTips i {
+	color: #e0a800;
+	margin-top: 2px;
+	flex: none;
+}
+
+.indicatorLabelHelpFootnote {
+	font-size: 11px;
+	color: #888;
+	font-style: italic;
+	margin: 0;
+}
+
+.hyphen-grid-icon {
+  display: inline-grid;
+  grid-template-columns: auto auto auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+  /* column-gap: 1.5px;
+  row-gap: 1px; */
+  font-size: 0.65em;
+  font-weight: 700;
+  line-height: 0.5;
+}
+
+.letter-a {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.letter-b {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.hyphen-char {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 0.75em;
+}
+
+.letter-c {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.arrow-icon {
+  grid-column: 4;
+  grid-row: 1 / span 2; /* Spans both rows to stay vertically centered */
+  font-size: 1.25em;
+  margin-left: 2px;
+}

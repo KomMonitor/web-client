@@ -40,11 +40,20 @@ module.exports = {
             { from: './customizedExternalLibs/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.js', to: 'leaflet-groupedlayercontrol' },
             { from: './customizedExternalLibs/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.css', to: 'leaflet-groupedlayercontrol' },
             { from: nodeModulePathConstant + '@turf/turf/turf.min.js', to: 'turf' },
+            // polylabel is not published on npm as a ready-to-use browser global (its own build needs
+            // bundling an ES module/CommonJS dependency graph, which this project's webpack setup does
+            // not do - see the file's own header comment) - so, like leaflet-mapwithlabels above, it is
+            // vendored under customizedExternalLibs
+            { from: './customizedExternalLibs/polylabel/polylabel.js', to: 'polylabel/' },
             { from: nodeModulePathConstant + 'bootstrap-tour/build/css/bootstrap-tour-standalone.min.css', to: 'bootstrap-tour' },
             { from: nodeModulePathConstant + 'bootstrap-tour/build/js/bootstrap-tour-standalone.min.js', to: 'bootstrap-tour' },
             { from: './customizedExternalLibs/shpwrite.js', to: 'shp-write' },
             { from: nodeModulePathConstant + 'jstat/dist/jstat.min.js', to: 'jstat' },
             { from: nodeModulePathConstant + 'leaflet.pattern/dist/leaflet.pattern.js', to: 'leaflet-pattern' },
+            // leaflet-mapwithlabels is not published on npm (no package.json/registry entry upstream),
+            // so - like other customized/unpublished Leaflet plugins above - it is vendored under customizedExternalLibs
+            { from: './customizedExternalLibs/leaflet-mapwithlabels/leaflet-mapwithlabels.js', to: 'leaflet-mapwithlabels/' },
+            { from: './customizedExternalLibs/leaflet-mapwithlabels/leaflet-mapwithlabels.css', to: 'leaflet-mapwithlabels/' },
             { from: nodeModulePathConstant + 'admin-lte/dist/js/adminlte.min.js', to: 'admin-lte/js/adminlte.min.js' },
             { from: nodeModulePathConstant + 'admin-lte/dist/css', to: 'admin-lte/css' },
             { from: nodeModulePathConstant + 'fastclick/lib/fastclick.js', to: 'fastclick' },
@@ -103,6 +112,14 @@ module.exports = {
             { from: nodeModulePathConstant + 'cronstrue/', to: 'cronstrue/' },
             { from: nodeModulePathConstant + 'later/later.min.js', to: 'later/later.min.js' },
             { from: './customizedExternalLibs/uuidv4_v8.3.2.min.js', to: 'uuid/' },
+            // JS-based syllable hyphenation (Liang's algorithm, used for indicator map labels), since
+            // CSS's own `hyphens: auto` silently does nothing on browsers/OSes without an installed
+            // hyphenation dictionary (notably Chrome on Windows). Only the engine plus the pattern
+            // file(s) for the language(s) actually configurable via env_backup.js's defaultIndicatorLabelConfiguration.language
+            // are vendored; add another `patterns/<lang>.js` entry here to support an additional language.
+            { from: nodeModulePathConstant + 'hyphen/hyphen.js', to: 'hyphen/hyphen.js' },
+            { from: nodeModulePathConstant + 'hyphen/patterns/de-1996.js', to: 'hyphen/patterns/de-1996.js' },
+            { from: nodeModulePathConstant + 'hyphen/patterns/en-us.js', to: 'hyphen/patterns/en-us.js' },
       ]})
     ]
 };

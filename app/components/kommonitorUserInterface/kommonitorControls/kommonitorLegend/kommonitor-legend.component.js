@@ -52,6 +52,10 @@ angular
 							$rootScope.$broadcast("changeIndicatorDate");
 						};
 
+						$scope.onChangeIndicatorLabelSettings = function(){
+							kommonitorMapService.updateIndicatorLabeling();
+						};
+
 						$scope.hasActiveWMSLayers = function(){
 							return kommonitorDataExchangeService.wmsDatasets.filter(item => item.isSelected).length > 0;
 						}

@@ -475,17 +475,30 @@ angular.module('kommonitorMap').component(
             }
           }
 
-          $scope.map = L.map('map', {
+          // L.mapWithLabels() (provided by the vendored leaflet-mapwithlabels plugin) is used instead of plain
+          // L.map() so that individual feature layers may opt into an automatically placed text label via a
+          // "label" layer option - this is how the indicator layer's spatial unit labeling (see refreshIndicatorLabels)
+          // is rendered. It is fully API-compatible with L.Map, so no other map interaction code has to change.
+          $scope.map = L.mapWithLabels('map', {
             center: [$scope.latCenter, $scope.lonCenter],
             zoom: $scope.zoomLevel,
-            zoomDelta: 0.5,
-            zoomSnap: 0.5,
+            zoomDelta: __env.mapZoomDelta,
+            zoomSnap: __env.mapZoomSnap,
             layers: [kommonitorDataExchangeService.baseLayerDefinitionsMap.get(__env.baseLayers[0].name)]
           });
 
           __env.currentLatitude = $scope.latCenter;
           __env.currentLongitude = $scope.lonCenter;
           __env.currentZoomLevel = $scope.zoomLevel;
+
+          // keeps the "X/Y Labels werden dargestellt" banner (kommonitorIndicatorLabelStyle) current;
+          // leaflet-mapwithlabels fires this at the end of every _updateLabels() run (pan/zoom, layer
+          // (re-)add, labeling toggled, etc.), outside Angular's digest cycle, hence $applyAsync
+          $scope.map.on('labelstats', function (e) {
+            $scope.$applyAsync(function () {
+              kommonitorDataExchangeService.indicatorLabelStats = { shown: e.shown, total: e.total };
+            });
+          });
 
           // execute update search control on layer add and remove
           $scope.map.on('overlayadd', function (eo) {
@@ -684,10 +697,21 @@ angular.module('kommonitorMap').component(
 
 
         function filterForScreenshot (node) {
+          // dom-to-image-more (see its cloneNode()) calls this filter for every DOM node it
+          // encounters while cloning #map, not just elements - including plain Text nodes, e.g. the
+          // text content of an indicator label <span> (leaflet-mapwithlabels.js sets it via
+          // "span.innerHTML = labelText"). A Text node has no "className" at all (unlike Element,
+          // "className" isn't defined on the base Node interface), so the check below would throw
+          // trying to call ".includes()" on it. There's nothing to filter on a non-element node
+          // anyway (no tagName/className to match against), so it's always kept as-is; whether it
+          // ends up in the screenshot is decided by its parent element below.
+          if (node.nodeType !== Node.ELEMENT_NODE) {
+            return true;
+          }
           return (
-            node.tagName !== 'BUTTON' && 
-            node.tagName !== 'A' && ( 
-              node.className instanceof SVGAnimatedString || 
+            node.tagName !== 'BUTTON' &&
+            node.tagName !== 'A' && (
+              node.className instanceof SVGAnimatedString ||
               !node.className.includes('leaflet-control')
             )
           );
@@ -1323,7 +1347,147 @@ angular.module('kommonitorMap').component(
           });
         }
 
+        // Maps a BCP 47 language tag (defaultIndicatorLabelConfiguration.language in env_backup.js) to the
+        // vendored hyphenation pattern global (see webpack.config.js/index.html); add an entry here plus a
+        // "hyphen/patterns/<xx>.js" CopyPlugin/script entry to support another language.
+        var hyphenationPatternsByLanguage = {
+          de: function () { return window.hyphenationPatternsDe1996; },
+          en: function () { return window.hyphenationPatternsEnUs; }
+        };
+        var hyphenatorsByLanguage = {};
 
+        /*
+         * Lazily creates (and caches, per language) a synchronous hyphenator function built from the
+         * "hyphen" library (Liang's algorithm with real syllable pattern dictionaries), used to insert
+         * soft hyphens (­) into label texts so the browser can break long words at an actual syllable
+         * boundary via CSS `hyphens: manual` - unlike `hyphens: auto`, which silently does nothing on
+         * browsers/OSes without an installed hyphenation dictionary (notably Chrome on Windows).
+         * Returns null if the configured language has no vendored pattern file.
+         */
+        function getHyphenator(language) {
+          if (hyphenatorsByLanguage[language] === undefined) {
+            var patternsGetter = hyphenationPatternsByLanguage[language];
+            var patterns = patternsGetter && patternsGetter();
+            hyphenatorsByLanguage[language] = patterns ? createHyphenator(patterns) : null;
+          }
+          return hyphenatorsByLanguage[language];
+        }
+
+        /*
+         * (De-)registers the per-feature "label" option of the currently displayed indicator layer with the
+         * map's leaflet-mapwithlabels plugin, reflecting kommonitorDataExchangeService.indicatorLabelConfiguration's
+         * .enabled and .propertyName (toggled/selected via kommonitorLegend).
+         *
+         * Every sublayer is first removed and (if labeling is enabled) re-added via map.addLayer/removeLayer
+         * with updateLabels=false, since that is how leaflet-mapwithlabels (re-)registers/clears a layer's label;
+         * _updateLabels() is then called only once at the end to redraw all labels, instead of once per feature.
+         *
+         * Called both right after a fresh indicator layer has been added to the map (replaceIndicatorAsGeoJSON)
+         * and whenever the labeling toggle/property is changed on the already displayed layer (updateIndicatorLabeling),
+         * so no full indicator reload is required just to (re-)apply labeling.
+         */
+        function refreshIndicatorLabels() {
+          if (!$scope.currentIndicatorLayer) {
+            return;
+          }
+
+          // chooses how each polygon's/polyline's label anchor point is computed in addLayer() below -
+          // see labelPlacementMode in leaflet-mapwithlabels.js; must be set before that addLayer() call,
+          // unlike labelAutoFontSizeScalingEnabled further down, which only affects later placement
+          // steps. Config-file only (env_backup.js), no UI control (yet).
+          $scope.map.options.labelPlacementMode = kommonitorDataExchangeService.indicatorLabelConfiguration.labelPlacementMode;
+
+          $scope.currentIndicatorLayer.eachLayer(function (layer) {
+            $scope.map.removeLayer(layer, false);
+
+            var labelConfiguration = kommonitorDataExchangeService.indicatorLabelConfiguration;
+            if (labelConfiguration.enabled) {
+              var labelText = layer.feature.properties[labelConfiguration.propertyName];
+              if (labelConfiguration.hyphenationEnabled && labelText) {
+                var hyphenate = getHyphenator(labelConfiguration.language);
+                if (hyphenate) {
+                  // inserts soft hyphens (­) at real syllable boundaries; invisible unless the
+                  // browser actually breaks the line there (see `hyphens: manual` below)
+                  labelText = hyphenate(labelText);
+                }
+              }
+              layer.options.label = labelText;
+              layer.options.labelPos = 'cc'; // center the label within the spatial unit's polygon/cell
+              // "lang" on the label <span> itself (leaflet-mapwithlabels customization), independent
+              // of the surrounding document's own language; kept for accessibility/semantics even though
+              // the soft hyphens inserted above make the hyphenation itself independent of it
+              layer.options.labelLang = labelConfiguration.language;
+              // how far the shrink-to-fit algorithm (labelAutoFontSizeScalingEnabled) may go below
+              // "fontSize" for this label before omitting it entirely - see autoFontSizeScalingMinFontSize
+              // in env_backup.js
+              layer.options.labelMinFontSize = labelConfiguration.autoFontSizeScalingMinFontSize;
+
+              // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
+              // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded
+              // corners and has the default text-shadow halo turned off, since the halo is redundant (and
+              // looks wrong) once there is a solid background behind the text.
+              var labelStyle = {
+                fontFamily: labelConfiguration.fontFamily,
+                fontSize: labelConfiguration.fontSize + 'px',
+                fontWeight: labelConfiguration.fontBold ? 'bold' : 'normal',
+                color: labelConfiguration.fontColor
+              };
+              if (labelConfiguration.showBackground) {
+                labelStyle.backgroundColor = labelConfiguration.backgroundColor;
+                labelStyle.padding = '1px 4px';
+                labelStyle.borderRadius = '3px';
+                labelStyle.textShadow = 'none';
+              }
+              // automatic line wrapping of long label texts: always centered and limited to a maximum
+              // width and number of lines (1-3, user-configurable via kommonitorIndicatorLabelStyle;
+              // overflowing text beyond that is truncated with an ellipsis via the -webkit-line-clamp
+              // multi-line truncation technique, which all evergreen browsers support despite the
+              // vendor prefix), with optional syllable hyphenation at line breaks.
+              labelStyle.whiteSpace = 'normal';
+              // "width: max-content" (capped by maxWidth below) rather than just relying on maxWidth
+              // alone: with `display: -webkit-box` and no explicit width, the box's shrink-to-fit sizing
+              // can otherwise settle on a width narrower than maxWidth even though the text needs to wrap,
+              // leaving each line less horizontal room than actually available and forcing earlier/more
+              // mid-word breaks than necessary. With "max-content", a short label still shrinks tight,
+              // while a long one is given the full maxWidth budget to fill each line before wrapping.
+              labelStyle.width = 'max-content';
+              labelStyle.maxWidth = labelConfiguration.maxWidth + 'px';
+              labelStyle.textAlign = 'center';
+              labelStyle.lineHeight = labelConfiguration.lineHeight;
+              labelStyle.display = '-webkit-box';
+              labelStyle.WebkitBoxOrient = 'vertical';
+              labelStyle.WebkitLineClamp = String(labelConfiguration.maxLines);
+              labelStyle.overflow = 'hidden';
+              labelStyle.textOverflow = 'ellipsis';
+              // safety net for long "words" the hyphenation library found no syllable break for
+              // (e.g. an unrecognized token or a language without a vendored pattern file), in
+              // addition to (rather than instead of) hyphenation
+              labelStyle.overflowWrap = 'break-word';
+              if (labelConfiguration.hyphenationEnabled) {
+                // "manual" (not "auto"): soft hyphens are already inserted into labelText above at
+                // real syllable boundaries via the "hyphen" JS library, so the browser only needs to
+                // honor them - unlike "auto", which depends on an OS-installed hyphenation dictionary
+                // that e.g. Chrome on Windows does not ship, silently hyphenating nothing at all
+                labelStyle.hyphens = 'manual';
+                labelStyle.WebkitHyphens = 'manual';
+                labelStyle.msHyphens = 'manual';
+              }
+              layer.options.labelStyle = labelStyle;
+            }
+            else {
+              layer.options.label = undefined;
+            }
+
+            $scope.map.addLayer(layer, false);
+          });
+
+          // master switch for every automatic font-size adjustment leaflet-mapwithlabels does (neighbor-
+          // shrink rounds, each label's own shrink-to-fit fallback, and the harmonization pass) - see
+          // labelAutoFontSizeScalingEnabled in leaflet-mapwithlabels.js; user-toggleable via
+          // kommonitorIndicatorLabelStyle, default set by env_backup.js
+          $scope.map.options.labelAutoFontSizeScalingEnabled = kommonitorDataExchangeService.indicatorLabelConfiguration.autoFontSizeScalingEnabled;
+          $scope.map._updateLabels();
+        }
 
         function switchHighlightFeature(layer) {
           // add or remove feature within a list of "clicked features"
@@ -2914,6 +3078,7 @@ angular.module('kommonitorMap').component(
           }
           $scope.layerControl.addOverlay(layer, layerName, indicatorLayerGroupName);
           layer.addTo($scope.map);
+          refreshIndicatorLabels();
           $scope.updateSearchControl();
 
           // var justRestyling = false;
@@ -2946,6 +3111,10 @@ angular.module('kommonitorMap').component(
 
         $scope.$on("allIndicatorPropertiesForCurrentSpatialUnitAndTime setup begin", function (event) {
           $scope.$broadcast("restyleCurrentLayer", false);
+        });
+
+        $scope.$on("updateIndicatorLabeling", function (event) {
+          refreshIndicatorLabels();
         });
 
         $scope.$on("restyleCurrentLayer", function (event, skipDiagramRefresh) {
