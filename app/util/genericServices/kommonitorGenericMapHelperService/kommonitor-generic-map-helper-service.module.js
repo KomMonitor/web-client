@@ -258,8 +258,8 @@ angular
         map = L.map(domId, {
           center: [__env.initialLatitude, __env.initialLongitude],
           zoom: __env.initialZoomLevel,
-          zoomDelta: 0.25,
-          zoomSnap: 0.25,
+          zoomDelta: __env.mapZoomDelta,
+          zoomSnap: __env.mapZoomSnap,
           layers: [backgroundLayer]
         });
 
