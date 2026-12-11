@@ -697,10 +697,21 @@ angular.module('kommonitorMap').component(
 
 
         function filterForScreenshot (node) {
+          // dom-to-image-more (see its cloneNode()) calls this filter for every DOM node it
+          // encounters while cloning #map, not just elements - including plain Text nodes, e.g. the
+          // text content of an indicator label <span> (leaflet-mapwithlabels.js sets it via
+          // "span.innerHTML = labelText"). A Text node has no "className" at all (unlike Element,
+          // "className" isn't defined on the base Node interface), so the check below would throw
+          // trying to call ".includes()" on it. There's nothing to filter on a non-element node
+          // anyway (no tagName/className to match against), so it's always kept as-is; whether it
+          // ends up in the screenshot is decided by its parent element below.
+          if (node.nodeType !== Node.ELEMENT_NODE) {
+            return true;
+          }
           return (
-            node.tagName !== 'BUTTON' && 
-            node.tagName !== 'A' && ( 
-              node.className instanceof SVGAnimatedString || 
+            node.tagName !== 'BUTTON' &&
+            node.tagName !== 'A' && (
+              node.className instanceof SVGAnimatedString ||
               !node.className.includes('leaflet-control')
             )
           );
@@ -1406,6 +1417,10 @@ angular.module('kommonitorMap').component(
               // of the surrounding document's own language; kept for accessibility/semantics even though
               // the soft hyphens inserted above make the hyphenation itself independent of it
               layer.options.labelLang = labelConfiguration.language;
+              // how far the shrink-to-fit algorithm (labelAutoFontSizeScalingEnabled) may go below
+              // "fontSize" for this label before omitting it entirely - see autoFontSizeScalingMinFontSize
+              // in env_backup.js
+              layer.options.labelMinFontSize = labelConfiguration.autoFontSizeScalingMinFontSize;
 
               // user-configurable label appearance (kommonitorIndicatorLabelStyle), applied 1:1 as inline CSS
               // on the label's <span> by leaflet-mapwithlabels. A background is only given padding/rounded

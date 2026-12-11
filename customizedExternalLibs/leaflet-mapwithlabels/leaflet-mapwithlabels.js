@@ -18,7 +18,10 @@ L.Layer.mergeOptions({
     // KomMonitor customization: lowest font size (px) tried - in 1px steps - before a colliding label
     // is omitted. A short label (e.g. a 2-3 character id) that still sits exactly on its own geometry
     // at a slightly smaller size is preferable to dropping it outright, so this is tried for every
-    // label by default rather than being an opt-in behavior.
+    // label by default rather than being an opt-in behavior. This default is only a fallback for a
+    // layer that doesn't set its own value - for the indicator layer, refreshIndicatorLabels() in
+    // kommonitor-map.component.js overrides it per layer from env_backup.js's
+    // defaultIndicatorLabelConfiguration.autoFontSizeScalingMinFontSize.
     labelMinFontSize: 8,
     // KomMonitor customization: bounding boxes up to this many pixels apart are not treated as a
     // collision at all - avoids dropping a label over a trivial near-miss with a neighboring one
