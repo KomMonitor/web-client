@@ -138,6 +138,14 @@ try {
     propertyName: window.__env.FEATURE_ID_PROPERTY_NAME, // which feature property to label with; FEATURE_NAME_PROPERTY_NAME or FEATURE_ID_PROPERTY_NAME
     fontFamily: "sans-serif",
     fontSize: 12,
+    // lower bound (px) of the "Schriftgröße" input in kommonitorIndicatorLabelStyle - i.e. the
+    // smallest *base* font size an end user may deliberately choose for every label. Independent of
+    // autoFontSizeScalingMinFontSize below: that one only governs how far the automatic shrink-to-fit
+    // algorithm may go *below* whatever base size was chosen here, as a last resort to avoid omitting
+    // a label entirely. Lower this (e.g. for a customer whose end users mostly view the map on small
+    // displays and need more of the ~90 spatial units' labels to fit at once) if 5px base text is
+    // still too large for their needs.
+    minFontSize: 6,
     fontBold: true,
     fontColor: "#000000",
     showBackground: false,
@@ -150,12 +158,21 @@ try {
     maxWidth: 90, // in px; keep in sync with the apparent on-screen size of your spatial units
     maxLines: 2, // 1-3; label texts exceeding this many lines are truncated with an ellipsis ("...")
     hyphenationEnabled: true, // automatic syllable hyphenation at line breaks, via the vendored "hyphen" JS library
-    // whether labels may be shrunk below "fontSize" (down to their own labelMinFontSize, see
-    // leaflet-mapwithlabels.js) so more of them fit without overlapping, and (if several ended up at
-    // very different sizes) a final cosmetic pass evens those differences back out; also toggleable
-    // live by the end user via kommonitorIndicatorLabelStyle. Disabling it means every label is shown
-    // at exactly "fontSize" or not at all.
+    // whether labels may be shrunk below "fontSize" (down to autoFontSizeScalingMinFontSize below) so
+    // more of them fit without overlapping, and (if several ended up at very different sizes) a final
+    // cosmetic pass evens those differences back out; also toggleable live by the end user via
+    // kommonitorIndicatorLabelStyle. Disabling it means every label is shown at exactly "fontSize" or
+    // not at all.
     autoFontSizeScalingEnabled: true,
+    // how far (px) the automatic shrink-to-fit algorithm above may go below the chosen "fontSize" as a
+    // last resort, before giving up and omitting a label entirely (see labelMinFontSize in
+    // leaflet-mapwithlabels.js, kept in sync here by refreshIndicatorLabels() in
+    // kommonitor-map.component.js). Independent of minFontSize above (which only bounds what "fontSize"
+    // itself may deliberately be set to) - e.g. a customer may want every label to normally stay fairly
+    // readable, but still allow the algorithm to drop to a barely-readable size in the densest spot of
+    // the map rather than omitting that label outright. Has no visible effect unless set below "fontSize"
+    // (and autoFontSizeScalingEnabled is on).
+    autoFontSizeScalingMinFontSize: 6,
     // BCP 47 language tag selecting which vendored hyphenation pattern to use (see hyphenationPatternsByLanguage
     // in kommonitor-map.component.js); add a pattern file there (and in webpack.config.js/index.html) for another
     // language. Also set as the "lang" HTML attribute on the label <span> itself, independent of the UI's own language
