@@ -3495,7 +3495,13 @@ angular.module('reportingIndicatorAdd').component('reportingIndicatorAdd', {
 				}
 			}
 			
-			let avg = sum / data.length - noDataCounter;
+			// BUGFIX: the divisor must be the number of valid values, i.e. (data.length - noDataCounter).
+			// Previously noDataCounter was subtracted from the already computed mean (sum / data.length - noDataCounter),
+			// which produced wrong and even negative averages whenever features without data existed
+			// (typically for the whole spatial unit, where many features may be NoData).
+			let validCount = data.length - noDataCounter;
+			// if there are no valid values at all, return NaN, which is formatted as "NoData"
+			let avg = validCount > 0 ? sum / validCount : NaN;
 			avg = Math.round(avg * 100) / 100; // 2 decimal places
 			return avg;
 		}
@@ -3527,7 +3533,9 @@ angular.module('reportingIndicatorAdd').component('reportingIndicatorAdd', {
 				}
 			}
 			
-			let avgChange = sum / data.length - noDataCounter;
+			// BUGFIX: same operator-precedence error as in calculateAvg; divide by the number of valid values only
+			let validCount = data.length - noDataCounter;
+			let avgChange = validCount > 0 ? sum / validCount : NaN;
 			avgChange = Math.round(avgChange * 100) / 100; // 2 decimal places
 			return avgChange;
 		}
