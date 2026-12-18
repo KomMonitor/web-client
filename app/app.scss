@@ -2480,6 +2480,8 @@ fieldset[disabled] {
 // Bootstrap turns off pointer events on a disabled .btn, which hides its title
 .btn:disabled {
   pointer-events: auto;
+  filter: grayscale(0.5);
+  opacity: 0.7;
 }
 
 .btn-circle {
@@ -2636,7 +2638,6 @@ fieldset[disabled] .btn-primary:focus,
 fieldset[disabled] .btn-primary.focus {
   background-color: var(--kommonitor-light);
   border-color: var(--kommonitor-primary);
-  filter: brightness(85%);
 }
 
 /*

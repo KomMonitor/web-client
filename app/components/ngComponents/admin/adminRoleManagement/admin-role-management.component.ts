@@ -324,7 +324,11 @@ export class AdminRoleManagementComponent implements OnInit {
   private applyTableFilter(): void {
     if (this.tableViewSwitcher) {
       this.rowData.set(
-        this.allAccessControl.filter((entry) => this.canManage(entry.organizationalUnitId))
+        this.allAccessControl.filter(
+          (entry) =>
+            this.canManage(entry.organizationalUnitId) ||
+            this.canEditDatasetPermissions(entry.organizationalUnitId)
+        )
       );
     } else {
       this.rowData.set([...this.allAccessControl]);
