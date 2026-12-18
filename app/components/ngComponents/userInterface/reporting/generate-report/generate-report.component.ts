@@ -71,10 +71,16 @@ export class GenerateReportComponent implements OnInit {
     try {
       this.loadingData = true;
 
-      if (format === 'pdf') await this.generatePdfReport();
-      if (format === 'docx') await this.generateWordReport();
-      if (format === 'zip') await this.generateZipFolder();
-      if (format === 'pptx') await this.generatePptxReport();
+      const assertCurrentDownload = await this.reportingService.validateForDisplay();
+      assertCurrentDownload();
+      if (!this.reportingService.workingTemplate.pages.length) {
+        throw new Error('Keine aktuell verfügbaren Berichtsseiten.');
+      }
+
+      if (format === 'pdf') await this.generatePdfReport(assertCurrentDownload);
+      if (format === 'docx') await this.generateWordReport(assertCurrentDownload);
+      if (format === 'zip') await this.generateZipFolder(assertCurrentDownload);
+      if (format === 'pptx') await this.generatePptxReport(assertCurrentDownload);
 
       this.reportingService.changeWorkflowState(this.workflowState.reportingOverview);
 
@@ -89,7 +95,7 @@ export class GenerateReportComponent implements OnInit {
     }
   }
 
-  async generatePptxReport() {
+  async generatePptxReport(assertCurrentDownload: () => void = () => undefined) {
     const doc: any = new pptxgen();
 
     doc.defineLayout({ name: 'A4-landscape', width: 29.7, height: 21 });
@@ -494,7 +500,9 @@ export class GenerateReportComponent implements OnInit {
     // 4. Save the Presentation
 
     const now: any = this.getCurrentDateAndTime();
-    doc.writeFile({ fileName: now + '_KomMonitor-Report.pptx' });
+    const content = await doc.write({ outputType: 'blob' });
+    assertCurrentDownload();
+    saveAs(content, now + '_KomMonitor-Report.pptx');
     this.loadingData = false;
   }
 
@@ -542,7 +550,7 @@ export class GenerateReportComponent implements OnInit {
     return pageWillBeShown;
   }
 
-  async generatePdfReport() {
+  async generatePdfReport(assertCurrentDownload: () => void = () => undefined) {
     // create pdf document
     const doc: any = new jsPDF({
       unit: 'mm',
@@ -857,6 +865,7 @@ export class GenerateReportComponent implements OnInit {
 
     //doc.output("dataurlnewwindow")
     const now = this.getCurrentDateAndTime();
+    assertCurrentDownload();
     doc.save(now + '_KomMonitor-Report.pdf');
     this.loadingData = false;
   }
@@ -1030,7 +1039,7 @@ export class GenerateReportComponent implements OnInit {
     return value * 635;
   }
 
-  async generateZipFolder() {
+  async generateZipFolder(assertCurrentDownload: () => void = () => undefined) {
     // creates a zip folder containing all echarts files
     const zip = new JSZip();
 
@@ -1096,11 +1105,12 @@ export class GenerateReportComponent implements OnInit {
 
     const zipFileName = this.getCurrentDateAndTime() + '_Kommonitor-Report-Grafiken';
     const content = await zip.generateAsync({ type: 'blob' });
+    assertCurrentDownload();
     saveAs(content, zipFileName + '.zip');
     this.loadingData = false;
   }
 
-  async generateWordReport() {
+  async generateWordReport(assertCurrentDownload: () => void = () => undefined) {
     // see docx documentation for more info about the format:
     // https://docx.js.org/#/?id=basic-usage
 
@@ -1601,6 +1611,7 @@ export class GenerateReportComponent implements OnInit {
     const filename = this.getCurrentDateAndTime() + '_KomMonitor-Report';
     // Used to export the file into a .docx file
     const blob = await docx.Packer.toBlob(doc);
+    assertCurrentDownload();
     saveAs(blob, filename + '.docx');
     this.loadingData = false;
   }

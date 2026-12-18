@@ -1,9 +1,11 @@
 :host {
   min-height: 100vh;
+  min-width: 0;
   display: flex;
 
   .sidebar {
     width: 280px;
+    --bs-offcanvas-width: min(280px, 100vw);
     background-color: #222d32;
 
     .sidebar-header {
@@ -37,10 +39,13 @@
       display: flex;
       padding: 10px 15px;
       font-size: 12px;
+      align-items: center;
     }
 
     .nav-pills {
       flex-direction: column;
+      flex: 1;
+      background-color: #222d32;
 
       .nav-item.child,
       .nav-item.grandchild {
@@ -108,6 +113,7 @@
 
   .content-wrapper {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 
@@ -151,6 +157,38 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 991.98px) {
+    .sidebar {
+      overflow-y: auto;
+
+      .nav-pills .nav-item {
+        height: auto;
+        min-height: 34px;
+      }
+
+      .nav-link span {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .content-wrapper {
+      header {
+        height: auto;
+        min-height: 50px;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.5rem 12px;
+      }
+
+      footer {
+        height: auto;
+        min-height: 50px;
+        flex-wrap: wrap;
+        overflow-wrap: anywhere;
+      }
     }
   }
 }

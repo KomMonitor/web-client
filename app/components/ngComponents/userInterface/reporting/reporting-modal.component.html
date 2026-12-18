@@ -1,5 +1,6 @@
 <div
   class="modal-content"
+  [style.visibility]="privateAccessReady ? null : 'hidden'"
   [ngClass]="{ 'content-small': isWorkflowState(workflowState.workflowSelect) }"
 >
   <div class="modal-header">

@@ -56,6 +56,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'spatial-access-grants',
+        loadComponent: () =>
+          import('components/ngComponents/admin/adminSpatialAccessGrants/admin-spatial-access-grants.component').then(
+            (m) => m.AdminSpatialAccessGrantsComponent
+          ),
+      },
+      {
         path: 'indicators',
         loadComponent: () =>
           import('components/ngComponents/admin/adminIndicatorsManagement/admin-indicators-management.component').then(

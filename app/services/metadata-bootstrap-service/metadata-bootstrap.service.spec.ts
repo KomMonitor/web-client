@@ -1,4 +1,7 @@
+import { ProcessesApiService } from 'services/processes-api-service/processes-api.service';
+import { ProcessCatalogStoreService } from 'services/process-catalog-store-service/process-catalog-store.service';
 import { TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
 
 import { AccessControlService } from 'services/access-control-service/access-control.service';
 import { AuthService } from 'services/auth-service/auth.service';
@@ -14,6 +17,7 @@ import { TopicHierarchyStoreService } from 'services/topic-hierarchy-store-servi
 import { TopicMetadataStoreService } from 'services/topic-metadata-store-service/topic-metadata-store.service';
 
 import { MetadataBootstrapService, MetadataLoadingState } from './metadata-bootstrap.service';
+import { SelectionStateService } from 'services/selection-state-service/selection-state.service';
 
 /** Minimal manually-resolvable promise for controlling async timing in tests. */
 function deferred<T = void>() {
@@ -30,6 +34,8 @@ describe('MetadataBootstrapService', () => {
   let service: MetadataBootstrapService;
 
   let authService: {
+    authorizationContext$: any;
+    getAuthorizationContext: jest.Mock;
     isAuthenticated: jest.Mock;
     loadUserProfile: jest.Mock;
     getTokenParsed: jest.Mock;
@@ -47,7 +53,20 @@ describe('MetadataBootstrapService', () => {
   let tooltip: { applyToAllOptions: jest.Mock };
 
   beforeEach(() => {
+    const changes = new BehaviorSubject(0);
+    let fingerprint: string | undefined;
     authService = {
+      authorizationContext$: changes.asObservable(),
+      getAuthorizationContext: jest.fn(() => {
+        const current = JSON.stringify(
+          authService.isAuthenticated() ? authService.getTokenParsed() : null
+        );
+        if (current !== fingerprint) {
+          fingerprint = current;
+          changes.next(changes.value + 1);
+        }
+        return changes.value;
+      }),
       isAuthenticated: jest.fn().mockReturnValue(false),
       loadUserProfile: jest.fn(),
       getTokenParsed: jest.fn().mockReturnValue({}),
@@ -67,6 +86,14 @@ describe('MetadataBootstrapService', () => {
     TestBed.configureTestingModule({
       providers: [
         MetadataBootstrapService,
+        {
+          provide: ProcessesApiService,
+          useValue: { fetchSchedules: jest.fn().mockResolvedValue([]) },
+        },
+        {
+          provide: ProcessCatalogStoreService,
+          useValue: { loadCatalogue: jest.fn().mockResolvedValue([]), invalidate: jest.fn() },
+        },
         { provide: AuthService, useValue: authService },
         { provide: CacheHelperServiceService, useValue: cacheHelper },
         {
@@ -138,6 +165,68 @@ describe('MetadataBootstrapService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  it('PERSON-01 reloads completed metadata for a different subject with identical roles', async () => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.getTokenParsed.mockReturnValue({
+      iss: 'synthetic',
+      sub: 'P02',
+      realm_access: { roles: ['viewer'] },
+    });
+    await service.fetchAllMetadata();
+    authService.getTokenParsed.mockReturnValue({
+      iss: 'synthetic',
+      sub: 'P05',
+      realm_access: { roles: ['viewer'] },
+    });
+    await service.ensureMetadataLoaded();
+    expect(cacheHelper.fetchIndicatorsMetadata).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops late metadata from the previous person without blocking the next load', async () => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.getTokenParsed.mockReturnValue({ iss: 'fixture', sub: 'P02' });
+    const old = deferred<any[]>();
+    cacheHelper.fetchIndicatorsMetadata.mockReturnValueOnce(old.promise);
+    const previous = service.fetchAllMetadata();
+    await new Promise((r) => setTimeout(r, 0));
+    const indicators = TestBed.inject(IndicatorMetadataStoreService);
+    jest.mocked(indicators.setIndicators).mockClear();
+    authService.getTokenParsed.mockReturnValue({ iss: 'fixture', sub: 'P05' });
+    const current = service.ensureMetadataLoaded();
+    await new Promise((r) => setTimeout(r, 0));
+    const nextLoadStarted = cacheHelper.fetchIndicatorsMetadata.mock.calls.length === 2;
+    if (!nextLoadStarted) old.resolve([{ indicatorId: 'old-private' }]);
+    await current;
+    expect(nextLoadStarted).toBe(true);
+    expect(service.metadataLoadingState).toBe(MetadataLoadingState.COMPLETE);
+    old.resolve([{ indicatorId: 'old-private' }]);
+    await previous;
+    expect(indicators.setIndicators).not.toHaveBeenCalledWith([{ indicatorId: 'old-private' }]);
+    expect(service.metadataLoadingState).toBe(MetadataLoadingState.COMPLETE);
+  });
+
+  it('clears old selections and metadata synchronously when logout becomes anonymous', async () => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.getTokenParsed.mockReturnValue({ iss: 'fixture', sub: 'P02' });
+    await service.fetchAllMetadata();
+    const selection = TestBed.inject(SelectionStateService);
+    selection.selectedIndicator = { indicatorId: 'private' };
+    selection.selectedSpatialUnit = { spatialUnitId: 'private-unit' };
+    selection.allFeaturesSum.set(30691);
+    authService.isAuthenticated.mockReturnValue(false);
+    authService.getAuthorizationContext();
+    expect(selection.selectedIndicator).toBeUndefined();
+    expect(selection.selectedSpatialUnit).toBeUndefined();
+    expect(selection.allFeaturesSum()).toBeUndefined();
+    expect(service.currentKeycloakUser).toBeUndefined();
+    expect(TestBed.inject(IndicatorMetadataStoreService).setIndicators).toHaveBeenLastCalledWith(
+      []
+    );
+    expect(service.metadataLoadingState).toBe(MetadataLoadingState.NONE);
+    await service.ensureMetadataLoaded();
+    expect(service.metadataLoadingState).toBe(MetadataLoadingState.COMPLETE);
   });
 
   it('resolves only after all source fetches complete and signals COMPLETE', async () => {

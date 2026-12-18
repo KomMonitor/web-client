@@ -502,6 +502,37 @@ describe('KommonitorMapComponent', () => {
       expect(indicatorFeature().options).toMatchObject({ fillOpacity: 1, opacity: 1 });
     });
 
+    it('PERSON-02 completes an empty render without asking Leaflet to fit invalid bounds', () => {
+      jest.useFakeTimers();
+      try {
+        showIndicator();
+        const map = (component as any).map;
+        map.fitBounds.mockImplementation((bounds: L.LatLngBounds) => {
+          if (!bounds.isValid()) throw new Error('Bounds are not valid.');
+        });
+        const empty = dataset();
+        empty.geoJSON.features = [];
+        component.loadingData = true;
+        expect(() =>
+          (component as any)._replaceIndicatorLayer(empty, 'Stadtteile', '2024-01-01', false)
+        ).not.toThrow();
+        jest.runOnlyPendingTimers();
+        expect(component.loadingData).toBe(false);
+        expect((component as any).currentIndicatorLayer?.getLayers().length ?? 0).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('discards selections outside the freshly rendered server feature set', () => {
+      const filters = TestBed.inject(FilterHelperService);
+      filters.addFeatureToSelection({ properties: { ID: 'revoked' } });
+      filters.addFeatureToSelection({ properties: { ID: 'A' } });
+      showIndicator();
+      expect([...filters.selectedIndicatorFeatureIds.keys()]).toEqual(['A']);
+      expect(filters.selectedIndicatorFeatureIds.get('A')).toBe(indicatorFeature().feature);
+    });
+
     it('keeps the transparency the user set when the indicator is replaced', () => {
       showIndicator();
       registry().setOpacity('indicator', 0);

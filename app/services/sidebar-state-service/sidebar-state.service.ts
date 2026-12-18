@@ -1,4 +1,6 @@
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { SelectionStateService } from 'services/selection-state-service/selection-state.service';
 import { MapService } from 'services/map-service/map.service';
 
 /** DOM id of a dockable sidebar panel. */
@@ -29,6 +31,8 @@ export type ActiveSidebarElement = SidebarElement | '';
  */
 @Injectable({ providedIn: 'root' })
 export class SidebarStateService {
+  private privateAccess = inject(PrivateResultAccessService);
+  private selection = inject(SelectionStateService);
   private mapService = inject(MapService);
 
   /** DOM ids of the sidebar buttons that belong to the diagram submenu. */
@@ -73,6 +77,22 @@ export class SidebarStateService {
    * changes the available map width).
    */
   toggleActive(id: SidebarElement) {
+    if (
+      this._activeElement() !== id &&
+      this.privateAccess.isMarked(this.selection.selectedIndicator)
+    ) {
+      return this.privateAccess
+        .ensureAvailable(this.selection.selectedIndicator, this.selection.selectedSpatialUnit)
+        .then((assertCurrent) => {
+          assertCurrent();
+          this.activateToggle(id);
+        })
+        .catch(() => undefined);
+    }
+    return this.activateToggle(id);
+  }
+
+  private activateToggle(id: SidebarElement) {
     this._activeElement.update((current) => (current === id ? '' : id));
     this.mapService.setMapRecenterState({ recenter: true, resize: true, fitToDataExtent: false });
   }

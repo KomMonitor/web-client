@@ -1,4 +1,7 @@
 import { CommonModule } from '@angular/common';
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
+import { TranslateService } from '@ngx-translate/core';
+import { AuthService } from 'services/auth-service/auth.service';
 import { Component, DestroyRef, effect, inject, OnInit, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -58,6 +61,56 @@ import { SpatialUnitNotificationModalComponent } from '../spatialUnitNotificatio
   ],
 })
 export class KommonitorLegendComponent implements OnInit {
+  private privateAccess = inject(PrivateResultAccessService);
+
+  toggleLegend(): void {
+    if (this.legendVisible || !this.privateAccess.isMarked(this.selectionState.selectedIndicator)) {
+      this.legendVisible = !this.legendVisible;
+      return;
+    }
+    this.privateAccess
+      .ensureAvailable(
+        this.selectionState.selectedIndicator,
+        this.selectionState.selectedSpatialUnit
+      )
+      .then((assertCurrent) => {
+        assertCurrent();
+        this.legendVisible = true;
+      })
+      .catch(() => {
+        this.legendVisible = true;
+      });
+  }
+
+  changeStatisticsVisibility(collapsed: boolean): void {
+    if (collapsed || !this.privateAccess.isMarked(this.selectionState.selectedIndicator)) {
+      this.isStatisticCollapsed = collapsed;
+      return;
+    }
+    this.isStatisticCollapsed = true;
+    this.privateAccess
+      .ensureAvailable(
+        this.selectionState.selectedIndicator,
+        this.selectionState.selectedSpatialUnit
+      )
+      .then((assertCurrent) => {
+        assertCurrent();
+        this.isStatisticCollapsed = false;
+      })
+      .catch(() => undefined);
+  }
+  private authService = inject(AuthService);
+  private translate = inject(TranslateService, { optional: true });
+  protected get dataStatusText(): string {
+    const english = this.translate?.currentLang === 'en';
+    return this.selectionState.indicatorDataState() === 'empty'
+      ? english
+        ? 'No features available for this selection.'
+        : 'Für diese Auswahl sind keine Raumeinheiten vorhanden.'
+      : english
+        ? 'The map data could not be loaded.'
+        : 'Die Kartendaten konnten nicht geladen werden.';
+  }
   protected chartDisplayState = inject(ChartDisplayStateService);
   private indicatorValueService = inject(IndicatorValueService);
   protected selectionState = inject(SelectionStateService);
@@ -82,7 +135,7 @@ export class KommonitorLegendComponent implements OnInit {
   elementVisibilityData: any;
   visualStyleData: any;
 
-  dateAsDate!: Date;
+  dateAsDate: Date | undefined;
   containsZeroValues!: any;
   containsNegativeValues!: any;
   containsOutliers_high!: any;
@@ -242,10 +295,22 @@ export class KommonitorLegendComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.spatialUnitHierarchyService.fetchAllHierarchies().then((hierarchies) => {
-      this.hierarchies = hierarchies;
-      this.tryApplyInitialHierarchy();
-    });
+    this.authService.getAuthorizationContext();
+    this.authService.authorizationContext$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((context) => {
+        this.hierarchies = [];
+        this.selectedHierarchyId = undefined;
+        this.activeHierarchyMemberLevels = undefined;
+        this.actualSelectedSpatialUnitId = undefined;
+        this.datePickerDate = undefined;
+        this.dateAsDate = undefined;
+        this.spatialUnitHierarchyService.fetchAllHierarchies().then((hierarchies) => {
+          if (context !== this.authService.getAuthorizationContext()) return;
+          this.hierarchies = hierarchies;
+          this.tryApplyInitialHierarchy();
+        });
+      });
 
     $(document).ready(function () {
       $('.nav li.disabled a').click(function () {
@@ -263,6 +328,7 @@ export class KommonitorLegendComponent implements OnInit {
 
     // todo del timeout
     setTimeout(() => {
+      if (!this.selectionState.selectedDate) return;
       const dateComponents = this.selectionState.selectedDate.split('-');
       this.dateAsDate = new Date(
         Number(dateComponents[0]),
@@ -386,10 +452,11 @@ export class KommonitorLegendComponent implements OnInit {
 
   /** Fetches the hierarchy's members and activates it as the current hierarchy filter. */
   private async activateHierarchy(hierarchy: SpatialUnitHierarchyOverviewType): Promise<boolean> {
+    const context = this.authService.getAuthorizationContext();
     const hierarchyMembers = await this.spatialUnitHierarchyService.fetchHierarchyMembers(
       hierarchy.hierarchyId
     );
-    if (!hierarchyMembers) {
+    if (!hierarchyMembers || context !== this.authService.getAuthorizationContext()) {
       return false;
     }
     this.selectedHierarchyId = hierarchy.hierarchyId;

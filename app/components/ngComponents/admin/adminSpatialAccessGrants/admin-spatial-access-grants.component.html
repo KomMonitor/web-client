@@ -1,0 +1,135 @@
+<app-admin-content-view
+  [title]="'ADMIN_SPATIAL_ACCESS_GRANTS.TITLE' | translate"
+  [description]="'ADMIN_SPATIAL_ACCESS_GRANTS.DESCRIPTION' | translate"
+  [controlsTemplate]="controls"
+  [contentTemplate]="content"
+/>
+<ng-template #controls>
+  <button
+    type="button"
+    class="btn btn-success btn-sm"
+    [disabled]="!manageableUnits().length || port?.loading()"
+    (click)="edit()"
+  >
+    {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.CREATE' | translate }}
+  </button>
+</ng-template>
+<ng-template #content>
+  <p class="alert alert-info">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.SCOPE_HINT' | translate }}</p>
+  <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ADMIN_HINT' | translate }}</p>
+  @if (!port) {
+    <p role="status" class="alert alert-warning">
+      {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.UNAVAILABLE' | translate }}
+    </p>
+  }
+  <div class="grant-filters">
+    <label for="grant-spatial-filter">{{
+      'ADMIN_SPATIAL_ACCESS_GRANTS.SPATIAL_UNIT' | translate
+    }}</label>
+    <select
+      id="grant-spatial-filter"
+      class="form-select"
+      [ngModel]="spatialFilter()"
+      (ngModelChange)="spatialFilter.set($event); reload()"
+    >
+      <option value="">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ALL' | translate }}</option>
+      @for (unit of units(); track unit.spatialUnitId) {
+        <option [value]="unit.spatialUnitId">{{ unit.spatialUnitLevel }}</option>
+      }
+    </select>
+    <label for="grant-group-filter">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GROUP' | translate }}</label>
+    <select
+      id="grant-group-filter"
+      class="form-select"
+      [ngModel]="groupFilter()"
+      (ngModelChange)="groupFilter.set($event); reload()"
+    >
+      <option value="">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ALL' | translate }}</option>
+      @for (group of groups(); track group.id) {
+        <option [value]="group.id">{{ group.name }}</option>
+      }
+    </select>
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="!port || port.loading()"
+      (click)="reload()"
+    >
+      {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.RELOAD' | translate }}
+    </button>
+  </div>
+  @if (port?.loading()) {
+    <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.LOADING' | translate }}</p>
+  } @else {
+    <div
+      class="table-responsive"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.TITLE' | translate"
+    >
+      <table class="table table-striped align-middle grant-table">
+        <caption class="visually-hidden">
+          {{
+            'ADMIN_SPATIAL_ACCESS_GRANTS.TITLE' | translate
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.SPATIAL_UNIT' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GROUP' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.NAME' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.AREAS' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GEORESOURCES' | translate }}</th>
+            <th scope="col">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.STATUS' | translate }}</th>
+            <th scope="col" class="grant-actions">
+              {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.ACTIONS' | translate }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (grant of grants(); track grant.id) {
+            <tr>
+              <td>{{ unitName(grant.spatialUnitId) }}</td>
+              <td>{{ groupName(grant.organizationalUnitId) }}</td>
+              <td>{{ grant.name }}</td>
+              <td>{{ grant.featureIds.length }}</td>
+              <td>{{ grant.georesourceIds.length }}</td>
+              <td><app-grant-assignment-status [grant]="grant" /></td>
+              <td class="grant-actions">
+                <div class="grant-action-buttons">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning"
+                    [title]="'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' | translate"
+                    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.EDIT' | translate"
+                    [disabled]="!canManage(grant)"
+                    (click)="edit(grant)"
+                  >
+                    <i class="fas fa-pencil-alt fa-fw" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    [title]="'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate"
+                    [attr.aria-label]="'ADMIN_SPATIAL_ACCESS_GRANTS.DELETE' | translate"
+                    [disabled]="!canManage(grant)"
+                    (click)="remove(grant)"
+                  >
+                    <i class="fas fa-trash fa-fw" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" role="status">
+                {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.EMPTY' | translate }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <app-grant-preview [units]="manageableUnits()" [groups]="groups()" />
+</ng-template>

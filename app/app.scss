@@ -825,11 +825,13 @@ pre.CodeMirror-line {
 }
 
 .dropdown-menu-center {
-  left: 50% !important;
-  right: auto !important;
+  // Bootstrap/Popper owns placement. Overriding its inline transform removes
+  // the vertical offset and puts the menu on top of its trigger.
+  // The standalone line-pattern picker centers its own non-Popper menu.
   text-align: center !important;
-  transform: translate(-50%, 0) !important;
   min-width: fit-content;
+  max-height: min(300px, 50vh);
+  overflow-y: auto;
 }
 
 /* required to increase drowdown menu z-index in oder to let layer export options overlap menu buttons and map */

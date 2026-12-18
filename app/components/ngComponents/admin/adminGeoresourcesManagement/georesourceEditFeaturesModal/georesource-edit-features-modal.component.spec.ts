@@ -1,8 +1,11 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { Component, EventEmitter, Input, NO_ERRORS_SCHEMA, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { GeoresourceMetadataStoreService } from 'services/georesource-metadata-store-service/georesource-metadata-store.service';
 import { TranslateModule } from '@ngx-translate/core';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { BatchUpdateService } from 'services/batch-update-service/batch-update.service';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -136,12 +139,19 @@ describe('GeoresourceEditFeaturesModalComponent', () => {
     TestBed.configureTestingModule({
       imports: [GeoresourceEditFeaturesModalComponent, TranslateModule.forRoot()],
       providers: [
+        {
+          provide: GeoresourceMetadataStoreService,
+          useValue: { availableGeoresources: [], getGeoresourceMetadataById: jest.fn() },
+        },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { enableKeycloakSecurity: true } },
+        {
+          provide: EnvConfigService,
+          useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true },
+        },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -195,6 +205,108 @@ describe('GeoresourceEditFeaturesModalComponent', () => {
 
     fixture = TestBed.createComponent(GeoresourceEditFeaturesModalComponent);
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
+  });
+
+  importDialogContract('geo-update', () => component);
+
+  it('keeps distinct validity groups and current metadata for two real parent targets through the existing batch service', async () => {
+    const store = TestBed.inject(GeoresourceMetadataStoreService);
+    const datasets = [
+      {
+        georesourceId: 'geo-a',
+        datasetName: 'A',
+        ownerId: 'owner-a',
+        permissions: ['role-a'],
+        isPublic: false,
+      },
+      {
+        georesourceId: 'geo-b',
+        datasetName: 'B',
+        ownerId: 'owner-b',
+        permissions: ['role-b'],
+        isPublic: true,
+      },
+    ];
+    store.availableGeoresources = datasets as any;
+    (store.getGeoresourceMetadataById as jest.Mock).mockImplementation((id) =>
+      datasets.find((item) => item.georesourceId === id)
+    );
+    const cache = TestBed.inject(CacheHelperServiceService);
+    cache.fetchSingleGeoresourceMetadata = jest.fn(async (id) =>
+      datasets.find((item) => item.georesourceId === id)
+    ) as any;
+    const helper = TestBed.inject(KommonitorImporterHelperService);
+    helper.updateGeoresource = KommonitorImporterHelperService.prototype.updateGeoresource.bind({
+      http: TestBed.inject(HttpClient),
+      targetUrlToImporterService: '/importer/',
+    });
+    helper.importerResponseContainsErrors = (response) => !!response.errors?.length;
+    const [first, second] = component.assistantChoices!;
+    component.editForm.controls.periodOfValidity.patchValue({
+      startDate: '2024-01-01',
+      endDate: '2024-12-31',
+    });
+    component.editForm.controls.isPartialUpdate.setValue(true);
+    const targetA = first.createTarget();
+    component.editForm.controls.periodOfValidity.patchValue({
+      startDate: '2025-01-01',
+      endDate: '2025-12-31',
+    });
+    component.editForm.controls.isPartialUpdate.setValue(false);
+    const targetB = second.createTarget();
+    second.activate?.();
+    const periodB = component.editForm.controls.periodOfValidity;
+    first.activate?.();
+    expect(component.editForm.controls.periodOfValidity).not.toBe(periodB);
+    expect(component.editForm.controls.periodOfValidity.controls.startDate.value).toBe(
+      '2024-01-01'
+    );
+    expect(targetA.validate()).toEqual([]);
+    expect(targetB.validate()).toEqual([]);
+    const rows = [targetA, targetB].map((target, index) => ({
+      ...target.prepareBatchTarget!(),
+      label: `geo-${index}`,
+      converter: {} as any,
+      datasource: {} as any,
+      propertyMapping: {},
+      definitions: {
+        converter: { name: 'GeoJSON', mimeType: 'application/geo+json' },
+        dataSource: { type: 'FILE', parameters: [{ name: 'NAME', value: `source-${index}` }] },
+      },
+    }));
+    expect(rows.map((row) => row.targetState)).toEqual(
+      datasets.map(({ ownerId, permissions, isPublic }) => ({ ownerId, permissions, isPublic }))
+    );
+    const http = TestBed.inject(HttpTestingController);
+    const pending = TestBed.inject(BatchUpdateService).runBatchUpdate('georesource', rows, {
+      beforeRow: async (row, index) => {
+        const fresh = await [targetA, targetB][index].refreshBatchTarget!();
+        expect(fresh).toEqual({
+          resourceId: row.resourceId,
+          putBody: row.putBody,
+          targetState: row.targetState,
+        });
+      },
+    });
+    for (const [index, year] of [2024, 2025].entries()) {
+      for (const dryRun of [true, false]) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const request = http.expectOne('/importer/georesources/update');
+        expect(request.request.body.georesourceId).toBe(datasets[index].georesourceId);
+        expect(request.request.body.georesourcePutBody.periodOfValidity).toEqual({
+          startDate: `${year}-01-01`,
+          endDate: `${year}-12-31`,
+        });
+        expect(request.request.body.georesourcePutBody.isPartialUpdate).toBe(index === 0);
+        expect(request.request.body.dryRun).toBe(dryRun);
+        request.flush({ errors: [], importedFeatures: ['001'] });
+      }
+    }
+    expect((await pending).map((item) => item.status)).toEqual(['success', 'success']);
+    expect(cache.fetchSingleGeoresourceMetadata).toHaveBeenNthCalledWith(1, 'geo-a');
+    expect(cache.fetchSingleGeoresourceMetadata).toHaveBeenNthCalledWith(2, 'geo-b');
+    http.verify();
   });
 
   it('should create', () => {

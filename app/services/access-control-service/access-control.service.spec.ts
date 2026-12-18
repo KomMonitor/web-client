@@ -20,6 +20,46 @@ describe('AccessControlService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('clears inherited admin and group metadata on a narrower token or logout', () => {
+    (window as any).__env.keycloakKomMonitorAdminRoleName = 'kommonitor-creator';
+    service.applyLoginStateFromToken({
+      realm_access: { roles: ['kommonitor-creator'] },
+      groups: ['/Town'],
+    });
+    expect(service.isRealmAdmin).toBe(true);
+    service.applyLoginStateFromToken({ realm_access: { roles: ['viewer'] } });
+    expect(service.isRealmAdmin).toBe(false);
+    expect(service.currentKeycloakLoginGroups).toEqual([]);
+    expect(service.currentKeycloakLoginGroupNames).toEqual([]);
+    service.applyLoginStateFromToken(undefined);
+    expect(service.currentKeycloakLoginRoles).toEqual([]);
+  });
+
+  describe('canManageSpatialAccessGrantsOf', () => {
+    it('accepts creator permission on the target spatial unit without an admin role', () => {
+      expect(
+        service.canManageSpatialAccessGrantsOf({ userPermissions: ['creator', 'viewer'] })
+      ).toBe(true);
+    });
+
+    it.each([
+      undefined,
+      null,
+      {},
+      { userPermissions: [] },
+      { userPermissions: ['editor', 'viewer'] },
+    ])('rejects a target without creator permission (%j)', (spatialUnit) => {
+      service.currentKeycloakLoginRoles = ['Town.unit-resources-creator'];
+      expect(service.canManageSpatialAccessGrantsOf(spatialUnit)).toBe(false);
+    });
+
+    it('allows the configured administrator without target permissions', () => {
+      (window as any).__env.keycloakKomMonitorAdminRoleName = 'kommonitor-creator';
+      service.currentKeycloakLoginRoles = ['kommonitor-creator'];
+      expect(service.canManageSpatialAccessGrantsOf({})).toBe(true);
+    });
+  });
+
   it('re-derives permission checks read reactively once the login roles arrive', () => {
     // The roles are applied after the first render (metadata bootstrap); an
     // OnPush template calling checkCreatePermission() must see the change.

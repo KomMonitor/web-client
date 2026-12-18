@@ -53,15 +53,31 @@ export class ExportMenuModalComponent {
     const exportType = this.stateSrvc.exportType();
 
     let request$: Observable<any>;
+    let indicators: { indicator_id: string; spatial_unit_ids?: string[] }[] = [];
     switch (exportType) {
       case 'single':
-        request$ = this.exportSrvc.executeSingleExport(this.buildSingleExportParams(crs));
+        {
+          const params = this.buildSingleExportParams(crs);
+          indicators = params.indicators ?? [];
+          request$ = this.exportSrvc.executeSingleExport(params);
+        }
         break;
       case 'spatialUnit':
-        request$ = this.exportSrvc.executeSpatialUnitExport(this.buildSpatialUnitExportParams(crs));
+        {
+          const params = this.buildSpatialUnitExportParams(crs);
+          indicators = params.indicators.map((item) => ({
+            ...item,
+            spatial_unit_ids: [params.spatial_unit_id],
+          }));
+          request$ = this.exportSrvc.executeSpatialUnitExport(params);
+        }
         break;
       case 'multiple':
-        request$ = this.exportSrvc.executeMultipleExport(this.buildMultipleExportParams(crs));
+        {
+          const params = this.buildMultipleExportParams(crs);
+          indicators = params.indicators;
+          request$ = this.exportSrvc.executeMultipleExport(params);
+        }
         break;
     }
 
@@ -73,7 +89,7 @@ export class ExportMenuModalComponent {
             this.notificationSrvc.showSuccess(
               'Export wurde erstellt. Der Download wird gestartet …'
             );
-            return this.downloadFile(result.file.href);
+            return this.exportSrvc.downloadResult(result.file.href, indicators);
           }
           return EMPTY;
         }),

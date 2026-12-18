@@ -111,6 +111,11 @@ export class AccessControlService {
    * bootstrap should not own auth state derivation).
    */
   applyLoginStateFromToken(tokenParsed: KeycloakTokenParsed | undefined) {
+    this.isRealmAdmin = false;
+    this.currentKeycloakLoginGroups = [];
+    this.currentKeycloakLoginGroupNames = [];
+    this.currentKomMonitorLoginRoleNames = [];
+    this.currentKomMonitorLoginOrganizationalUnits = [];
     if (tokenParsed && tokenParsed.realm_access && tokenParsed.realm_access.roles) {
       this.currentKeycloakLoginRoles = tokenParsed.realm_access.roles;
       if (
@@ -211,6 +216,13 @@ export class AccessControlService {
     this.accessControl_map = new Map(input.map((e) => [e.organizationalUnitId, e]));
     this.accessControl = Array.from(this.accessControl_map.values());
     this.updateAvailableRoles();
+  }
+
+  /** Mirrors the server's target-level management rule; the server remains authoritative. */
+  canManageSpatialAccessGrantsOf(
+    spatialUnit: { userPermissions?: readonly string[] } | null | undefined
+  ): boolean {
+    return this.checkAdminPermission() || !!spatialUnit?.userPermissions?.includes('creator');
   }
 
   checkAdminPermission() {

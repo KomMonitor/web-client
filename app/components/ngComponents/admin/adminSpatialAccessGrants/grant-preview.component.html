@@ -1,0 +1,96 @@
+<section aria-labelledby="grant-preview-title" class="grant-preview">
+  <h2 id="grant-preview-title">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_TITLE' | translate }}</h2>
+  <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_CONTEXT' | translate }}</p>
+  <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_JOIN_HINT' | translate }}</p>
+  <div class="preview-controls">
+    <div>
+      <label for="preview-unit">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.SPATIAL_UNIT' | translate }}</label>
+      <select
+        id="preview-unit"
+        class="form-select"
+        [ngModel]="spatialUnitId()"
+        (ngModelChange)="select($event, organizationalUnitId())"
+      >
+        <option value="">
+          {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_CHOOSE_UNIT' | translate }}
+        </option>
+        @for (unit of units; track unit.spatialUnitId) {
+          <option [value]="unit.spatialUnitId">{{ unit.spatialUnitLevel }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="preview-group">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.GROUP' | translate }}</label>
+      <select
+        id="preview-group"
+        class="form-select"
+        [ngModel]="organizationalUnitId()"
+        (ngModelChange)="select(spatialUnitId(), $event)"
+      >
+        <option value="">
+          {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_CHOOSE_GROUP' | translate }}
+        </option>
+        @for (group of groups; track group.id) {
+          <option [value]="group.id">{{ group.name }}</option>
+        }
+      </select>
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      (click)="load()"
+      [disabled]="loading() || !spatialUnitId() || !organizationalUnitId()"
+    >
+      {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_LOAD' | translate }}
+    </button>
+  </div>
+  <div [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_LOADING' | translate }}</p>
+    } @else if (error()) {
+      <p role="alert" class="alert alert-danger">
+        {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.' + error() | translate }}
+      </p>
+    } @else if (result(); as effective) {
+      <p role="status" class="preview-result">
+        {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_' + effective.resultType | translate }}
+        @if (effective.resultType !== 'KEIN_LESERECHT') {
+          @if (mapError()) {
+            @if (effective.resultType === 'TEILMENGE') {
+              {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_COUNT_ONLY' | translate: { count: count() } }}
+            }
+          } @else {
+            {{
+              'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_COUNT'
+                | translate: { count: count(), total: areas().length }
+            }}
+          }
+        }
+      </p>
+      @if (effective.resultType === 'UNBESCHRAENKT') {
+        <p role="note" class="alert alert-info preview-unrestricted-hint">
+          {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_UNRESTRICTED_HINT' | translate }}
+        </p>
+      }
+      @if (effective.resultType !== 'KEIN_LESERECHT') {
+        @if (mapError()) {
+          <p role="alert" class="alert alert-warning">
+            {{ 'ADMIN_SPATIAL_ACCESS_GRANTS.' + mapError() | translate }}
+          </p>
+        } @else {
+          <app-spatial-access-grant-map
+            [areas]="areas()"
+            [highlight]="highlighted()"
+            [readonly]="true"
+            [readonlyHint]="'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_READONLY' | translate"
+          />
+          @if (effective.resultType === 'TEILMENGE' && !count()) {
+            <p>{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_EMPTY_SUBSET' | translate }}</p>
+          }
+        }
+      }
+    } @else {
+      <p role="status">{{ 'ADMIN_SPATIAL_ACCESS_GRANTS.PREVIEW_INITIAL' | translate }}</p>
+    }
+  </div>
+</section>

@@ -13,6 +13,38 @@ export class AuthService {
   private envConfigService = inject(EnvConfigService);
 
   private auth: Keycloak | undefined;
+  private contextBlocked = false;
+  private contextFingerprint: string | undefined;
+  private readonly contextSubject = new BehaviorSubject<number>(0);
+  readonly authorizationContext$ = this.contextSubject.asObservable();
+
+  /** In-memory generation only. Neither tokens nor personal cache keys are persisted. */
+  getAuthorizationContext(): number {
+    const parsed = this.isAuthenticated() ? this.getTokenParsed() : undefined;
+    const fingerprint = JSON.stringify(
+      parsed
+        ? {
+            issuer: parsed.iss,
+            subject: parsed.sub,
+            client: parsed.azp,
+            audience: parsed.aud,
+            roles: [...(parsed.realm_access?.roles ?? [])].sort(),
+            resources: parsed.resource_access,
+            groups: parsed['groups'],
+          }
+        : null
+    );
+    if (fingerprint !== this.contextFingerprint) {
+      this.contextFingerprint = fingerprint;
+      this.contextSubject.next(this.contextSubject.value + 1);
+    }
+    return this.contextSubject.value;
+  }
+
+  private discardAuthorizationContext(): void {
+    this.contextBlocked = true;
+    this.getAuthorizationContext();
+  }
 
   private readonly _tokenExpirationMs$ = new BehaviorSubject<number>(30 * 60 * 1000);
   readonly tokenExpirationMs$: Observable<number> = this._tokenExpirationMs$.asObservable();
@@ -20,6 +52,17 @@ export class AuthService {
   async initKeycloak(): Promise<void> {
     if (this.envConfigService.enableKeycloakSecurity) {
       const keycloakAdapter = this.createKeycloakAdapter();
+      const synchronize = () => {
+        this.auth = keycloakAdapter;
+        this.contextBlocked = false;
+        this.getAuthorizationContext();
+      };
+      keycloakAdapter.onAuthSuccess = synchronize;
+      keycloakAdapter.onAuthRefreshSuccess = () => {
+        if (!this.contextBlocked) this.getAuthorizationContext();
+      };
+      keycloakAdapter.onAuthLogout = () => this.discardAuthorizationContext();
+      keycloakAdapter.onAuthRefreshError = () => this.discardAuthorizationContext();
 
       // https://www.keycloak.org/docs/latest/securing_apps/#session-status-iframe
       // https://www.keycloak.org/docs/latest/securing_apps/#_modern_browsers
@@ -32,6 +75,7 @@ export class AuthService {
         .then((authenticated) => {
           console.log(authenticated ? 'User is authenticated!' : 'User is not authenticated!');
           this.auth = keycloakAdapter;
+          this.getAuthorizationContext();
           // an anonymous visitor has no refresh token, so the interval would
           // immediately read an expired session and show a bogus "please log
           // in again" warning
@@ -40,6 +84,8 @@ export class AuthService {
           }
         })
         .catch(() => {
+          this.auth = undefined;
+          this.discardAuthorizationContext();
           console.log(
             'Failed to initialize authentication adapter. Will try to bootstrap application without keycloak security'
           );
@@ -74,7 +120,7 @@ export class AuthService {
   }
 
   hasAdminRights(): boolean {
-    if (!this.auth) {
+    if (!this.isAuthenticated()) {
       return false;
     }
     const tokenParsed = this.getTokenParsed();
@@ -89,11 +135,11 @@ export class AuthService {
   }
 
   public isAuthenticated(): boolean {
-    return this.auth?.authenticated ?? false;
+    return !this.contextBlocked && (this.auth?.authenticated ?? false);
   }
 
   public getToken(): string | undefined {
-    return this.auth?.token;
+    return this.contextBlocked ? undefined : this.auth?.token;
   }
 
   /**
@@ -108,21 +154,23 @@ export class AuthService {
     // unauthenticated, so `this.auth` alone is not enough of a check: calling
     // updateToken() without a refresh token rejects and would bounce an
     // anonymous visitor to the login screen on the very first request.
-    if (!this.auth?.token) {
+    if (this.contextBlocked || !this.auth?.token) {
       return undefined;
     }
     try {
       await this.auth.updateToken(minValidity);
     } catch {
+      this.discardAuthorizationContext();
       console.error('Failed to refresh Keycloak token. Redirecting to login.');
       this.auth.login();
       return undefined;
     }
-    return this.auth.token;
+    this.getAuthorizationContext();
+    return this.contextBlocked ? undefined : this.auth.token;
   }
 
   public getTokenParsed(): KeycloakTokenParsed | undefined {
-    return this.auth?.tokenParsed;
+    return this.contextBlocked ? undefined : this.auth?.tokenParsed;
   }
 
   public login(options?: KeycloakLoginOptions) {
@@ -130,6 +178,7 @@ export class AuthService {
   }
 
   public logout() {
+    this.discardAuthorizationContext();
     this.auth?.logout();
   }
 
@@ -155,6 +204,7 @@ export class AuthService {
 
       // if session is expired then show warning to User!
       if (ms < 0) {
+        this.discardAuthorizationContext();
         ms = 0;
         clearInterval(intervalId);
         this.notificationSrvc.showError(

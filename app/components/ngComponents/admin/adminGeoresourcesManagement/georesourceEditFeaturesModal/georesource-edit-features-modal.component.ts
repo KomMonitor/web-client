@@ -1,4 +1,16 @@
+import { ImportAutofill } from '../../adminShared/importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../../adminShared/importAssistant/import-autofill.directive';
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
+import { AccessControlService } from 'services/access-control-service/access-control.service';
+import {
+  ImportWorkspaceComponent,
+  type ImportTargetChoice,
+} from '../../adminShared/importAssistant/import-workspace.component';
+import { GeoresourceMetadataStoreService } from 'services/georesource-metadata-store-service/georesource-metadata-store.service';
+import { applyAssistantDraft } from '../../adminShared/importAssistant/import-assistant-draft';
+import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
+import type { ImporterResponse } from 'services/resource-import-service/resource-import.model';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -81,6 +93,8 @@ import { buildGeoresourceEditFeaturesForm } from './georesource-edit-features-fo
   templateUrl: './georesource-edit-features-modal.component.html',
   styleUrls: ['./georesource-edit-features-modal.component.scss'],
   imports: [
+    ImportAutofillDirective,
+    ImportWorkspaceComponent,
     AgGridAngular,
     FormsModule,
     LoadingOverlayComponent,
@@ -97,6 +111,121 @@ import { buildGeoresourceEditFeaturesForm } from './georesource-edit-features-fo
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy {
+  readonly importAutofill = new ImportAutofill();
+  expertImport = false;
+  private readonly assistantGeoForms = new Map<
+    string,
+    ReturnType<typeof buildGeoresourceEditFeaturesForm>
+  >();
+  get assistantChoices(): ImportTargetChoice[] | undefined {
+    const resources = this.georesourceStore.availableGeoresources;
+    if (!resources?.length) return undefined;
+    return resources.map((dataset) => ({
+      id: dataset.georesourceId,
+      name: dataset.datasetName,
+      description: dataset.metadata?.description,
+      createTarget: () => this.createAssistantTarget(dataset, true),
+      activate: () => {
+        const form = this.assistantGeoForms.get(dataset.georesourceId);
+        if (form) {
+          this.editForm.setControl('periodOfValidity', form.controls.periodOfValidity);
+          this.editForm.setControl('isPartialUpdate', form.controls.isPartialUpdate);
+        }
+        this.currentGeoresourceDataset = dataset;
+      },
+    }));
+  }
+  get assistantTarget(): AssistantTarget {
+    return this.createAssistantTarget(this.currentGeoresourceDataset);
+  }
+  private createAssistantTarget(dataset: any, separate = false): AssistantTarget {
+    const id = dataset?.georesourceId;
+    const form = separate ? buildGeoresourceEditFeaturesForm() : this.editForm;
+    if (separate) {
+      form.controls.periodOfValidity.patchValue(
+        this.editForm.controls.periodOfValidity.getRawValue()
+      );
+      form.controls.isPartialUpdate.setValue(this.isPartialUpdate);
+      this.assistantGeoForms.set(id, form);
+    }
+    const current = () =>
+      separate
+        ? this.georesourceStore.getGeoresourceMetadataById(id)
+        : this.currentGeoresourceDataset;
+    const state = (metadata: any) => ({
+      ownerId: metadata?.ownerId,
+      permissions: metadata?.permissions,
+      isPublic: metadata?.isPublic,
+    });
+    return {
+      resourceType: 'georesource',
+      operation: 'update',
+      analysisTarget: () => ({
+        resourceType: 'GEORESOURCE',
+        resourceId: current()?.georesourceId ?? null,
+        spatialUnitId: null,
+      }),
+      prepareBatchTarget: () => {
+        const metadata = current();
+        if (!metadata?.georesourceId) throw new Error('Das aktuelle Georessourcenziel fehlt.');
+        return {
+          resourceId: metadata.georesourceId,
+          putBody: this.buildPutBody(form),
+          targetState: state(metadata),
+        };
+      },
+      refreshBatchTarget: async () => {
+        const metadata = await this.cacheHelperService.fetchSingleGeoresourceMetadata(id);
+        if (metadata?.georesourceId !== id)
+          throw new Error('Das aktuelle Georessourcenziel fehlt.');
+        return { resourceId: id, putBody: this.buildPutBody(form), targetState: state(metadata) };
+      },
+      label: `Georessource ${dataset?.datasetName ?? '(kein Ziel gewählt)'} aktualisieren`,
+      reviewDetails: () =>
+        targetReviewDetails(
+          current() ?? {},
+          this.accessControlService.accessControl ?? [],
+          form.controls.periodOfValidity.getRawValue()
+        ),
+      snapshot: () => ({
+        id: current()?.georesourceId,
+        body: this.buildPutBody(form),
+        targetState: state(current()),
+      }),
+      autofill: this.importAutofill,
+      readExpert: () => this.importerObjectsConfig(),
+      writeExpert: (draft) => {
+        const provenance = this.importAutofill.snapshot();
+        applyAssistantDraft(this.importerForm, draft);
+        this.editForm.controls.selectedFile.setValue(draft.selectedFile);
+        this.attributeMappings_adminView = draft.attributeMappings;
+        this.importAutofill.restore(provenance);
+      },
+      validate: () => {
+        form.controls.periodOfValidity.markAllAsTouched();
+        return !current() || form.controls.periodOfValidity.invalid
+          ? [
+              'Bitte wählen Sie eine Zielgeoressource und vervollständigen Sie deren Gültigkeitszeitraum.',
+            ]
+          : [];
+      },
+      execute: (definitions, dryRun) =>
+        this.kommonitorImporterHelperService.updateGeoresource(
+          definitions.converter,
+          definitions.dataSource,
+          definitions.propertyMapping as any,
+          current().georesourceId,
+          this.buildPutBody(form),
+          dryRun
+        ),
+    };
+  }
+  onAssistantCompleted(_response: ImporterResponse): void {
+    this.refreshRequested.emit({
+      crudType: 'edit',
+      targetGeoresourceId: this.currentGeoresourceDataset?.georesourceId,
+    });
+  }
   activeModal = inject(NgbActiveModal);
 
   /** Emitted after a feature update/delete so the parent refreshes its table. */
@@ -106,12 +235,14 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
   private notificationService = inject(NotificationService);
   private translate = inject(TranslateService);
   private spatialUnitStore = inject(SpatialUnitMetadataStoreService);
+  private georesourceStore = inject(GeoresourceMetadataStoreService);
   kommonitorImporterHelperService = inject(KommonitorImporterHelperService);
   private resourceImportService = inject(ResourceImportService);
   featureTableHelper = inject(FeatureTableDataGridHelperService);
   private envConfigService = inject(EnvConfigService);
   private broadcastService = inject(BroadcastService);
   private http = inject(HttpClient);
+  private accessControlService = inject(AccessControlService);
   private cdr = inject(ChangeDetectorRef);
 
   /**
@@ -614,12 +745,15 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
 
   // Converter and data source methods
   onChangeConverter(): void {
+    this.importAutofill.clear();
     // Seed the dependent fields from the converter, like the spatial-unit twin
     // and the AngularJS original: schema and source format default to the
     // converter's first entry, the data source has to be picked again.
     this.schema = this.converter?.schemas ? this.converter.schemas[0] : '';
     this.mimeType = this.converter?.mimeTypes ? this.converter.mimeTypes[0] : '';
     this.datasourceType = undefined;
+    this.importAutofill.set('schema', this.importerForm.controls.schema.value, 'system');
+    this.importAutofill.set('format', this.importerForm.controls.mimeType.value, 'system');
   }
 
   onChangeMimeType(mimeType: string): void {
@@ -736,6 +870,7 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
       this.periodOfValidity = parsed.periodOfValidity;
       this.checkPeriodOfValidity();
     }
+    this.importAutofill.clear();
   }
 
   /**
@@ -977,7 +1112,7 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
    * hand-built blocks whose parameters were a dictionary instead of the
    * `{name, value}` array every other caller sends.
    */
-  private buildPutBody(): {
+  private buildPutBody(form = this.editForm): {
     geoJsonString: string;
     periodOfValidity: any;
     isPartialUpdate: boolean;
@@ -985,10 +1120,10 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
     return {
       geoJsonString: '', // filled in by the importer
       periodOfValidity: {
-        startDate: this.periodOfValidity.startDate,
-        endDate: this.periodOfValidity.endDate,
+        startDate: form.controls.periodOfValidity.controls.startDate.value,
+        endDate: form.controls.periodOfValidity.controls.endDate.value,
       },
-      isPartialUpdate: this.isPartialUpdate,
+      isPartialUpdate: form.controls.isPartialUpdate.value,
     };
   }
 
@@ -1126,6 +1261,10 @@ export class GeoresourceEditFeaturesModalComponent implements OnInit, OnDestroy 
    * jumps to the batch step instead of sitting disabled without saying why.
    */
   onSubmit(): void {
+    if (!this.expertImport) {
+      this.stepper.goToKey('batch');
+      return;
+    }
     if (this.editForm.valid) {
       this.editGeoresourceFeatures();
       return;

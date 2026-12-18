@@ -21,6 +21,7 @@ import { SelectionStateService } from 'services/selection-state-service/selectio
 import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-store-service/spatial-unit-metadata-store.service';
 
 import { KommonitorDataSetupService } from './kommonitor-data-setup.service';
+import { AuthService } from 'services/auth-service/auth.service';
 
 describe('KommonitorDataSetupService', () => {
   let service: KommonitorDataSetupService;
@@ -382,6 +383,32 @@ describe('KommonitorDataSetupService', () => {
   });
 
   describe('fetchIndicatorGeoJson', () => {
+    it('cancels an old-person feature response when the auth context changes', () => {
+      const auth = TestBed.inject(AuthService);
+      const adapter = { authenticated: true, tokenParsed: { iss: 'fixture', sub: 'P02' } };
+      (auth as any).auth = adapter;
+      selectionState.selectedIndicator = { indicatorId: 'i-1' };
+      const next = jest.fn();
+      const complete = jest.fn();
+      service.fetchIndicatorGeoJson('2024-01-02').subscribe({ next, complete });
+      const req = http.expectOne('http://dm/indicators/i-1/su-1/2024/01/02?simplify=true');
+      adapter.tokenParsed.sub = 'P05';
+      auth.getAuthorizationContext();
+      expect(req.cancelled).toBe(true);
+      expect(next).not.toHaveBeenCalled();
+      expect(complete).toHaveBeenCalled();
+    });
+
+    it('drops a response for a spatial-unit selection that has since changed', () => {
+      selectionState.selectedIndicator = { indicatorId: 'i-1' };
+      const next = jest.fn();
+      service.fetchIndicatorGeoJson('2024-01-02').subscribe(next);
+      const req = http.expectOne('http://dm/indicators/i-1/su-1/2024/01/02?simplify=true');
+      selectionState.selectedSpatialUnit = { spatialUnitId: 'su-2' };
+      req.flush({ type: 'FeatureCollection', features: [{ id: 'old' }] });
+      expect(next).not.toHaveBeenCalled();
+    });
+
     it('requests the indicator geojson for the selected spatial unit and date', () => {
       selectionState.selectedIndicator = { indicatorId: 'i-1' };
 

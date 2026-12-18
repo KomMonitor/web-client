@@ -1,0 +1,8 @@
+.grant-area-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  > div {
+    min-width: 0;
+  }
+}

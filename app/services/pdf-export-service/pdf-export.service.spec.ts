@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { PdfExportService } from './pdf-export.service';
@@ -10,6 +12,8 @@ describe('PdfExportService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: EnvConfigService, useValue: {} },
         { provide: TopicHierarchyService, useValue: {} },
       ],

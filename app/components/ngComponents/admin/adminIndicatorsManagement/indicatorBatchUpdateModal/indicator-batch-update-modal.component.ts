@@ -122,6 +122,7 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
 
   /** Results of the last run, kept for the result surface. */
   readonly lastResults = signal<BatchUpdateRowResult[] | null>(null);
+  readonly runAttempted = signal(false);
 
   /** Rows already **finished** during a run, as `BatchUpdateService` reports them. */
   readonly runProgress = signal<{ done: number; total: number } | null>(null);
@@ -397,7 +398,9 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
     downloadJson(
       'indicator-batch-list.json',
       JSON.stringify(
-        this.rows.map((row) => batchRowToFileRow(row, this.spatialUnitStore)),
+        this.rows.map((row) =>
+          batchRowToFileRow(row, this.spatialUnitStore, this.form.controls.keepMissingValues.value)
+        ),
         null,
         2
       )
@@ -411,7 +414,7 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
    * checkbox drives deletion only, not selection for the run.
    */
   async startBatchUpdate(): Promise<void> {
-    if (this.runBlockers().length > 0) {
+    if (this.runAttempted() || this.loadingData() || this.runBlockers().length > 0) {
       return;
     }
 
@@ -436,6 +439,7 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
     });
 
     this.loadingData.set(true);
+    this.runAttempted.set(true);
     this.runProgress.set({ done: 0, total: prepared.rows.length });
 
     try {
@@ -462,7 +466,10 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
     }
 
     // A partially applied batch still changed data, so refresh either way.
-    if (summary.success > 0) {
+    if (
+      summary.success > 0 ||
+      results.some((result) => result.status === 'partial' || result.status === 'unknown')
+    ) {
       this.refreshRequested.emit({ crudType: 'edit' });
     }
 
@@ -493,6 +500,7 @@ export class IndicatorBatchUpdateModalComponent implements OnInit, OnDestroy {
     this.form.controls.keepMissingValues.setValue(true);
     this.expandedMappingRow.set(null);
     this.lastResults.set(null);
+    this.runAttempted.set(false);
     this.addNewRowToBatchList();
   }
 

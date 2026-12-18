@@ -1,4 +1,5 @@
-﻿import { CommonModule } from '@angular/common';
+﻿import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
+import { CommonModule } from '@angular/common';
 import { ApplicationRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -47,6 +48,7 @@ import {
   imports: [CommonModule, SafeHtmlPipe, DragDropModule],
 })
 export class ReportingOverviewComponent implements OnInit {
+  private privateAccess = inject(PrivateResultAccessService);
   private mapErrorNotificationService = inject(MapErrorNotificationService);
   private cacheHelperService = inject(CacheHelperServiceService);
   private indicatorStore = inject(IndicatorMetadataStoreService);
@@ -78,12 +80,19 @@ export class ReportingOverviewComponent implements OnInit {
 
   loadingData = false;
   loadingReport = false;
+  privateAccessReady = false;
   echartsImgPixelRatio = 2;
   pxPerMilli;
 
   workflowState = WorkflowState;
 
   ngOnInit(): void {
+    this.privateAccess.invalidated$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((id) => {
+      for (const key of this.featureLookupCache.keys()) {
+        if (key.startsWith(id + '_')) this.featureLookupCache.delete(key);
+      }
+      this.geoJsonForReachability_byFeatureName = undefined;
+    });
     this.deviceScreenDpi = this.calculateScreenDpi();
     this.pxPerMilli = this.deviceScreenDpi / 25.4; // /2.54 --> cm, /10 --> mm
 
@@ -186,9 +195,25 @@ export class ReportingOverviewComponent implements OnInit {
 			this.initialize(data);
 		}) */
 
-  onPageTurnClicked(orientation, index) {
+  private async enableAuthorizedPreview(): Promise<boolean> {
+    this.privateAccessReady = false;
+    try {
+      const assertCurrent = await this.reportingService.validateForDisplay();
+      assertCurrent();
+      this.privateAccessReady = true;
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
+  async onPageTurnClicked(orientation, index) {
     const old_page = this.reportingService.workingTemplate.pages[index];
     const new_page = this.reportingService.workingTemplate.pages[index + 1];
+    if (!(await this.enableAuthorizedPreview())) return;
+    const pages = this.reportingService.workingTemplate.pages;
+    if (!new_page || pages[index] !== old_page || pages[index + 1] !== new_page) return;
     this.reportingService.workingTemplate.pages[index] = new_page;
     this.reportingService.workingTemplate.pages[index + 1] = old_page;
 
@@ -343,6 +368,8 @@ export class ReportingOverviewComponent implements OnInit {
         //this.reportingService.workingTemplate = config.template;
         this.reportingService.workingTemplate.pages = config.pages;
         this.reportingService.setTemplateSectionsFromConfig(config);
+        const assertCurrent = await this.reportingService.validateForDisplay();
+        assertCurrent();
 
         // register echarts maps
         for (const section of this.reportingService.getSectionsAsArray()) {
@@ -394,6 +421,7 @@ export class ReportingOverviewComponent implements OnInit {
 
   // new to cover added sections
   async setupPages() {
+    if (!(await this.enableAuthorizedPreview())) return;
     // A brand-new report (or one with nothing left to prepare) has no sections to loop over,
     // so the loops below would complete instantly and announce "generation finished" without
     // anything actually having been prepared. Skip the whole progress/banner flow in that case.
@@ -412,12 +440,20 @@ export class ReportingOverviewComponent implements OnInit {
 
     for (const indicator of this.reportingService.templateSections.indicators) {
       if (this.reportGenerationProgressService.abortPreparation) break;
-      await this.setupIndicatorPages(indicator);
+      try {
+        await this.setupIndicatorPages(indicator);
+      } catch (error) {
+        this.mapErrorNotificationService.displayMapApplicationError(error);
+      }
     }
 
     for (const georesource of this.reportingService.templateSections.georesources) {
       if (this.reportGenerationProgressService.abortPreparation) break;
-      await this.setupPagesForReachability(georesource);
+      try {
+        await this.setupPagesForReachability(georesource);
+      } catch (error) {
+        this.mapErrorNotificationService.displayMapApplicationError(error);
+      }
     }
 
     this.loadingData = false;
@@ -501,6 +537,17 @@ export class ReportingOverviewComponent implements OnInit {
   }
 
   async preparePage(idx, page, indicatorId, poiLayerName, spatialUnit, geoJSON) {
+    const assertCurrent = this.privateAccess.capture(indicatorId);
+    try {
+      await this.prepareAuthorizedPage(idx, page, indicatorId, poiLayerName, spatialUnit, geoJSON);
+      assertCurrent();
+    } catch (error) {
+      delete page.generatedData;
+      throw error;
+    }
+  }
+
+  private async prepareAuthorizedPage(idx, page, indicatorId, poiLayerName, spatialUnit, geoJSON) {
     const context = this.buildGenerationContext();
     const isPreview = this.isPageInPreview(page, idx);
     page.indexInConfigPages = idx;
@@ -890,13 +937,14 @@ export class ReportingOverviewComponent implements OnInit {
       '/indicators/' +
       indicatorId;
 
-    return new Promise((resolve) => {
-      this.http.get(url).subscribe({
+    return new Promise((resolve, reject) => {
+      this.privateAccess.read(indicatorId, this.http.get(url)).subscribe({
         next: (response: any) => {
           const spatialUnit = response.applicableSpatialUnits.filter((el) => {
             return el.spatialUnitName === spatialUnitName;
           });
           if (spatialUnit.length === 1) resolve(spatialUnit[0]);
+          else reject(new Error('Die Raumebene ist aktuell nicht verfügbar.'));
         },
         error: (error) => {
           // called asynchronously if an error occurs
@@ -904,6 +952,7 @@ export class ReportingOverviewComponent implements OnInit {
           this.loadingData = false;
           this.mapErrorNotificationService.displayMapApplicationError(error);
           console.error(error);
+          reject(error);
         },
       });
     });
@@ -928,8 +977,13 @@ export class ReportingOverviewComponent implements OnInit {
     );
   }
 
-  exportConfig() {
+  async exportConfig() {
     try {
+      const assertCurrent = await this.reportingService.validateForDisplay();
+      assertCurrent();
+      if (!this.reportingService.workingTemplate.pages.length) {
+        throw new Error('Keine aktuell verfügbaren Berichtsseiten.');
+      }
       const jsonToExport: any = {};
 
       this.reportingService.workingTemplate.pages = this.removeCircularReferences(
@@ -1015,6 +1069,7 @@ export class ReportingOverviewComponent implements OnInit {
         this.getCurrentDateAndTime() + '_KomMonitor-Reporting-Konfiguration.json'
       );
       document.body.appendChild(downloadAnchorNode); // required for firefox
+      assertCurrent();
       downloadAnchorNode.click();
       downloadAnchorNode.remove();
     } catch (error: any) {
@@ -1064,11 +1119,11 @@ export class ReportingOverviewComponent implements OnInit {
         spatialUnit.spatialUnitId;
     }
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       // send request
       this.loadingData = true;
 
-      this.http.get(url).subscribe({
+      this.privateAccess.read(indicatorId, this.http.get(url)).subscribe({
         next: (response) => {
           this.loadingData = false;
           resolve(response);
@@ -1079,6 +1134,7 @@ export class ReportingOverviewComponent implements OnInit {
           this.loadingData = false;
           this.mapErrorNotificationService.displayMapApplicationError(error);
           console.error(error);
+          reject(error);
         },
       });
     });

@@ -586,4 +586,23 @@ describe('IndicatorBatchUpdateModalComponent', () => {
     ).toEqual([]);
     expect(component.columnTargetOptions(null)).toEqual([]);
   });
+  it.each(['partial', 'unknown'])(
+    'refreshes after %s and prevents a second run until explicit reset',
+    async (status) => {
+      completeFirstRow();
+      batchUpdate.runBatchUpdate.mockResolvedValue([
+        { label: 'A', resourceId: 'ind-1', status, message: 'Review required' },
+      ]);
+      const refresh = jest.fn();
+      component.refreshRequested.subscribe(refresh);
+      await component.startBatchUpdate();
+      await component.startBatchUpdate();
+      expect(batchUpdate.runBatchUpdate).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledWith({ crudType: 'edit' });
+      component.resetBatchUpdateForm();
+      completeFirstRow();
+      await component.startBatchUpdate();
+      expect(batchUpdate.runBatchUpdate).toHaveBeenCalledTimes(2);
+    }
+  );
 });

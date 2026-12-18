@@ -58,6 +58,12 @@ export type SpatialUnitPOSTInputType = ApiSchemas['SpatialUnitPOSTInputType'];
 export type SpatialUnitPUTInputType = ApiSchemas['SpatialUnitPUTInputType'];
 export type SpatialUnitPATCHInputType = ApiSchemas['SpatialUnitPATCHInputType'];
 
+// --- spatial access grants ---
+export type SpatialAccessGrantInput = ApiSchemas['SpatialAccessGrantInput'];
+export type SpatialAccessGrantOverview = ApiSchemas['SpatialAccessGrantOverview'];
+export type SpatialAccessGrantEffectiveType = ApiSchemas['SpatialAccessGrantEffectiveType'];
+export type SpatialAccessGrantError = ApiSchemas['SpatialAccessGrantError'];
+
 // --- spatial unit hierarchies ---
 // A hierarchy orders spatial unit levels from coarse to fine. The two
 // directions of the same relation have their own types: `Member*` looks at it

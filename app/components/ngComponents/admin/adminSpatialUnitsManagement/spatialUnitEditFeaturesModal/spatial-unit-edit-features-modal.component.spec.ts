@@ -1,3 +1,4 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
@@ -15,6 +16,7 @@ import { KommonitorImporterHelperService } from 'services/adminSpatialUnit/kommo
 import { NotificationService } from 'components/ngComponents/common/notification/notification.service';
 import { ResourceImportService } from 'services/resource-import-service/resource-import.service';
 import { SpatialUnitMetadataStoreService } from 'services/spatial-unit-metadata-store-service/spatial-unit-metadata-store.service';
+import { AccessControlService } from 'services/access-control-service/access-control.service';
 
 import { SpatialUnitEditFeaturesModalComponent } from './spatial-unit-edit-features-modal.component';
 
@@ -102,7 +104,10 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { enableKeycloakSecurity: true } },
+        {
+          provide: EnvConfigService,
+          useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true },
+        },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -128,6 +133,7 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
         {
           provide: KommonitorImporterHelperService,
           useValue: {
+            filterConverters: () => () => true,
             mappingConfigStructure: {},
             attributeMapping_attributeTypes: ATTRIBUTE_MAPPING_TYPES,
             getAttributeMappingTypes: () => ATTRIBUTE_MAPPING_TYPES,
@@ -151,10 +157,52 @@ describe('SpatialUnitEditFeaturesModalComponent', () => {
 
     fixture = TestBed.createComponent(SpatialUnitEditFeaturesModalComponent);
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
   });
+
+  importDialogContract('spatial-update', () => component);
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('reviews unchanged target access and the effective PUT period and partial flag', () => {
+    TestBed.inject(AccessControlService).accessControl = [
+      {
+        organizationalUnitId: 'existing-owner',
+        name: 'Existing owner',
+        permissions: [{ permissionId: 'existing-viewer', permissionLevel: 'viewer' }],
+      },
+    ] as any;
+    component.currentSpatialUnitDataset = {
+      spatialUnitId: 'su-1',
+      spatialUnitLevel: 'Existing level',
+      ownerId: 'existing-owner',
+      permissions: ['existing-viewer'],
+      isPublic: true,
+    } as any;
+    component.editForm.controls.periodOfValidity.patchValue({
+      startDate: '2026-03-01',
+      endDate: '2026-06-30',
+    });
+    component.editForm.controls.isPartialUpdate.setValue(true);
+    const before = component.buildPutBody_spatialUnits();
+    expect(component.assistantTarget.reviewDetails?.()).toEqual(
+      expect.arrayContaining([
+        { label: 'Eigentümer', value: 'Existing owner' },
+        { label: 'Öffentliche Lesefreigabe', value: 'Ja' },
+        { label: 'Zugeordnete Rechte', value: 'Existing owner / Lesen' },
+        { label: 'Gültigkeit', value: '2026-03-01 / 2026-06-30' },
+        { label: 'Teilaktualisierung', value: 'Ja' },
+      ])
+    );
+    expect(component.buildPutBody_spatialUnits()).toEqual(before);
+    expect(before).not.toHaveProperty('permissions');
+    component.editForm.controls.isPartialUpdate.setValue(false);
+    expect(component.assistantTarget.reviewDetails?.()).toContainEqual({
+      label: 'Teilaktualisierung',
+      value: 'Nein',
+    });
   });
 
   // ---------------------------------------------------------------------------

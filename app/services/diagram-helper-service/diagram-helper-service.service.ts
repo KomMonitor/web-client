@@ -1,3 +1,4 @@
+import { PrivateResultAccessService } from 'services/private-result-access-service/private-result-access.service';
 import { BroadcastService } from 'services/broadcast-service/broadcast.service';
 import {
   CATEGORICAL_OTHER_COLOR,
@@ -5,7 +6,8 @@ import {
 } from 'components/ngComponents/models/classification.models';
 import { MapService } from 'services/map-service/map.service';
 import { BroadcastMessage } from 'services/broadcast-service/broadcast-message';
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExportButtonVisibilityService } from 'services/export-button-visibility-service/export-button-visibility.service';
 import { ChartDisplayStateService } from 'services/chart-display-state-service/chart-display-state.service';
 import { MapErrorNotificationService } from 'services/map-error-notification-service/map-error-notification.service';
@@ -35,6 +37,23 @@ export interface IndicatorTimeseries {
   providedIn: 'root',
 })
 export class DiagramHelperServiceService {
+  constructor() {
+    this.privateAccess.invalidated$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((id) => {
+      for (const options of this.privateChartOptions.get(id) ?? []) {
+        for (const key of Object.keys(options)) delete options[key];
+      }
+      for (const table of this.privateTables.get(id) ?? []) table.replaceChildren();
+      this.privateChartOptions.delete(id);
+      this.privateTables.delete(id);
+      for (const entry of this.indicatorPropertiesForCurrentSpatialUnitAndTime ?? []) {
+        if (entry.indicatorMetadata?.indicatorId === id) {
+          entry.indicatorProperties = null;
+          entry.isSelected = false;
+        }
+      }
+    });
+  }
+  private privateAccess = inject(PrivateResultAccessService);
   private broadcastService = inject(BroadcastService);
   private mapService = inject(MapService);
   private exportButtonVisibility = inject(ExportButtonVisibilityService);
@@ -48,6 +67,63 @@ export class DiagramHelperServiceService {
   private envConfigService = inject(EnvConfigService);
   private indicatorValueService = inject(IndicatorValueService);
   private selectionState = inject(SelectionStateService);
+  private privateChartOptions = new Map<string, Set<any>>();
+  private privateTables = new Map<string, Set<HTMLElement>>();
+
+  /** ECharts opens data views and downloads images without returning to the sidebar. */
+  private protectToolbox(options: any, indicator: any): any {
+    if (!this.privateAccess.isMarked(indicator)) return options;
+    const id = indicator.indicatorId;
+    const cached = this.privateChartOptions.get(id) ?? new Set();
+    cached.add(options);
+    this.privateChartOptions.set(id, cached);
+    const features = options.toolbox?.feature;
+    if (!features) return options;
+    if (features.dataView?.optionToContent) {
+      const render = features.dataView.optionToContent;
+      features.dataView.optionToContent = (opt) => {
+        const wrapper = document.createElement('div');
+        const tables = this.privateTables.get(id) ?? new Set();
+        tables.add(wrapper);
+        this.privateTables.set(id, tables);
+        this.privateAccess
+          .ensureAvailable(indicator)
+          .then((assertCurrent) => {
+            assertCurrent();
+            const content = render(opt);
+            if (typeof content === 'string') wrapper.innerHTML = content;
+            else wrapper.appendChild(content);
+          })
+          .catch(() => {
+            wrapper.textContent = 'Private Ergebnisdaten sind aktuell nicht verfügbar.';
+          });
+        return wrapper;
+      };
+    }
+    if (features.saveAsImage) {
+      const original = features.saveAsImage;
+      delete features.saveAsImage;
+      features.myPrivateSaveAsImage = {
+        show: original.show,
+        title: original.title,
+        icon: 'path://M2,2L18,2L18,18L2,18Z M5,3L5,8L15,8L15,3 M5,12L15,12L15,17L5,17Z',
+        onclick: async (_model, api) => {
+          try {
+            const assertCurrent = await this.privateAccess.ensureAvailable(indicator);
+            const data = api.getDataURL({ type: 'png', pixelRatio: original.pixelRatio ?? 4 });
+            assertCurrent();
+            const link = document.createElement('a');
+            link.href = data;
+            link.download = 'KomMonitor-Diagramm.png';
+            link.click();
+          } catch (error) {
+            this.mapErrorNotificationService.displayMapApplicationError(error);
+          }
+        },
+      };
+    }
+    return options;
+  }
 
   // Resolve the indicator precision from the current selection before
   // delegating to IndicatorValueService.
@@ -230,7 +306,17 @@ export class DiagramHelperServiceService {
     );
   }
 
-  fetchIndicatorPropertiesIfNotExists(index) {
+  fetchIndicatorPropertiesIfNotExists(index): void {
+    const entry = this.indicatorPropertiesForCurrentSpatialUnitAndTime[index];
+    if (this.privateAccess.isMarked(entry.indicatorMetadata)) {
+      void this.privateAccess
+        .ensureAvailable(entry.indicatorMetadata, this.selectionState.selectedSpatialUnit)
+        .then(() => this.setIndicatorProperties(index))
+        .catch(() => {
+          entry.indicatorProperties = null;
+        });
+      return;
+    }
     if (
       this.indicatorPropertiesForCurrentSpatialUnitAndTime[index].indicatorProperties === null ||
       this.indicatorPropertiesForCurrentSpatialUnitAndTime[index].indicatorProperties === undefined
@@ -251,9 +337,11 @@ export class DiagramHelperServiceService {
       '/' +
       this.selectionState.selectedSpatialUnit.spatialUnitId +
       '/without-geometry';
-    return this.http.get(url).subscribe({
+    const entry = this.indicatorPropertiesForCurrentSpatialUnitAndTime[index];
+    return this.privateAccess.read(entry.indicatorMetadata, this.http.get(url)).subscribe({
       next: (response: any) => {
-        this.indicatorPropertiesForCurrentSpatialUnitAndTime[index].indicatorProperties = response;
+        if (this.indicatorPropertiesForCurrentSpatialUnitAndTime[index] === entry)
+          entry.indicatorProperties = response;
       },
       error: (error) => {
         this.mapErrorNotificationService.displayMapApplicationError(error);
@@ -1034,7 +1122,7 @@ export class DiagramHelperServiceService {
     };
 
     // use configuration item and data specified to show chart
-    this.geoMapChartOptions = geoMapOption;
+    this.geoMapChartOptions = this.protectToolbox(geoMapOption, indicatorMetadataAndGeoJSON);
   }
 
   calculateOverallBoundingBoxFromGeoJSON(features) {
@@ -1286,7 +1374,7 @@ export class DiagramHelperServiceService {
     // }
 
     // use configuration item and data specified to show chart
-    this.barChartOptions = barOption;
+    this.barChartOptions = this.protectToolbox(barOption, indicatorMetadataAndGeoJSON);
   }
 
   /**
@@ -1527,7 +1615,7 @@ export class DiagramHelperServiceService {
       lineOption.legend.data.push('räumlich nicht zuordenbare');
     }
 
-    return lineOption;
+    return this.protectToolbox(lineOption, indicatorMetadataAndGeoJSON);
   }
 
   /** Mean line of a time series chart (grey, dashed). */

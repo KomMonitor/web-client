@@ -1,3 +1,4 @@
+import { BoundedPickerPanelDirective } from '../bounded-picker-panel.directive';
 import {
   Component,
   ElementRef,
@@ -32,7 +33,7 @@ import {
 @Component({
   selector: 'km-icon-picker',
   standalone: true,
-  imports: [IconTranslate],
+  imports: [IconTranslate, BoundedPickerPanelDirective],
   templateUrl: './km-icon-picker.component.html',
   styleUrls: ['./km-icon-picker.component.scss'],
   providers: [
