@@ -1,4 +1,13 @@
+import { ImportAutofill } from '../../adminShared/importAssistant/import-autofill';
+import { ImportAutofillDirective } from '../../adminShared/importAssistant/import-autofill.directive';
+import { targetReviewDetails } from '../../adminShared/importAssistant/target-review';
 import { HttpClient } from '@angular/common/http';
+import {
+  ImportWorkspaceComponent,
+  type ImportTargetChoice,
+} from '../../adminShared/importAssistant/import-workspace.component';
+import type { AssistantTarget } from 'services/import-analysis/import-analysis.model';
+import type { ImporterResponse } from 'services/resource-import-service/resource-import.model';
 import { TranslateModule } from '@ngx-translate/core';
 import { TranslateService } from '@ngx-translate/core';
 import {
@@ -37,6 +46,7 @@ import {
 } from 'services/feature-table-data-grid-helper-service/feature-table-data-grid-helper.service';
 import { ownerDefaultPermissionIds } from '../../adminShared/roleManagementPanel/role-management-panel.model';
 import { ResourceImportService } from 'services/resource-import-service/resource-import.service';
+import { buildIndicatorScopeProperties } from '../indicatorBatchUpdateModal/indicator-batch-update-run.model';
 import { NotificationService } from '../../../common/notification/notification.service';
 import { StepperComponent } from 'components/ngComponents/common/stepper/stepper.component';
 import { WizardStepper } from 'components/ngComponents/common/stepper/wizard-stepper';
@@ -59,6 +69,8 @@ declare const $: any;
   templateUrl: './indicator-edit-features-modal.component.html',
   styleUrls: ['./indicator-edit-features-modal.component.scss'],
   imports: [
+    ImportAutofillDirective,
+    ImportWorkspaceComponent,
     TranslateModule,
     FormsModule,
     ReactiveFormsModule,
@@ -74,6 +86,167 @@ declare const $: any;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IndicatorEditFeaturesModalComponent implements OnInit {
+  readonly importAutofill = new ImportAutofill();
+  expertImport = false;
+  private assistantIndicatorBody(unit = this.targetSpatialUnitMetadata): any {
+    return unit && this.currentIndicatorDataset
+      ? this.importerHelperService.buildPutBody_indicators({
+          targetSpatialUnitMetadata: unit,
+          currentIndicatorDataset: this.currentIndicatorDataset,
+          permissions: this.currentRolePermissionIds(unit),
+          ownerId: this.currentIndicatorDataset.ownerId,
+          isPublic: this.isPublic,
+        })
+      : undefined;
+  }
+  get assistantChoices(): ImportTargetChoice[] {
+    return this.spatialUnitStore.availableSpatialUnits.map((unit) => ({
+      id: unit.spatialUnitId,
+      name: unit.spatialUnitLevel,
+      description: unit.metadata?.description,
+      createTarget: () => this.createAssistantTarget(unit, true),
+      activate: () => {
+        this.targetSpatialUnitMetadata = unit;
+        this.onChangeSelectedSpatialUnit(unit);
+      },
+    }));
+  }
+  get assistantTarget(): AssistantTarget {
+    return this.createAssistantTarget(this.targetSpatialUnitMetadata);
+  }
+  private createAssistantTarget(unit: any, requireAvailable = false): AssistantTarget {
+    const indicatorId = this.currentIndicatorDataset?.indicatorId;
+    const currentUnit = () =>
+      requireAvailable
+        ? this.spatialUnitStore.availableSpatialUnits.find(
+            (candidate) => candidate.spatialUnitId === unit?.spatialUnitId
+          )
+        : this.targetSpatialUnitMetadata;
+    const validate = () =>
+      !currentUnit() || !this.currentIndicatorDataset
+        ? ['Bitte wählen Sie einen bestehenden Indikator und eine verfügbare Zielraumebene.']
+        : this.currentIndicatorDataset.indicatorId !== indicatorId
+          ? [
+              'Der Indikator wurde gewechselt. Entfernen Sie den bisherigen Import und fügen Sie das Ziel erneut hinzu.',
+            ]
+          : [];
+    return {
+      resourceType: 'indicator',
+      operation: 'update',
+      analysisTarget: () => ({
+        resourceType: 'INDICATOR',
+        resourceId: this.currentIndicatorDataset?.indicatorId ?? null,
+        spatialUnitId: currentUnit()?.spatialUnitId ?? null,
+      }),
+      prepareBatchTarget: () => {
+        const metadata = this.indicatorStore.getIndicatorMetadataById(indicatorId);
+        if (!metadata || !currentUnit())
+          throw new Error('Das aktuelle Indikatorziel ist nicht mehr verfügbar.');
+        return {
+          resourceId: indicatorId,
+          putBody: this.importerHelperService.buildPutBody_indicators(
+            buildIndicatorScopeProperties(
+              metadata,
+              currentUnit().spatialUnitId,
+              currentUnit().spatialUnitLevel
+            )
+          ),
+        };
+      },
+      refreshBatchTarget: async () => {
+        const metadata = await this.cacheHelperService.fetchSingleIndicatorMetadata(indicatorId);
+        const spatialUnit = await this.cacheHelperService.fetchSingleSpatialUnitMetadata(
+          currentUnit()?.spatialUnitId
+        );
+        if (metadata?.indicatorId !== indicatorId || !spatialUnit?.spatialUnitId)
+          throw new Error(
+            'Das aktuelle Indikatorziel oder seine Raumebene ist nicht mehr verfügbar.'
+          );
+        return {
+          resourceId: indicatorId,
+          putBody: this.importerHelperService.buildPutBody_indicators(
+            buildIndicatorScopeProperties(
+              metadata,
+              spatialUnit.spatialUnitId,
+              spatialUnit.spatialUnitLevel
+            )
+          ),
+        };
+      },
+      label: `Indikatorwerte ${this.currentIndicatorDataset?.indicatorName ?? '(kein Ziel gewählt)'} / ${unit?.spatialUnitLevel ?? '(keine Raumebene)'} aktualisieren`,
+      reviewDetails: () =>
+        targetReviewDetails(
+          this.assistantIndicatorBody(currentUnit()) ?? {},
+          this.accessControlService.accessControl ?? []
+        ),
+      snapshot: () => ({
+        id: this.currentIndicatorDataset?.indicatorId,
+        body: this.assistantIndicatorBody(currentUnit()),
+      }),
+      autofill: this.importAutofill,
+      readExpert: () => ({
+        converter: this.converter,
+        schema: this.schema,
+        mimeType: this.mimeType,
+        converterParameterValues: this.converterParameterValues,
+        datasourceType: this.datasourceType,
+        datasourceTypeFormValues: this.datasourceTypeParameterValues,
+        selectedFile: this.selectedDataSourceFile,
+        idProperty: this.spatialUnitRefKeyProperty,
+        nameProperty: '',
+        validStartDate: '',
+        validEndDate: '',
+        keepAttributes: true,
+        keepMissingValues: this.keepMissingValues,
+        attributeMappings: [],
+        timeseriesMappings: this.timeseriesMappingReference,
+      }),
+      writeExpert: (draft) => {
+        const provenance = this.importAutofill.snapshot();
+        this.editForm.patchValue({
+          converter: draft.converter,
+          schema: draft.schema,
+          mimeType: draft.mimeType,
+          datasourceType: draft.datasourceType,
+          selectedFile: draft.selectedFile,
+          spatialUnitRefKeyProperty: draft.idProperty,
+          timeseriesMappings: draft.timeseriesMappings ?? [],
+          keepMissingValues: draft.keepMissingValues,
+        });
+        syncParameterControls(
+          this.editForm.controls.converterParameters,
+          draft.converter?.parameters
+        );
+        syncParameterControls(
+          this.editForm.controls.datasourceTypeParameters,
+          draft.datasourceType?.type === 'FILE' ? [] : draft.datasourceType?.parameters
+        );
+        this.editForm.controls.converterParameters.patchValue(draft.converterParameterValues);
+        this.editForm.controls.datasourceTypeParameters.patchValue(draft.datasourceTypeFormValues);
+        this.importAutofill.restore(provenance);
+      },
+      validate,
+      execute: (definitions, dryRun) => {
+        const errors = validate();
+        if (errors.length) return Promise.reject(new Error(errors.join(' ')));
+        return this.importerHelperService.updateIndicator(
+          definitions.converter,
+          definitions.dataSource,
+          definitions.propertyMapping as any,
+          this.currentIndicatorDataset.indicatorId,
+          this.assistantIndicatorBody(currentUnit()),
+          dryRun,
+          definitions.aggregations
+        );
+      },
+    };
+  }
+  onAssistantCompleted(_response: ImporterResponse): void {
+    this.refreshRequested.emit({
+      crudType: 'edit',
+      targetIndicatorId: this.currentIndicatorDataset?.indicatorId,
+    });
+  }
   activeModal = inject(NgbActiveModal);
   private broadcastService = inject(BroadcastService);
   private cdr = inject(ChangeDetectorRef);
@@ -464,8 +637,11 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
    * unit's default viewer/editor permissions. Historically this went through an
    * invisible role grid that was never rendered.
    */
-  private currentRolePermissionIds(): string[] {
-    const unitPermissions: string[] = this.targetApplicableSpatialUnit?.permissions ?? [];
+  private currentRolePermissionIds(unit = this.targetSpatialUnitMetadata): string[] {
+    const unitPermissions: string[] =
+      this.currentIndicatorDataset?.applicableSpatialUnits?.find(
+        (candidate: any) => candidate.spatialUnitId === unit?.spatialUnitId
+      )?.permissions ?? [];
     const ownerDefaults = this.currentIndicatorDataset
       ? ownerDefaultPermissionIds(
           this.accessControlService.accessControl ?? [],
@@ -476,6 +652,7 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
   }
 
   onChangeConverter(): void {
+    this.importAutofill.clear();
     this.schema = this.converter?.schemas ? this.converter.schemas[0] : undefined;
     this.mimeType = this.converter?.mimeTypes?.[0];
     // Fresh parameter controls for the newly selected converter, CRS included:
@@ -483,6 +660,8 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
     // `buildConverterDefinition` returns null without it. It used to be hidden
     // here, which made every GeoJSON import end in "required fields missing".
     syncParameterControls(this.editForm.controls.converterParameters, this.converter?.parameters);
+    this.importAutofill.set('schema', this.editForm.controls.schema.value, 'system');
+    this.importAutofill.set('format', this.editForm.controls.mimeType.value, 'system');
   }
 
   /**
@@ -630,6 +809,10 @@ export class IndicatorEditFeaturesModalComponent implements OnInit {
    * with inputs), instead of sitting disabled without saying why.
    */
   onSubmit(): void {
+    if (!this.expertImport) {
+      this.stepper.goToKey('data');
+      return;
+    }
     if (this.editForm.valid) {
       void this.editIndicatorFeatures();
       return;

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { KmDatePickerComponent } from '../../../customElements/date-picker/km-date-picker.component';
 import { FormErrorComponent } from '../formError/form-error.component';
@@ -14,11 +15,18 @@ import { ResourceMetadataFormGroup, UpdateIntervalOption } from './resource-meta
 @Component({
   selector: 'app-resource-metadata-form',
   standalone: true,
-  imports: [TranslateModule, ReactiveFormsModule, KmDatePickerComponent, FormErrorComponent],
+  imports: [
+    TranslateModule,
+    ReactiveFormsModule,
+    KmDatePickerComponent,
+    FormErrorComponent,
+    NgTemplateOutlet,
+  ],
   templateUrl: './resource-metadata-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResourceMetadataFormComponent {
   @Input({ required: true }) form!: ResourceMetadataFormGroup;
   @Input() updateIntervalOptions: UpdateIntervalOption[] = [];
+  @Input() compactOptionalFields = false;
 }

@@ -1,3 +1,4 @@
+import { importDialogContract } from '../../adminShared/importAssistant/import-dialog-contract';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -131,6 +132,69 @@ describe('IndicatorEditFeaturesModalComponent', () => {
     getImportedFeaturesFromImporterResponse: jest.Mock;
   };
 
+  it('reviews exactly the effective per-unit import rights and current public setting', () => {
+    const access = TestBed.inject(AccessControlService);
+    access.accessControl = [
+      {
+        organizationalUnitId: 'owner',
+        name: 'Owner organisation',
+        permissions: [
+          { permissionId: 'owner-view', permissionLevel: 'viewer' },
+          { permissionId: 'owner-edit', permissionLevel: 'editor' },
+        ],
+      },
+      {
+        organizationalUnitId: 'unit-org',
+        name: 'Raumebenenorganisation',
+        permissions: [
+          { permissionId: 'unit-one', permissionLevel: 'viewer' },
+          { permissionId: 'unit-two', permissionLevel: 'editor' },
+        ],
+      },
+      {
+        organizationalUnitId: 'indicator-org',
+        name: 'Indikatororganisation',
+        permissions: [{ permissionId: 'indicator-only', permissionLevel: 'viewer' }],
+      },
+    ] as any;
+    component.currentIndicatorDataset = {
+      indicatorId: 'indicator',
+      ownerId: 'owner',
+      permissions: ['indicator-only'],
+      applicableSpatialUnits: [
+        { spatialUnitId: 'su-1', permissions: ['unit-one'] },
+        { spatialUnitId: 'su-2', permissions: ['unit-two', 'owner-edit'] },
+      ],
+    } as any;
+    importerHelper.buildPutBody_indicators.mockImplementation(
+      KommonitorImporterHelperService.prototype.buildPutBody_indicators
+    );
+    component.isPublic = true;
+    for (const [index, expectedUnit, expectedName] of [
+      [0, 'unit-one', 'Raumebenenorganisation / Lesen'],
+      [1, 'unit-two', 'Raumebenenorganisation / Editieren'],
+    ] as const) {
+      const target = component.assistantChoices[index].createTarget();
+      const body = (target.snapshot() as any).body;
+      expect(body.permissions).toEqual(
+        expect.arrayContaining([expectedUnit, 'owner-view', 'owner-edit'])
+      );
+      expect(body.permissions).not.toContain('indicator-only');
+      const rows = target.reviewDetails!();
+      expect(rows.find((row) => row.label.includes('Lesefreigabe'))?.value).toBe('Ja');
+      expect(
+        rows
+          .find((row) => row.label === 'Zugeordnete Rechte')
+          ?.value.split(', ')
+          .sort()
+      ).toEqual(
+        [expectedName, 'Owner organisation / Lesen', 'Owner organisation / Editieren'].sort()
+      );
+      expect(JSON.stringify(rows)).not.toContain('Indikatororganisation');
+      expect(new Set(body.permissions).size).toBe(3);
+    }
+  });
+
   beforeEach(() => {
     resourceImport = {
       buildConverterDefinition: jest.fn().mockReturnValue({ name: 'CSV', parameters: [] }),
@@ -156,7 +220,10 @@ describe('IndicatorEditFeaturesModalComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         NgbActiveModal,
-        { provide: EnvConfigService, useValue: { enableKeycloakSecurity: true } },
+        {
+          provide: EnvConfigService,
+          useValue: { targetUrlToImporterService: '/importer/', enableKeycloakSecurity: true },
+        },
         {
           provide: SpatialUnitMetadataStoreService,
           useValue: { availableSpatialUnits: SPATIAL_UNITS },
@@ -199,6 +266,50 @@ describe('IndicatorEditFeaturesModalComponent', () => {
 
     fixture = TestBed.createComponent(IndicatorEditFeaturesModalComponent);
     component = fixture.componentInstance;
+    component.expertImport = true; // Existing-form regression exercises the expert path.
+  });
+
+  importDialogContract('indicator-update', () => component);
+
+  it('binds each planned target to its own spatial unit, permissions and indicator identity', async () => {
+    component.currentIndicatorDataset = {
+      indicatorId: 'indicator-a',
+      indicatorName: 'Einwohner',
+      ownerId: 'owner',
+      applicableSpatialUnits: [
+        { spatialUnitId: 'su-1', permissions: ['role-a'] },
+        { spatialUnitId: 'su-2', permissions: ['role-b'] },
+      ],
+    };
+    const [first, second] = component.assistantChoices;
+    const targetA = first.createTarget();
+    const targetB = second.createTarget();
+    second.activate?.();
+    const definitions: any = { converter: {}, dataSource: {}, propertyMapping: {} };
+    await targetA.execute(definitions, true);
+    expect(importerHelper.buildPutBody_indicators).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetSpatialUnitMetadata: SPATIAL_UNITS[0],
+        permissions: ['role-a'],
+      })
+    );
+    await targetB.execute(definitions, true);
+    expect(importerHelper.buildPutBody_indicators).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        targetSpatialUnitMetadata: SPATIAL_UNITS[1],
+        permissions: ['role-b'],
+      })
+    );
+    component.spatialUnitStore.availableSpatialUnits = [SPATIAL_UNITS[1]] as any;
+    expect(targetA.validate()).not.toEqual([]);
+    await expect(targetA.execute(definitions, false)).rejects.toThrow('verfügbare Zielraumebene');
+    component.currentIndicatorDataset = {
+      ...component.currentIndicatorDataset,
+      indicatorId: 'indicator-b',
+    };
+    expect(targetB.validate().join(' ')).toContain('Indikator wurde gewechselt');
+    await expect(targetB.execute(definitions, false)).rejects.toThrow('Indikator wurde gewechselt');
+    expect(importerHelper.updateIndicator).toHaveBeenCalledTimes(2);
   });
 
   it('should create', () => {

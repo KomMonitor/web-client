@@ -1,4 +1,4 @@
-<div class="modal-header">
+<div class="modal-header import-dialog-header">
   <h4 class="modal-title">{{ 'ADMIN_SPATIAL_UNITS.ADD_MODAL.TITLE' | translate }}</h4>
   <button
     type="button"
@@ -8,7 +8,7 @@
   ></button>
 </div>
 
-<div class="modal-body">
+<div class="modal-body import-dialog-body">
   <!--
     <app-loading-overlay> instead of the hand-rolled `.loading-overlay-admin-panel`,
     which greyed out the whole viewport rather than the dialog.
@@ -96,765 +96,841 @@
       every other admin dialog, and puts the pair next to the form it acts on
       instead of beside the dialog's confirm/cancel controls.
     -->
-    <div class="dialog-toolbar">
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onImportSpatialUnitAddMetadata()"
-        [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_METADATA_TITLE' | translate"
+
+    <!-- Step 3/4: Räumlicher Datensatz -->
+    <!-- Switched via `display` rather than `@if` so the importer form keeps its
+         state, including the attribute mappings added so far, while the user
+         moves back through the earlier steps. -->
+    <div>
+      <app-import-workspace
+        [target]="assistantTarget"
+        (expertChanged)="expertImport = $event"
+        (completed)="onAssistantCompleted($event)"
       >
-        <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-          'ADMIN_SPATIAL_UNITS.COMMON.METADATA_IMPORT' | translate
-        }}
-      </button>
-      <input
-        hidden
-        type="file"
-        #metadataImportFile
-        (change)="onMetadataFileSelected($event)"
-        accept=".json,"
-      />
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="onExportSpatialUnitAddMetadata()"
-        [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_METADATA_TITLE' | translate"
-      >
-        <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-          'ADMIN_SPATIAL_UNITS.COMMON.METADATA_EXPORT' | translate
-        }}
-      </button>
-    </div>
+        <div assistant-target-settings>
+          <details class="metadata-tools">
+            <summary>Metadaten importieren oder exportieren</summary>
+            <div class="dialog-toolbar">
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="onImportSpatialUnitAddMetadata()"
+                [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_METADATA_TITLE' | translate"
+              >
+                <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+                  'ADMIN_SPATIAL_UNITS.COMMON.METADATA_IMPORT' | translate
+                }}
+              </button>
+              <input
+                hidden
+                type="file"
+                #metadataImportFile
+                (change)="onMetadataFileSelected($event)"
+                accept=".json,"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="onExportSpatialUnitAddMetadata()"
+                [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_METADATA_TITLE' | translate"
+              >
+                <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+                  'ADMIN_SPATIAL_UNITS.COMMON.METADATA_EXPORT' | translate
+                }}
+              </button>
+            </div>
+          </details>
+          @if (true) {
+            <app-spatial-unit-metadata-step
+              [group]="addForm.controls.metadata"
+              [hierarchies]="allHierarchies"
+              [linePatternOptions]="availableLinePatternOptions"
+              [mandantLocked]="!!lockedMandantId"
+              (next)="stepper.next()"
+            />
+          }
 
-    <app-stepper [steps]="stepper.steps" [(currentStep)]="stepper.currentStep"></app-stepper>
+          <!-- Step 2: Allgemeine Metadaten -->
+          @if (true) {
+            <fieldset>
+              <h2 class="fs-title text-center">
+                {{ 'ADMIN_SHARED.GENERAL_METADATA' | translate }}
+              </h2>
+              <h3 class="fs-subtitle text-center">
+                {{ 'ADMIN_SPATIAL_UNITS.GENERAL_STEP.SUBTITLE' | translate }}
+              </h3>
+              <p class="text-center">
+                <b
+                  ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
+                >
+              </p>
+              <app-resource-metadata-form
+                [form]="metadataForm"
+                [updateIntervalOptions]="updateIntervalOptions"
+              ></app-resource-metadata-form>
+            </fieldset>
+          }
 
-    <!-- Step 1: Metadaten der Raumebene -->
-    @if (stepper.isActive('metadata')) {
-      <app-spatial-unit-metadata-step
-        [group]="addForm.controls.metadata"
-        [hierarchies]="allHierarchies"
-        [linePatternOptions]="availableLinePatternOptions"
-        [mandantLocked]="!!lockedMandantId"
-        (next)="stepper.next()"
-      />
-    }
+          <!-- Step 3: Zugriffsschutz und Eigentümerschaft (Security).
+         Switched via display (not @if) so the role grid's checked state
+         survives navigating between steps. -->
+          @if (envConfigService.enableKeycloakSecurity) {
+            <fieldset [formGroup]="addForm.controls.security">
+              <h2 class="fs-title text-center">
+                {{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}
+              </h2>
+              <h3 class="fs-subtitle text-center">
+                {{ 'ADMIN_SHARED_UI.SECURITY.ASSIGN_RIGHTS_SUBTITLE' | translate }}
+              </h3>
+              <app-owner-organization-select
+                mode="assign"
+                formControlName="ownerOrganization"
+                [mandantId]="chosenMandantId"
+              >
+                <app-form-error [control]="addForm.controls.security.controls.ownerOrganization" />
+              </app-owner-organization-select>
+              <hr />
+              <div id="spatialUnitRoleForm" [style.display]="showRoleForm ? 'block' : 'none'">
+                <label class="form-label">{{
+                  'ADMIN_SHARED_UI.SECURITY.DATASET_PERMISSIONS' | translate
+                }}</label>
+                <div class="row form-section-row">
+                  <div class="col-md-3">
+                    <label class="form-label"
+                      >{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label
+                    >
+                    <label class="switch">
+                      <input type="checkbox" formControlName="isPublic" />
+                      <span class="switchslider round"></span>
+                    </label>
+                    <div class="help-block">
+                      <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
+                    </div>
+                  </div>
+                  <div class="col-md-6 col-sm-6 col-12">
+                    <app-role-management-grid
+                      gridId="spatialUnitAddRoleManagementTable"
+                      [reducedColumns]="false"
+                    ></app-role-management-grid>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="alert alert-info">
+                      {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
+                    </div>
+                    <div class="alert alert-warning">
+                      {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_ROLES_MARKED' | translate }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+          }
 
-    <!-- Step 2: Allgemeine Metadaten -->
-    @if (stepper.isActive('general')) {
-      <fieldset>
-        <h2 class="fs-title text-center">{{ 'ADMIN_SHARED.GENERAL_METADATA' | translate }}</h2>
+          <div [formGroup]="addForm.controls.data.controls.periodOfValidity" class="row">
+            <label class="col-md-6"
+              >Gültig ab<km-date-picker formControlName="startDate" placeholder="YYYY-MM-DD"
+            /></label>
+            <label class="col-md-6"
+              >Gültig bis<km-date-picker formControlName="endDate" placeholder="YYYY-MM-DD"
+            /></label>
+            <app-form-error [control]="addForm.controls.data.controls.periodOfValidity" />
+          </div>
+        </div>
+        <div assistant-parent-actions>
+          <button type="button" (click)="cancel()">{{ 'ADMIN_SHARED.CLOSE' | translate }}</button>
+          <button type="button" (click)="resetForm()">
+            {{ 'ADMIN_SHARED_UI.RESET' | translate }}
+          </button>
+        </div>
+      </app-import-workspace>
+      <div class="import-expert-form" [hidden]="!expertImport">
+        <!-- Reads of the importer form used by the conditionals below; the
+           component no longer mirrors these controls in plain accessors. -->
+        @let selectedConverter = importerForm.controls.converter.value;
+        @let selectedDatasourceType = importerForm.controls.datasourceType.value;
+        @let selectedBboxType = importerForm.controls.bboxType.value;
+        @let keepAttrs = importerForm.controls.keepAttributes.value;
+        <!--
+        In the normal flow instead of `position: absolute`, which parked this
+        pair over the stepper in the top-left corner of the dialog — right next
+        to the identical-looking metadata import/export pair in the footer.
+      -->
+        <div class="dialog-toolbar">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            (click)="onImportSpatialUnitAddMappingConfig()"
+            [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_MAPPING_TITLE' | translate"
+          >
+            <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
+              'ADMIN_SPATIAL_UNITS.COMMON.MAPPING_IMPORT' | translate
+            }}
+          </button>
+          <input
+            hidden
+            type="file"
+            #mappingConfigImportFile
+            (change)="onMappingConfigFileSelected($event)"
+            accept=".json,"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            (click)="onExportSpatialUnitAddMappingConfig()"
+            [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_MAPPING_TITLE' | translate"
+          >
+            <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
+              'ADMIN_SPATIAL_UNITS.COMMON.MAPPING_EXPORT' | translate
+            }}
+          </button>
+        </div>
+        <h2 class="fs-title text-center">{{ 'ADMIN_SHARED.SPATIAL_DATASET' | translate }}</h2>
         <h3 class="fs-subtitle text-center">
-          {{ 'ADMIN_SPATIAL_UNITS.GENERAL_STEP.SUBTITLE' | translate }}
+          {{ 'ADMIN_SPATIAL_UNITS.DATA.SUBTITLE' | translate }}
         </h3>
         <p class="text-center">
           <b
             ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
           >
         </p>
-        <app-resource-metadata-form
-          [form]="metadataForm"
-          [updateIntervalOptions]="updateIntervalOptions"
-        ></app-resource-metadata-form>
-        <div class="stepper-buttons">
-          <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
-            {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
-          </button>
-          <button type="button" class="btn btn-primary" (click)="stepper.next()">
-            {{ 'ADMIN_SHARED_UI.STEP.NEXT' | translate }}
-          </button>
-        </div>
-      </fieldset>
-    }
 
-    <!-- Step 3: Zugriffsschutz und Eigentümerschaft (Security).
-         Switched via display (not @if) so the role grid's checked state
-         survives navigating between steps. -->
-    @if (envConfigService.enableKeycloakSecurity) {
-      <fieldset
-        [formGroup]="addForm.controls.security"
-        [style.display]="stepper.isActive('security') ? 'block' : 'none'"
-      >
-        <h2 class="fs-title text-center">
-          {{ 'ADMIN_SHARED_UI.SECURITY.ACCESS_OWNERSHIP_TITLE' | translate }}
-        </h2>
-        <h3 class="fs-subtitle text-center">
-          {{ 'ADMIN_SHARED_UI.SECURITY.ASSIGN_RIGHTS_SUBTITLE' | translate }}
-        </h3>
-        <app-owner-organization-select
-          mode="assign"
-          formControlName="ownerOrganization"
-          [mandantId]="chosenMandantId"
-        >
-          <app-form-error [control]="addForm.controls.security.controls.ownerOrganization" />
-        </app-owner-organization-select>
-        <hr />
-        <div id="spatialUnitRoleForm" [style.display]="showRoleForm ? 'block' : 'none'">
-          <label class="form-label">{{
-            'ADMIN_SHARED_UI.SECURITY.DATASET_PERMISSIONS' | translate
-          }}</label>
-          <div class="row form-section-row">
-            <div class="col-md-3">
-              <label class="form-label"
-                >{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ' | translate }}*</label
-              >
-              <label class="switch">
-                <input type="checkbox" formControlName="isPublic" />
-                <span class="switchslider round"></span>
-              </label>
-              <div class="help-block">
-                <p>{{ 'ADMIN_SHARED_UI.SECURITY.PUBLIC_READ_HINT' | translate }}</p>
-              </div>
-            </div>
-            <div class="col-md-6 col-sm-6 col-12">
-              <app-role-management-grid
-                gridId="spatialUnitAddRoleManagementTable"
-                [reducedColumns]="false"
-              ></app-role-management-grid>
-            </div>
-            <div class="col-md-3">
-              <div class="alert alert-info">
-                {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_RIGHTS_INFO' | translate }}
-              </div>
-              <div class="alert alert-warning">
-                {{ 'ADMIN_SHARED_UI.SECURITY.OWNER_ROLES_MARKED' | translate }}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="stepper-buttons">
-          <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
-            {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
-          </button>
-          <button type="button" class="btn btn-primary" (click)="stepper.next()">
-            {{ 'ADMIN_SHARED_UI.STEP.NEXT' | translate }}
-          </button>
-        </div>
-      </fieldset>
-    }
-
-    <!-- Step 3/4: Räumlicher Datensatz -->
-    <!-- Switched via `display` rather than `@if` so the importer form keeps its
-         state, including the attribute mappings added so far, while the user
-         moves back through the earlier steps. -->
-    <fieldset [style.display]="stepper.isActive('data') ? 'block' : 'none'">
-      <!-- Reads of the importer form used by the conditionals below; the
-           component no longer mirrors these controls in plain accessors. -->
-      @let selectedConverter = importerForm.controls.converter.value;
-      @let selectedDatasourceType = importerForm.controls.datasourceType.value;
-      @let selectedBboxType = importerForm.controls.bboxType.value;
-      @let keepAttrs = importerForm.controls.keepAttributes.value;
-      <!--
-        In the normal flow instead of `position: absolute`, which parked this
-        pair over the stepper in the top-left corner of the dialog — right next
-        to the identical-looking metadata import/export pair in the footer.
-      -->
-      <div class="dialog-toolbar">
-        <button
-          type="button"
-          class="btn btn-outline-secondary btn-sm"
-          (click)="onImportSpatialUnitAddMappingConfig()"
-          [title]="'ADMIN_SPATIAL_UNITS.COMMON.IMPORT_MAPPING_TITLE' | translate"
-        >
-          <i class="fas fa-file-import"></i>&nbsp;&nbsp;{{
-            'ADMIN_SPATIAL_UNITS.COMMON.MAPPING_IMPORT' | translate
-          }}
-        </button>
-        <input
-          hidden
-          type="file"
-          #mappingConfigImportFile
-          (change)="onMappingConfigFileSelected($event)"
-          accept=".json,"
-        />
-        <button
-          type="button"
-          class="btn btn-outline-secondary btn-sm"
-          (click)="onExportSpatialUnitAddMappingConfig()"
-          [title]="'ADMIN_SPATIAL_UNITS.COMMON.EXPORT_MAPPING_TITLE' | translate"
-        >
-          <i class="fas fa-file-export"></i>&nbsp;&nbsp;{{
-            'ADMIN_SPATIAL_UNITS.COMMON.MAPPING_EXPORT' | translate
-          }}
-        </button>
-      </div>
-      <h2 class="fs-title text-center">{{ 'ADMIN_SHARED.SPATIAL_DATASET' | translate }}</h2>
-      <h3 class="fs-subtitle text-center">
-        {{ 'ADMIN_SPATIAL_UNITS.DATA.SUBTITLE' | translate }}
-      </h3>
-      <p class="text-center">
-        <b
-          ><i>{{ 'ADMIN_SHARED_UI.STEP.REQUIRED_FIELD_MARKER' | translate }}</i></b
-        >
-      </p>
-
-      <div class="row form-section-row" [formGroup]="importerForm">
-        <div class="col-md-3 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label"
-              >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT_GEO' | translate }}*</label
-            >
-            <select formControlName="converter" class="form-control" appAria="su-data-converter">
-              <option [ngValue]="null">
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SOURCE_FORMAT' | translate }}
-              </option>
-              @for (
-                converter of kommonitorImporterHelperService.getAvailableConverters();
-                track converter
-              ) {
-                <option [ngValue]="converter">
-                  {{ converter.name }}
-                </option>
-              }
-            </select>
-            <app-form-error [control]="importerForm.controls.converter" for="su-data-converter" />
-          </div>
-          @if (selectedConverter?.schemas; as converterSchemas) {
-            <div>
-              <div class="form-group">
-                <label class="form-label"
-                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.SCHEMA' | translate }}*</label
-                >
-                <select formControlName="schema" class="form-control" appAria="su-data-schema">
-                  <option [ngValue]="''">
-                    {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SCHEMA' | translate }}
-                  </option>
-                  @for (schema of converterSchemas; track schema) {
-                    <option [ngValue]="schema">
-                      {{ schema }}
-                    </option>
-                  }
-                </select>
-                <app-form-error [control]="importerForm.controls.schema" for="su-data-schema" />
-              </div>
-            </div>
-          }
-          @if (selectedConverter?.mimeTypes; as converterMimeTypes) {
-            <div>
-              <div class="form-group">
-                <label class="form-label"
-                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT' | translate }}*</label
-                >
-                <select formControlName="mimeType" class="form-control" appAria="su-data-mime-type">
-                  <option [ngValue]="''">
-                    {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_FORMAT' | translate }}
-                  </option>
-                  @for (mimeType of converterMimeTypes; track mimeType) {
-                    <option [ngValue]="mimeType">
-                      {{ mimeType }}
-                    </option>
-                  }
-                </select>
-                <app-form-error
-                  [control]="importerForm.controls.mimeType"
-                  for="su-data-mime-type"
-                />
-              </div>
-            </div>
-          }
-          @for (parameter of selectedConverter?.parameters; track parameter.name) {
-            <div formGroupName="converterParameters">
-              <div class="form-group">
-                <label class="form-label"
-                  >{{ parameter.name }}
-                  @if (parameter.mandatory) {
-                    <i>*</i>
-                  }
-                </label>
-                @if (parameter.name === 'CRS') {
-                  <km-epsg-picker [formControlName]="parameter.name" valueFormat="crs" label="" />
-                } @else {
-                  <input
-                    type="text"
-                    [id]="'converterParameter_spatialUnitAdd_' + parameter.name"
-                    class="form-control"
-                    [placeholder]="parameter.name"
-                    [formControlName]="parameter.name"
-                  />
-                  <div class="help-block">
-                    <p>{{ parameter.description }}</p>
-                  </div>
-                }
-                <app-form-error
-                  [control]="importerForm.controls.converterParameters.controls[parameter.name]"
-                />
-              </div>
-            </div>
-          }
-        </div>
-        <div class="col-md-3 col-sm-6 col-12">
-          @if (!selectedConverter) {
+        <div class="row form-section-row" [formGroup]="importerForm">
+          <div class="col-md-3 col-sm-6 col-12">
             <div class="form-group">
-              <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.CHOOSE_SOURCE_FORMAT_FIRST' | translate }}</p>
-            </div>
-          }
-          @if (selectedConverter) {
-            <div>
-              <div class="form-group">
-                <label class="form-label"
-                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.DATASOURCE_TYPE' | translate }}*</label
-                >
-                <select
-                  formControlName="datasourceType"
-                  class="form-control"
-                  appAria="su-data-datasource-type"
-                >
-                  <option [ngValue]="null">
-                    {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SOURCE_TYPE' | translate }}
+              <label class="form-label"
+                >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT_GEO' | translate }}*</label
+              >
+              <select
+                [appImportAutofill]="importAutofill"
+                autofillField="converter"
+                formControlName="converter"
+                class="form-control"
+                appAria="su-data-converter"
+              >
+                <option [ngValue]="null">
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SOURCE_FORMAT' | translate }}
+                </option>
+                @for (
+                  converter of kommonitorImporterHelperService.getAvailableConverters();
+                  track converter
+                ) {
+                  <option [ngValue]="converter">
+                    {{ converter.name }}
                   </option>
-                  @for (datasourceType of availableDatasourceTypes; track datasourceType) {
-                    <option [ngValue]="datasourceType">
-                      {{ datasourceType.type }}
-                    </option>
-                  }
-                </select>
-                <app-form-error
-                  [control]="importerForm.controls.datasourceType"
-                  for="su-data-datasource-type"
-                />
-              </div>
-              @if (selectedDatasourceType?.type === 'FILE') {
-                <div>
+                }
+              </select>
+              <app-form-error [control]="importerForm.controls.converter" for="su-data-converter" />
+            </div>
+            @if (selectedConverter?.schemas; as converterSchemas) {
+              <div>
+                <div class="form-group">
                   <label class="form-label"
-                    >{{ 'ADMIN_SPATIAL_UNITS.DATA.FILE' | translate }}*</label
-                  >
-                  <input
-                    id="spatialUnitDataSourceInput"
-                    type="file"
-                    class="form-control"
-                    #spatialUnitDataSourceInput
-                    (change)="onSpatialUnitFileSelected($event)"
-                    required
-                  />
-                  <app-form-error
-                    [control]="addForm.controls.data"
-                    [revealWith]="addForm.controls.data.controls.selectedFile"
-                  />
-                  @if (selectedDataSourceFile) {
-                    <div class="help-block">
-                      <p>
-                        {{
-                          'ADMIN_SPATIAL_UNITS.DATA.SELECTED_FILE'
-                            | translate: { name: selectedDataSourceFile.name }
-                        }}
-                      </p>
-                    </div>
-                  }
-                </div>
-              }
-              @if (selectedDatasourceType?.type === 'OGCAPI_FEATURES') {
-                <div>
-                  <label class="form-label"
-                    >{{ 'ADMIN_SPATIAL_UNITS.DATA.SPATIAL_FILTER' | translate }}*</label
+                    >{{ 'ADMIN_SPATIAL_UNITS.DATA.SCHEMA' | translate }}*</label
                   >
                   <select
-                    id="datasourceTypeParameter_spatialUnitAdd_bboxType"
-                    formControlName="bboxType"
-                    class="form-select"
+                    [appImportAutofill]="importAutofill"
+                    autofillField="schema"
+                    formControlName="schema"
+                    class="form-control"
+                    appAria="su-data-schema"
                   >
-                    <option value="">
-                      {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_FILTER' | translate }}
+                    <option [ngValue]="''">
+                      {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SCHEMA' | translate }}
                     </option>
-                    <option value="ref">
-                      {{ 'ADMIN_SPATIAL_UNITS.DATA.REFERENCE_SPATIAL_UNIT' | translate }}
-                    </option>
-                    <option value="literal">
-                      {{ 'ADMIN_SPATIAL_UNITS.DATA.MANUAL_BBOX' | translate }}
-                    </option>
+                    @for (schema of converterSchemas; track schema) {
+                      <option [ngValue]="schema">
+                        {{ schema }}
+                      </option>
+                    }
                   </select>
-                  <app-form-error [control]="importerForm.controls.bboxType" />
-                  @if (selectedBboxType === 'ref') {
-                    <div>
-                      <!-- select available spatialUnits -->
-                      <select
-                        id="datasourceTypeParameter_spatialUnitAdd_bboxRef"
-                        formControlName="bboxRefSpatialUnitId"
-                        class="form-select"
-                      >
-                        <option value="">
-                          {{ 'ADMIN_SPATIAL_UNITS.METADATA_STEP.SELECT_SPATIAL_UNIT' | translate }}
-                        </option>
-                        @for (spatialUnit of availableSpatialUnits; track spatialUnit) {
-                          <option [ngValue]="spatialUnit.spatialUnitId">
-                            {{ spatialUnit.spatialUnitLevel }}
+                  <app-form-error [control]="importerForm.controls.schema" for="su-data-schema" />
+                </div>
+              </div>
+            }
+            @if (selectedConverter?.mimeTypes; as converterMimeTypes) {
+              <div>
+                <div class="form-group">
+                  <label class="form-label"
+                    >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_FORMAT' | translate }}*</label
+                  >
+                  <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="format"
+                    formControlName="mimeType"
+                    class="form-control"
+                    appAria="su-data-mime-type"
+                  >
+                    <option [ngValue]="''">
+                      {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_FORMAT' | translate }}
+                    </option>
+                    @for (mimeType of converterMimeTypes; track mimeType) {
+                      <option [ngValue]="mimeType">
+                        {{ mimeType }}
+                      </option>
+                    }
+                  </select>
+                  <app-form-error
+                    [control]="importerForm.controls.mimeType"
+                    for="su-data-mime-type"
+                  />
+                </div>
+              </div>
+            }
+            @for (parameter of selectedConverter?.parameters; track parameter.name) {
+              <div formGroupName="converterParameters">
+                <div class="form-group">
+                  <label class="form-label"
+                    >{{ parameter.name }}
+                    @if (parameter.mandatory) {
+                      <i>*</i>
+                    }
+                  </label>
+                  @if (parameter.name === 'CRS') {
+                    <km-epsg-picker
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
+                      [formControlName]="parameter.name"
+                      valueFormat="crs"
+                      label=""
+                    />
+                  } @else {
+                    <input
+                      type="text"
+                      [id]="'converterParameter_spatialUnitAdd_' + parameter.name"
+                      class="form-control"
+                      [placeholder]="parameter.name"
+                      [appImportAutofill]="importAutofill"
+                      [autofillField]="
+                        parameter.name === 'CRS'
+                          ? 'crs'
+                          : parameter.name === 'Arbeitsblatt'
+                            ? 'sheet'
+                            : parameter.name === 'Trennzeichen'
+                              ? 'separator'
+                              : 'parameter.' + parameter.name
+                      "
+                      [formControlName]="parameter.name"
+                    />
+                    <div class="help-block">
+                      <p>{{ parameter.description }}</p>
+                    </div>
+                  }
+                  <app-form-error
+                    [control]="importerForm.controls.converterParameters.controls[parameter.name]"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+          <div class="col-md-3 col-sm-6 col-12">
+            @if (!selectedConverter) {
+              <div class="form-group">
+                <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.CHOOSE_SOURCE_FORMAT_FIRST' | translate }}</p>
+              </div>
+            }
+            @if (selectedConverter) {
+              <div>
+                <div class="form-group">
+                  <label class="form-label"
+                    >{{ 'ADMIN_SPATIAL_UNITS.DATA.DATASOURCE_TYPE' | translate }}*</label
+                  >
+                  <select
+                    [appImportAutofill]="importAutofill"
+                    autofillField="sourceType"
+                    formControlName="datasourceType"
+                    class="form-control"
+                    appAria="su-data-datasource-type"
+                  >
+                    <option [ngValue]="null">
+                      {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_SOURCE_TYPE' | translate }}
+                    </option>
+                    @for (datasourceType of availableDatasourceTypes; track datasourceType) {
+                      <option [ngValue]="datasourceType">
+                        {{ datasourceType.type }}
+                      </option>
+                    }
+                  </select>
+                  <app-form-error
+                    [control]="importerForm.controls.datasourceType"
+                    for="su-data-datasource-type"
+                  />
+                </div>
+                @if (selectedDatasourceType?.type === 'FILE') {
+                  <div>
+                    <label class="form-label"
+                      >{{ 'ADMIN_SPATIAL_UNITS.DATA.FILE' | translate }}*</label
+                    >
+                    <input
+                      id="spatialUnitDataSourceInput"
+                      type="file"
+                      class="form-control"
+                      #spatialUnitDataSourceInput
+                      (change)="onSpatialUnitFileSelected($event)"
+                      required
+                    />
+                    <app-form-error
+                      [control]="addForm.controls.data"
+                      [revealWith]="addForm.controls.data.controls.selectedFile"
+                    />
+                    @if (selectedDataSourceFile) {
+                      <div class="help-block">
+                        <p>
+                          {{
+                            'ADMIN_SPATIAL_UNITS.DATA.SELECTED_FILE'
+                              | translate: { name: selectedDataSourceFile.name }
+                          }}
+                        </p>
+                      </div>
+                    }
+                  </div>
+                }
+                @if (selectedDatasourceType?.type === 'OGCAPI_FEATURES') {
+                  <div>
+                    <label class="form-label"
+                      >{{ 'ADMIN_SPATIAL_UNITS.DATA.SPATIAL_FILTER' | translate }}*</label
+                    >
+                    <select
+                      id="datasourceTypeParameter_spatialUnitAdd_bboxType"
+                      formControlName="bboxType"
+                      class="form-select"
+                    >
+                      <option value="">
+                        {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_FILTER' | translate }}
+                      </option>
+                      <option value="ref">
+                        {{ 'ADMIN_SPATIAL_UNITS.DATA.REFERENCE_SPATIAL_UNIT' | translate }}
+                      </option>
+                      <option value="literal">
+                        {{ 'ADMIN_SPATIAL_UNITS.DATA.MANUAL_BBOX' | translate }}
+                      </option>
+                    </select>
+                    <app-form-error [control]="importerForm.controls.bboxType" />
+                    @if (selectedBboxType === 'ref') {
+                      <div>
+                        <!-- select available spatialUnits -->
+                        <select
+                          id="datasourceTypeParameter_spatialUnitAdd_bboxRef"
+                          formControlName="bboxRefSpatialUnitId"
+                          class="form-select"
+                        >
+                          <option value="">
+                            {{
+                              'ADMIN_SPATIAL_UNITS.METADATA_STEP.SELECT_SPATIAL_UNIT' | translate
+                            }}
                           </option>
-                        }
-                      </select>
-                      <app-form-error [control]="importerForm.controls.bboxRefSpatialUnitId" />
-                      <div class="help-block">
-                        <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.BBOX_REF_HINT' | translate }}</p>
-                      </div>
-                    </div>
-                  }
-                  @if (selectedBboxType === 'literal') {
-                    <div formGroupName="bbox">
-                      <label class="form-label"
-                        >{{ 'ADMIN_SPATIAL_UNITS.DATA.BBOX' | translate }}*</label
-                      >
-                      <input
-                        id="datasourceTypeParameter_spatialUnitAdd_bbox_minx"
-                        class="form-control"
-                        type="number"
-                        lang="us"
-                        placeholder="-180"
-                        formControlName="minx"
-                      />
-                      <div class="help-block">
-                        <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MIN_X' | translate }}</p>
-                      </div>
-                      <input
-                        id="datasourceTypeParameter_spatialUnitAdd_bbox_miny"
-                        class="form-control"
-                        type="number"
-                        lang="us"
-                        placeholder="-90"
-                        formControlName="miny"
-                      />
-                      <div class="help-block">
-                        <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MIN_Y' | translate }}</p>
-                      </div>
-                      <input
-                        id="datasourceTypeParameter_spatialUnitAdd_bbox_maxx"
-                        class="form-control"
-                        type="number"
-                        lang="us"
-                        placeholder="180"
-                        formControlName="maxx"
-                      />
-                      <div class="help-block">
-                        <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MAX_X' | translate }}</p>
-                      </div>
-                      <input
-                        id="datasourceTypeParameter_spatialUnitAdd_bbox_maxy"
-                        class="form-control"
-                        type="number"
-                        lang="us"
-                        placeholder="90"
-                        formControlName="maxy"
-                      />
-                      <div class="help-block">
-                        <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MAX_Y' | translate }}</p>
-                      </div>
-                      <app-form-error [control]="importerForm.controls.bbox" />
-                    </div>
-                  }
-                </div>
-              }
-              @if (selectedDatasourceType && selectedDatasourceType.type !== 'FILE') {
-                <div formGroupName="datasourceTypeParameters">
-                  @for (parameter of selectedDatasourceType.parameters; track parameter.name) {
-                    <div>
-                      @if (!syntheticDatasourceParameters.includes(parameter.name)) {
-                        <div class="form-group">
-                          @if (parameter.mandatory) {
-                            <label class="form-label">{{ parameter.name }}*</label>
+                          @for (spatialUnit of availableSpatialUnits; track spatialUnit) {
+                            <option [ngValue]="spatialUnit.spatialUnitId">
+                              {{ spatialUnit.spatialUnitLevel }}
+                            </option>
                           }
-                          @if (!parameter.mandatory) {
-                            <label class="form-label">{{ parameter.name }}</label>
-                          }
-                          <textarea
-                            rows="1"
-                            [id]="'datasourceTypeParameter_spatialUnitAdd_' + parameter.name"
-                            class="form-control"
-                            [placeholder]="parameter.name"
-                            [formControlName]="parameter.name"
-                          ></textarea>
-                          <div class="help-block">
-                            <p>{{ parameter.description }}</p>
-                          </div>
-                          <app-form-error
-                            [control]="
-                              importerForm.controls.datasourceTypeParameters.controls[
-                                parameter.name
-                              ]
-                            "
-                          />
+                        </select>
+                        <app-form-error [control]="importerForm.controls.bboxRefSpatialUnitId" />
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.BBOX_REF_HINT' | translate }}</p>
                         </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
+                      </div>
+                    }
+                    @if (selectedBboxType === 'literal') {
+                      <div formGroupName="bbox">
+                        <label class="form-label"
+                          >{{ 'ADMIN_SPATIAL_UNITS.DATA.BBOX' | translate }}*</label
+                        >
+                        <input
+                          id="datasourceTypeParameter_spatialUnitAdd_bbox_minx"
+                          class="form-control"
+                          type="number"
+                          lang="us"
+                          placeholder="-180"
+                          formControlName="minx"
+                        />
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MIN_X' | translate }}</p>
+                        </div>
+                        <input
+                          id="datasourceTypeParameter_spatialUnitAdd_bbox_miny"
+                          class="form-control"
+                          type="number"
+                          lang="us"
+                          placeholder="-90"
+                          formControlName="miny"
+                        />
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MIN_Y' | translate }}</p>
+                        </div>
+                        <input
+                          id="datasourceTypeParameter_spatialUnitAdd_bbox_maxx"
+                          class="form-control"
+                          type="number"
+                          lang="us"
+                          placeholder="180"
+                          formControlName="maxx"
+                        />
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MAX_X' | translate }}</p>
+                        </div>
+                        <input
+                          id="datasourceTypeParameter_spatialUnitAdd_bbox_maxy"
+                          class="form-control"
+                          type="number"
+                          lang="us"
+                          placeholder="90"
+                          formControlName="maxy"
+                        />
+                        <div class="help-block">
+                          <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.MAX_Y' | translate }}</p>
+                        </div>
+                        <app-form-error [control]="importerForm.controls.bbox" />
+                      </div>
+                    }
+                  </div>
+                }
+                @if (selectedDatasourceType && selectedDatasourceType.type !== 'FILE') {
+                  <div formGroupName="datasourceTypeParameters">
+                    @for (parameter of selectedDatasourceType.parameters; track parameter.name) {
+                      <div>
+                        @if (!syntheticDatasourceParameters.includes(parameter.name)) {
+                          <div class="form-group">
+                            @if (parameter.mandatory) {
+                              <label class="form-label">{{ parameter.name }}*</label>
+                            }
+                            @if (!parameter.mandatory) {
+                              <label class="form-label">{{ parameter.name }}</label>
+                            }
+                            <textarea
+                              rows="1"
+                              [id]="'datasourceTypeParameter_spatialUnitAdd_' + parameter.name"
+                              class="form-control"
+                              [placeholder]="parameter.name"
+                              [formControlName]="parameter.name"
+                            ></textarea>
+                            <div class="help-block">
+                              <p>{{ parameter.description }}</p>
+                            </div>
+                            <app-form-error
+                              [control]="
+                                importerForm.controls.datasourceTypeParameters.controls[
+                                  parameter.name
+                                ]
+                              "
+                            />
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          <div class="col-md-3 col-sm-6 col-12">
+            <div class="form-group">
+              <label class="form-label"
+                >{{ 'ADMIN_SPATIAL_UNITS.DATA.ID_ATTRIBUTE' | translate }}*</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [appImportAutofill]="importAutofill"
+                autofillField="keyColumn"
+                formControlName="idProperty"
+                appAria="su-data-id-property"
+              />
+              <div class="help-block">
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.ID_ATTRIBUTE_HINT' | translate }}
+                </p>
+              </div>
+              <app-form-error
+                [control]="importerForm.controls.idProperty"
+                for="su-data-id-property"
+              />
             </div>
-          }
+            <div class="form-group">
+              <label class="form-label"
+                >{{ 'ADMIN_SPATIAL_UNITS.DATA.NAME_ATTRIBUTE' | translate }}*</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [appImportAutofill]="importAutofill"
+                autofillField="nameColumn"
+                formControlName="nameProperty"
+                appAria="su-data-name-property"
+              />
+              <div class="help-block">
+                <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.NAME_ATTRIBUTE_HINT' | translate }}</p>
+              </div>
+              <app-form-error
+                [control]="importerForm.controls.nameProperty"
+                for="su-data-name-property"
+              />
+            </div>
+          </div>
+          <div class="col-md-3 col-sm-6 col-12">
+            <div class="form-group">
+              <label class="form-label">{{
+                'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START' | translate
+              }}</label>
+              <input
+                type="text"
+                [appImportAutofill]="importAutofill"
+                autofillField="validStartColumn"
+                formControlName="validStartDateProperty"
+                class="form-control"
+              />
+              <div class="help-block">
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START_HINT' | translate }}
+                </p>
+              </div>
+              <div class="help-block with-errors"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{
+                'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END' | translate
+              }}</label>
+              <input
+                type="text"
+                [appImportAutofill]="importAutofill"
+                autofillField="validEndColumn"
+                formControlName="validEndDateProperty"
+                class="form-control"
+              />
+              <div class="help-block">
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END_HINT' | translate }}
+                </p>
+              </div>
+              <div class="help-block with-errors"></div>
+            </div>
+          </div>
         </div>
-        <div class="col-md-3 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label"
-              >{{ 'ADMIN_SPATIAL_UNITS.DATA.ID_ATTRIBUTE' | translate }}*</label
-            >
-            <input
-              type="text"
-              class="form-control"
-              formControlName="idProperty"
-              appAria="su-data-id-property"
-            />
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.ID_ATTRIBUTE_HINT' | translate }}
-              </p>
-            </div>
-            <app-form-error
-              [control]="importerForm.controls.idProperty"
-              for="su-data-id-property"
-            />
-          </div>
-          <div class="form-group">
-            <label class="form-label"
-              >{{ 'ADMIN_SPATIAL_UNITS.DATA.NAME_ATTRIBUTE' | translate }}*</label
-            >
-            <input
-              type="text"
-              class="form-control"
-              formControlName="nameProperty"
-              appAria="su-data-name-property"
-            />
-            <div class="help-block">
-              <p>{{ 'ADMIN_SPATIAL_UNITS.DATA.NAME_ATTRIBUTE_HINT' | translate }}</p>
-            </div>
-            <app-form-error
-              [control]="importerForm.controls.nameProperty"
-              for="su-data-name-property"
-            />
-          </div>
-        </div>
-        <div class="col-md-3 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label">{{
-              'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START' | translate
-            }}</label>
-            <input type="text" formControlName="validStartDateProperty" class="form-control" />
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_START_HINT' | translate }}
-              </p>
-            </div>
-            <div class="help-block with-errors"></div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">{{
-              'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END' | translate
-            }}</label>
-            <input type="text" formControlName="validEndDateProperty" class="form-control" />
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.LIFETIME_END_HINT' | translate }}
-              </p>
-            </div>
-            <div class="help-block with-errors"></div>
-          </div>
-        </div>
-      </div>
 
-      <div
-        class="row form-section-row"
-        [formGroup]="addForm.controls.data.controls.periodOfValidity"
-      >
-        <div class="col-md-6 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label"
-              >{{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_FROM' | translate }}*</label
-            >
-            <km-date-picker
-              placeholder="YYYY-MM-DD"
-              formControlName="startDate"
-              [invalid]="periodOfValidityInvalid"
-              [showErrors]="false"
-            ></km-date-picker>
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_FROM_HINT' | translate }}
-              </p>
-            </div>
-            <app-form-error
-              [control]="addForm.controls.data.controls.periodOfValidity.controls.startDate"
-            />
-            <app-form-error
-              [control]="addForm.controls.data.controls.periodOfValidity"
-              keyOverride="ADMIN_SPATIAL_UNITS.DATA.PERIOD_INVALID"
-              showWhen="always"
-            />
-          </div>
-        </div>
-        <div class="col-md-6 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label">{{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_TO' | translate }}</label>
-            <km-date-picker
-              placeholder="YYYY-MM-DD"
-              formControlName="endDate"
-              [coerceEmptyToToday]="false"
-              [invalid]="periodOfValidityInvalid"
-              [showErrors]="false"
-            ></km-date-picker>
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_TO_HINT' | translate }}
-              </p>
-            </div>
-            <app-form-error
-              [control]="addForm.controls.data.controls.periodOfValidity"
-              keyOverride="ADMIN_SPATIAL_UNITS.DATA.PERIOD_INVALID"
-              showWhen="always"
-            />
-          </div>
-        </div>
-      </div>
-
-      <hr />
-
-      <div class="row form-section-row" [formGroup]="importerForm">
-        <div class="col-md-6 col-sm-6 col-12">
-          <div class="form-group">
-            <label class="form-label"
-              >{{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_ATTRIBUTES' | translate }}*</label
-            >
-            <div>
-              <label class="switch">
-                <input type="checkbox" formControlName="keepAttributes" />
-                <span class="switchslider round"></span>
-              </label>
-            </div>
-            <div class="help-block">
-              <p>
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_ATTRIBUTES_HINT' | translate }}
-              </p>
-            </div>
-          </div>
-        </div>
-        @if (!keepAttrs) {
+        <div
+          class="row form-section-row"
+          [formGroup]="addForm.controls.data.controls.periodOfValidity"
+        >
           <div class="col-md-6 col-sm-6 col-12">
             <div class="form-group">
               <label class="form-label"
-                >{{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_MISSING_VALUES' | translate }}*</label
+                >{{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_FROM' | translate }}*</label
+              >
+              <km-date-picker
+                placeholder="YYYY-MM-DD"
+                formControlName="startDate"
+                [invalid]="periodOfValidityInvalid"
+                [showErrors]="false"
+              ></km-date-picker>
+              <div class="help-block">
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_FROM_HINT' | translate }}
+                </p>
+              </div>
+              <app-form-error
+                [control]="addForm.controls.data.controls.periodOfValidity.controls.startDate"
+              />
+              <app-form-error
+                [control]="addForm.controls.data.controls.periodOfValidity"
+                keyOverride="ADMIN_SPATIAL_UNITS.DATA.PERIOD_INVALID"
+                showWhen="always"
+              />
+            </div>
+          </div>
+          <div class="col-md-6 col-sm-6 col-12">
+            <div class="form-group">
+              <label class="form-label">{{
+                'ADMIN_SPATIAL_UNITS.DATA.VALID_TO' | translate
+              }}</label>
+              <km-date-picker
+                placeholder="YYYY-MM-DD"
+                formControlName="endDate"
+                [coerceEmptyToToday]="false"
+                [invalid]="periodOfValidityInvalid"
+                [showErrors]="false"
+              ></km-date-picker>
+              <div class="help-block">
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.VALID_TO_HINT' | translate }}
+                </p>
+              </div>
+              <app-form-error
+                [control]="addForm.controls.data.controls.periodOfValidity"
+                keyOverride="ADMIN_SPATIAL_UNITS.DATA.PERIOD_INVALID"
+                showWhen="always"
+              />
+            </div>
+          </div>
+        </div>
+
+        <hr />
+
+        <div class="row form-section-row" [formGroup]="importerForm">
+          <div class="col-md-6 col-sm-6 col-12">
+            <div class="form-group">
+              <label class="form-label"
+                >{{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_ATTRIBUTES' | translate }}*</label
               >
               <div>
                 <label class="switch">
-                  <input type="checkbox" formControlName="keepMissingValues" />
+                  <input type="checkbox" formControlName="keepAttributes" />
                   <span class="switchslider round"></span>
                 </label>
               </div>
               <div class="help-block">
-                <p
-                  [innerHTML]="'ADMIN_SPATIAL_UNITS.DATA.KEEP_MISSING_VALUES_HINT' | translate"
-                ></p>
+                <p>
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_ATTRIBUTES_HINT' | translate }}
+                </p>
               </div>
             </div>
           </div>
-        }
-      </div>
-
-      @if (!keepAttrs) {
-        <div class="row form-section-row">
-          <div class="col-md-6 col-sm-6 col-12" [formGroup]="attributeMappingDraft">
-            <div class="form-group">
-              <label class="form-label"
-                >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_ATTRIBUTE' | translate }}*</label
-              >
-              <input
-                type="text"
-                class="form-control"
-                [placeholder]="'ADMIN_SPATIAL_UNITS.DATA.SOURCE_ATTRIBUTE_PLACEHOLDER' | translate"
-                formControlName="sourceName"
-              />
-              <div class="help-block with-errors"></div>
+          @if (!keepAttrs) {
+            <div class="col-md-6 col-sm-6 col-12">
+              <div class="form-group">
+                <label class="form-label"
+                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.KEEP_MISSING_VALUES' | translate }}*</label
+                >
+                <div>
+                  <label class="switch">
+                    <input type="checkbox" formControlName="keepMissingValues" />
+                    <span class="switchslider round"></span>
+                  </label>
+                </div>
+                <div class="help-block">
+                  <p
+                    [innerHTML]="'ADMIN_SPATIAL_UNITS.DATA.KEEP_MISSING_VALUES_HINT' | translate"
+                  ></p>
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label"
-                >{{ 'ADMIN_SPATIAL_UNITS.DATA.TARGET_ATTRIBUTE' | translate }}*</label
-              >
-              <input
-                type="text"
-                class="form-control"
-                [placeholder]="'ADMIN_SPATIAL_UNITS.DATA.TARGET_ATTRIBUTE_PLACEHOLDER' | translate"
-                formControlName="destinationName"
-              />
-              <div class="help-block with-errors"></div>
-            </div>
-            <div class="form-group">
-              <label class="form-label"
-                >{{ 'ADMIN_SPATIAL_UNITS.DATA.DATA_TYPE' | translate }}*</label
-              >
-              <select formControlName="dataType" class="form-control">
-                <option [ngValue]="null">
-                  {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_DATA_TYPE' | translate }}
-                </option>
-                @for (
-                  type of kommonitorImporterHelperService.getAttributeMappingTypes();
-                  track type
-                ) {
-                  <option [ngValue]="type">
-                    {{ type.displayName }}
-                  </option>
-                }
-              </select>
-              <div class="help-block with-errors"></div>
-            </div>
-            <div class="form-group">
-              <button
-                class="btn btn-success btn-sm"
-                [disabled]="attributeMappingDraft.invalid"
-                (click)="onAddOrUpdateAttributeMapping()"
-              >
-                {{ 'ADMIN_SPATIAL_UNITS.DATA.ADD_OR_EDIT' | translate }}
-              </button>
-              <div class="help-block with-errors"></div>
-            </div>
-          </div>
-          <div class="col-md-6 col-sm-6 col-12">
-            <label class="form-label">{{
-              'ADMIN_SPATIAL_UNITS.DATA.MAPPINGS_OVERVIEW' | translate
-            }}</label>
-            <table class="table table-sm">
-              <thead>
-                <tr>
-                  <th>{{ 'ADMIN_SHARED.EDIT_FUNCTIONS' | translate }}</th>
-                  <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.TABLE_SOURCE_ATTRIBUTE' | translate }}</th>
-                  <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.TABLE_TARGET_ATTRIBUTE' | translate }}</th>
-                  <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.DATA_TYPE' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (
-                  attributeMappingEntry of attributeMappings_adminView;
-                  track attributeMappingEntry
-                ) {
-                  <tr>
-                    <td>
-                      <div class="btn-group btn-group-sm">
-                        <button
-                          class="btn btn-warning btn-sm"
-                          type="button"
-                          (click)="onClickEditAttributeMapping(attributeMappingEntry)"
-                          [title]="'ADMIN_SPATIAL_UNITS.DATA.EDIT_REFERENCE' | translate"
-                        >
-                          <i class="fas fa-pencil-alt"></i>
-                        </button>
-                        <button
-                          class="btn btn-danger btn-sm"
-                          type="button"
-                          (click)="onClickDeleteAttributeMapping(attributeMappingEntry)"
-                          [title]="'ADMIN_SPATIAL_UNITS.DATA.DELETE_REFERENCE' | translate"
-                        >
-                          <i class="fas fa-trash"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td>{{ attributeMappingEntry.sourceName }}</td>
-                    <td>{{ attributeMappingEntry.destinationName }}</td>
-                    <td>{{ attributeMappingEntry.dataType.displayName }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          }
         </div>
-      }
 
-      <div class="stepper-buttons">
-        <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
-          {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
-        </button>
+        @if (!keepAttrs) {
+          <div class="row form-section-row">
+            <div class="col-md-6 col-sm-6 col-12" [formGroup]="attributeMappingDraft">
+              <div class="form-group">
+                <label class="form-label"
+                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.SOURCE_ATTRIBUTE' | translate }}*</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [placeholder]="
+                    'ADMIN_SPATIAL_UNITS.DATA.SOURCE_ATTRIBUTE_PLACEHOLDER' | translate
+                  "
+                  formControlName="sourceName"
+                />
+                <div class="help-block with-errors"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label"
+                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.TARGET_ATTRIBUTE' | translate }}*</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [placeholder]="
+                    'ADMIN_SPATIAL_UNITS.DATA.TARGET_ATTRIBUTE_PLACEHOLDER' | translate
+                  "
+                  formControlName="destinationName"
+                />
+                <div class="help-block with-errors"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label"
+                  >{{ 'ADMIN_SPATIAL_UNITS.DATA.DATA_TYPE' | translate }}*</label
+                >
+                <select formControlName="dataType" class="form-control">
+                  <option [ngValue]="null">
+                    {{ 'ADMIN_SPATIAL_UNITS.DATA.SELECT_DATA_TYPE' | translate }}
+                  </option>
+                  @for (
+                    type of kommonitorImporterHelperService.getAttributeMappingTypes();
+                    track type
+                  ) {
+                    <option [ngValue]="type">
+                      {{ type.displayName }}
+                    </option>
+                  }
+                </select>
+                <div class="help-block with-errors"></div>
+              </div>
+              <div class="form-group">
+                <button
+                  class="btn btn-success btn-sm"
+                  [disabled]="attributeMappingDraft.invalid"
+                  (click)="onAddOrUpdateAttributeMapping()"
+                >
+                  {{ 'ADMIN_SPATIAL_UNITS.DATA.ADD_OR_EDIT' | translate }}
+                </button>
+                <div class="help-block with-errors"></div>
+              </div>
+            </div>
+            <div class="col-md-6 col-sm-6 col-12">
+              <label class="form-label">{{
+                'ADMIN_SPATIAL_UNITS.DATA.MAPPINGS_OVERVIEW' | translate
+              }}</label>
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th>{{ 'ADMIN_SHARED.EDIT_FUNCTIONS' | translate }}</th>
+                    <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.TABLE_SOURCE_ATTRIBUTE' | translate }}</th>
+                    <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.TABLE_TARGET_ATTRIBUTE' | translate }}</th>
+                    <th>{{ 'ADMIN_SPATIAL_UNITS.DATA.DATA_TYPE' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    attributeMappingEntry of attributeMappings_adminView;
+                    track attributeMappingEntry
+                  ) {
+                    <tr>
+                      <td>
+                        <div class="btn-group btn-group-sm">
+                          <button
+                            class="btn btn-warning btn-sm"
+                            type="button"
+                            (click)="onClickEditAttributeMapping(attributeMappingEntry)"
+                            [title]="'ADMIN_SPATIAL_UNITS.DATA.EDIT_REFERENCE' | translate"
+                          >
+                            <i class="fas fa-pencil-alt"></i>
+                          </button>
+                          <button
+                            class="btn btn-danger btn-sm"
+                            type="button"
+                            (click)="onClickDeleteAttributeMapping(attributeMappingEntry)"
+                            [title]="'ADMIN_SPATIAL_UNITS.DATA.DELETE_REFERENCE' | translate"
+                          >
+                            <i class="fas fa-trash"></i>
+                          </button>
+                        </div>
+                      </td>
+                      <td>{{ attributeMappingEntry.sourceName }}</td>
+                      <td>{{ attributeMappingEntry.destinationName }}</td>
+                      <td>{{ attributeMappingEntry.dataType.displayName }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <div class="stepper-buttons">
+          <button type="button" class="btn btn-outline-secondary" (click)="stepper.previous()">
+            {{ 'ADMIN_SHARED_UI.STEP.PREVIOUS' | translate }}
+          </button>
+        </div>
       </div>
-    </fieldset>
+    </div>
   </app-loading-overlay>
 </div>
 
@@ -864,14 +940,14 @@
   primary and lost btn-danger — it only discards pending input, yet as the
   rightmost red button it outranked "register" beside it.
 -->
-<div class="modal-footer">
+<div class="modal-footer" [hidden]="!expertImport">
   <button type="button" class="btn btn-outline-secondary me-auto" (click)="cancel()">
     {{ 'ADMIN_SHARED.CANCEL' | translate }}
   </button>
   <button type="button" class="btn btn-outline-secondary" (click)="resetForm()">
     {{ 'ADMIN_SHARED_UI.RESET' | translate }}
   </button>
-  <button type="button" class="btn btn-success" (click)="onSubmit()">
+  <button [hidden]="!expertImport" type="button" class="btn btn-success" (click)="onSubmit()">
     {{ 'ADMIN_SPATIAL_UNITS.ADD_MODAL.SUBMIT' | translate }}
   </button>
 </div>

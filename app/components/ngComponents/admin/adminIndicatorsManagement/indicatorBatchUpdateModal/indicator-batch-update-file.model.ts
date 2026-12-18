@@ -2,8 +2,14 @@ import type {
   Converter,
   DatasourceType,
   TimeseriesMapping,
+  AttributeMappingRow,
 } from 'services/resource-import-service/resource-import.model';
 import { isValidTimeseriesMappingList } from '../../adminShared/timeseriesMappingForm/timeseries-mapping-form.model';
+import {
+  portableMapping,
+  unsupportedMappingFields,
+  type PortableMappingCore,
+} from 'services/resource-import-service/portable-mapping.model';
 import {
   BatchRowFormGroup,
   syncBatchRowParameterControls,
@@ -38,8 +44,11 @@ export interface BatchListFileRow {
       keepMissingOrNullValueIndicator?: boolean;
     };
     targetSpatialUnitName?: string;
+    sourceAttributeMappings?: AttributeMappingRow[];
   };
 }
+const retainedMappings = new WeakMap<BatchRowFormGroup, PortableMappingCore>();
+const mappingProblems = new WeakMap<BatchRowFormGroup, string[]>();
 
 /** The spatial-unit lookup the conversion needs, narrowed to what it reads. */
 export interface SpatialUnitLookup {
@@ -55,7 +64,8 @@ export interface BatchListFileContext {
 /** Serialises one row into the on-disk format. */
 export function batchRowToFileRow(
   row: BatchRowFormGroup,
-  spatialUnits: SpatialUnitLookup
+  spatialUnits: SpatialUnitLookup,
+  keepMissingValues?: boolean
 ): BatchListFileRow {
   const value = row.getRawValue();
   const level = (spatialUnits.availableSpatialUnits ?? []).find(
@@ -66,26 +76,37 @@ export function batchRowToFileRow(
     name: value.indicatorId,
     isSelected: value.selected,
     mappingTableName: value.mappingTableName,
-    mappingObj: {
-      converter: {
-        name: value.converter?.name,
-        encoding: value.encoding || value.converter?.encodings?.[0],
-        mimeType: value.mimeType,
-        schema: value.schema || undefined,
-        parameters: toParameterArray(value.converterParameters),
-      },
-      dataSource: {
-        type: value.datasourceType?.type,
-        // The file itself is never exported — the legacy writer zeroed the NAME
-        // parameter on purpose, since a server-side upload name is single-use.
-        parameters: toParameterArray(value.datasourceTypeParameters, ['NAME']),
-      },
-      propertyMapping: {
-        timeseriesMappings: value.timeseriesMappings,
-        spatialReferenceKeyProperty: value.spatialReferenceKeyProperty,
-      },
-      targetSpatialUnitName: level,
-    },
+    mappingObj: mappingProblems.get(row)?.length
+      ? {
+          ...retainedMappings.get(row)!,
+          targetSpatialUnitName: level,
+        }
+      : {
+          converter: {
+            name: value.converter?.name,
+            encoding: value.encoding || value.converter?.encodings?.[0],
+            mimeType: value.mimeType,
+            schema: value.schema || undefined,
+            parameters: toParameterArray(value.converterParameters),
+          },
+          dataSource: {
+            type: value.datasourceType?.type,
+            // The file itself is never exported — the legacy writer zeroed the NAME
+            // parameter on purpose, since a server-side upload name is single-use.
+            parameters: toParameterArray(value.datasourceTypeParameters, ['NAME']),
+          },
+          propertyMapping: {
+            timeseriesMappings: value.timeseriesMappings,
+            spatialReferenceKeyProperty: value.spatialReferenceKeyProperty,
+            ...(keepMissingValues === undefined
+              ? {}
+              : { keepMissingOrNullValueIndicator: keepMissingValues }),
+          },
+          ...(retainedMappings.get(row)?.sourceAttributeMappings
+            ? { sourceAttributeMappings: retainedMappings.get(row)!.sourceAttributeMappings }
+            : {}),
+          targetSpatialUnitName: level,
+        },
   };
 }
 
@@ -96,6 +117,27 @@ export function batchListFileRowToRow(
   context: BatchListFileContext
 ): void {
   const mapping = fileRow.mappingObj ?? {};
+  if (mapping.converter?.name && mapping.dataSource?.type && mapping.propertyMapping) {
+    const core = portableMapping(mapping);
+    const problems = unsupportedMappingFields(core);
+    const converter = context.converters.find((item) => item.name === core.converter.name);
+    const source = context.datasourceTypes.find((item) => item.type === core.dataSource.type);
+    const unknownParameters = (core.converter.parameters ?? []).filter(
+      (parameter) => !converter?.parameters?.some((item) => item.name === parameter.name)
+    );
+    if (unknownParameters.length)
+      problems.push(...unknownParameters.map((item) => `converter.parameters.${item.name}`));
+    const unknownSourceParameters = (core.dataSource.parameters ?? []).filter(
+      (parameter) => !source?.parameters?.some((item) => item.name === parameter.name)
+    );
+    problems.push(...unknownSourceParameters.map((item) => `dataSource.parameters.${item.name}`));
+    if (!converter || !source) problems.push('Katalogprofil nicht verfügbar');
+    mappingProblems.set(row, problems);
+    retainedMappings.set(row, core);
+    row.addValidators(() =>
+      mappingProblems.get(row)?.length ? { unsupportedMapping: mappingProblems.get(row) } : null
+    );
+  }
   const converter =
     context.converters.find((candidate) => candidate.name === mapping.converter?.name) ?? null;
   const datasourceType =
@@ -138,6 +180,7 @@ export function batchListFileRowToRow(
   syncBatchRowParameterControls(row);
   applyParameters(row.controls.converterParameters, mapping.converter?.parameters);
   applyParameters(row.controls.datasourceTypeParameters, mapping.dataSource?.parameters, ['NAME']);
+  row.updateValueAndValidity();
 }
 
 /** `keepMissingOrNullValueIndicator` of the first row that defines it. */

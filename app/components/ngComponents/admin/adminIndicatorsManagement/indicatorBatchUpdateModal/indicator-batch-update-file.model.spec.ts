@@ -299,3 +299,27 @@ describe('keepMissingValuesFromFile', () => {
     expect(keepMissingValuesFromFile([{ name: 'a' }])).toBeUndefined();
   });
 });
+
+describe('portable mapping semantics in legacy batch files', () => {
+  it('round trips source-only attributes and blocks unknown converter and source parameters without losing them', () => {
+    const fileRow = JSON.parse(JSON.stringify(LEGACY_ROW));
+    fileRow.mappingObj.converter.parameters.push({ name: 'futureConverter', value: 'kept' });
+    fileRow.mappingObj.dataSource.parameters.push({ name: 'futureSource', value: 'also kept' });
+    fileRow.mappingObj.sourceAttributeMappings = [
+      {
+        sourceName: 'note',
+        destinationName: 'Note',
+        dataType: { apiName: 'string', displayName: 'Text' },
+      },
+    ];
+    const row = buildBatchRow();
+    batchListFileRowToRow(row, fileRow, CONTEXT);
+    expect(row.errors?.['unsupportedMapping']).toEqual([
+      'converter.parameters.futureConverter',
+      'dataSource.parameters.futureSource',
+    ]);
+    expect(batchRowToFileRow(row, { availableSpatialUnits: SPATIAL_UNITS }).mappingObj).toEqual(
+      fileRow.mappingObj
+    );
+  });
+});

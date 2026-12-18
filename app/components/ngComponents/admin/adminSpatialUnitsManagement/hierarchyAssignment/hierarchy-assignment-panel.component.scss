@@ -1,5 +1,18 @@
 :host {
   display: block;
+  container-type: inline-size;
+}
+
+.assignment-field {
+  min-width: 0;
+  margin: 0;
+}
+.assignment-field-label {
+  display: none;
+}
+.assignment-field select {
+  width: 100%;
+  min-width: 0;
 }
 
 // One setting with consequences outside the dialog it sits in, so it stands
@@ -109,4 +122,26 @@
   font-size: 12.5px;
   line-height: 1.4;
   color: #8598a5;
+}
+
+@container (max-width: 620px) {
+  .assignment-columns {
+    display: none;
+  }
+  .assignment-fields {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .assignment-field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: #183b4e;
+  }
+  .assignment-remove {
+    justify-self: start;
+    min-height: 36px;
+    text-align: left;
+  }
 }
